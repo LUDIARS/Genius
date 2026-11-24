@@ -50,9 +50,18 @@ describe("migration 011", () => {
     const database = openDatabase(":memory:");
     try {
       runMigrations(database, MIGRATIONS.filter((migration) => migration.version < 11));
-      const cards = new CardRepository(database, { idFactory: () => "old-card" });
-      cards.create(input());
-      expect(runMigrations(database)).toEqual([11, 12]);
+      // The current CardRepository writes columns added after 011 (013 discard),
+      // so a pre-011 row is written with the columns that existed at the time.
+      database
+        .prepare(
+          `INSERT INTO clone_cards(
+             id, domain, visibility, category, situation, judgment, rationale, tags,
+             source_ref, source_tier, confidence, created_at, updated_at
+           ) VALUES ('old-card', 'work', 'public', NULL, 's', 'j', 'r', '[]',
+                     'memory:fixture.md#old', 1, 0.8, 1, 1)`,
+        )
+        .run();
+      expect(runMigrations(database)).toEqual([11, 12, 13]);
       expect(new CardOutcomeRepository(database).get("old-card")).toBeNull();
     } finally {
       database.close();

@@ -27,6 +27,14 @@ export function isRetired(card) {
   return card.retiredAt !== null && card.retiredAt !== undefined;
 }
 
+/**
+ * True when the card was discarded as an unanswered judgment from an ended
+ * session (spec/feature/operations.md §14). Like retirement it is a timestamp.
+ */
+export function isDiscarded(card) {
+  return card.discardedAt !== null && card.discardedAt !== undefined;
+}
+
 /** One-line preview for the list rows. */
 export function summarize(text, maxLength = 120) {
   const flat = String(text).replace(/\s+/g, " ").trim();

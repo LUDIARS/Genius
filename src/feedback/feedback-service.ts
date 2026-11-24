@@ -12,6 +12,7 @@ import {
   type ArchiveThresholds,
 } from "./archive-policy.js";
 import type { CardFeedbackRepository } from "./feedback-repository.js";
+import { CardDiscardedError } from "../cards/card-discarded-error.js";
 
 /** 存在しないカードへの評価は 404 にしたいので、他の失敗と型で分ける。 */
 export class CardNotFoundError extends Error {
@@ -84,6 +85,7 @@ export class CardFeedbackService {
     return this.#database.transaction(() => {
       const card = this.#cards.getById(cardId);
       if (card === null) throw new CardNotFoundError(cardId);
+      if (card.discardedAt !== null) throw new CardDiscardedError(cardId);
       // MCP は public カードしか返さない。そこへ sensitive の id が来たということは
       // 呼び出し側が別経路の id を持ち込んでいるので、黙って受けずに拒否する。
       if ((options.publicOnly ?? false) && card.visibility !== "public") {

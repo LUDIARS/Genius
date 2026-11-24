@@ -55,6 +55,17 @@ import { SqliteQueryVectorPort } from "../services/query-vector-port.js";
 import { SeatProposalService } from "../seats/seat-proposal-service.js";
 import { SeatRepository } from "../seats/seat-repository.js";
 import { StatsRepository } from "../stats/stats-repository.js";
+import { EndedSessionDistiller } from "../ingest/ended-session-distiller.js";
+import { EndedSessionQuestionSweeper } from "../questions/ended-session-question-sweeper.js";
+import type { SourceReader } from "../readers/source-reader.js";
+import {
+  ConcordiaSessionStatusClient,
+  type SessionStatusLookup,
+} from "../sessions/concordia-session-status.js";
+import {
+  TranscriptSessionOrigins,
+  type TranscriptSessionPort,
+} from "../sessions/transcript-session-origins.js";
 
 export interface GeniusRuntime {
   app: ReturnType<typeof createApp>;
@@ -179,9 +190,19 @@ export async function createRuntime(options: CreateRuntimeOptions = {}): Promise
       classifier,
     });
     const readers = createReaderRegistry(config.sources satisfies ReaderFactoryInputs);
+    // 終了したセッション由来の判断・質問の discard (spec/feature/operations.md §14)。
+    const sessions = createSessionStatusLookup(config);
     // @implements SPEC-GENIUS-ACTIVE-QUESTION-INGEST
     const completionHook = new IngestQuestionHook({
       questions,
+      endedSessionSweeper: sessions === null
+        ? null
+        : new EndedSessionQuestionSweeper({
+          queue: questionQueue,
+          cards: cardsRepository,
+          origins: new TranscriptSessionOrigins(transcriptSessionPorts(readers)),
+          sessions,
+        }),
       queryLog,
       retentionDays: config.queryLog.retentionDays,
       relay: createQuestionRelay(config, questionQueue, questionAnswers),
@@ -195,7 +216,7 @@ export async function createRuntime(options: CreateRuntimeOptions = {}): Promise
     });
     const ingest = new IngestService({
       completionHook,
-      distiller,
+      distiller: sessions === null ? distiller : new EndedSessionDistiller({ inner: distiller, sessions }),
       elegantiaRoute,
       failures: new SqliteIngestFailureStore(database),
       logger: new JsonlIngestLogger(join(dirname(config.configPath), "logs", "ingest.jsonl")),
@@ -318,6 +339,38 @@ function createElegantiaRoute(
     threshold: config.elegantia.threshold,
     maxPerRun: config.elegantia.maxPerRun,
   });
+}
+
+/**
+ * discard は Concordia でセッションの終了を確かめられるときだけ動かす。未設定は
+ * 許容するが無言にはしない — 終了したセッションの未回答判断が従来どおり学習へ
+ * 入る状態を起動ログから読めるようにする。
+ */
+function createSessionStatusLookup(config: LoadedGeniusConfig): SessionStatusLookup | null {
+  if (config.notify.concordiaBaseUrl === null) {
+    process.stderr.write(
+      "[sessions] ended-session discard is disabled (notify.concordiaBaseUrl is null)\n",
+    );
+    return null;
+  }
+  return new ConcordiaSessionStatusClient({ baseUrl: config.notify.concordiaBaseUrl });
+}
+
+/** transcript から Concordia session id を引ける reader だけを集める。 */
+function transcriptSessionPorts(
+  readers: ReadonlyMap<SourceName, SourceReader>,
+): ReadonlyMap<SourceName, TranscriptSessionPort> {
+  const ports = new Map<SourceName, TranscriptSessionPort>();
+  for (const [source, reader] of readers) {
+    if (isTranscriptSessionPort(reader)) ports.set(source, reader);
+  }
+  return ports;
+}
+
+function isTranscriptSessionPort(
+  reader: SourceReader,
+): reader is SourceReader & TranscriptSessionPort {
+  return typeof (reader as Partial<TranscriptSessionPort>).concordiaSessionIdFor === "function";
 }
 
 function createRunNotifier(config: LoadedGeniusConfig): IngestRunNotifier | null {

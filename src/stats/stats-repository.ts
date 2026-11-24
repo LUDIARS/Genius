@@ -67,8 +67,11 @@ export class StatsRepository {
       .get() as LastIngestRow;
     const superseded = this.#count("SELECT COUNT(*) AS count FROM clone_cards WHERE superseded_by IS NOT NULL");
     const retired = this.#count("SELECT COUNT(*) AS count FROM clone_cards WHERE retired_at IS NOT NULL");
+    const discarded = this.#count(
+      "SELECT COUNT(*) AS count FROM clone_cards WHERE discarded_at IS NOT NULL",
+    );
     // The active count is the one aggregate that must follow the shared
-    // definition: both markers exclude a card from it.
+    // definition: every inactive marker excludes a card from it.
     const active = this.#count(
       `SELECT COUNT(*) AS count FROM clone_cards WHERE ${activeCardClause()}`,
     );
@@ -82,6 +85,7 @@ export class StatsRepository {
       lastIngestAt: lastIngest.last_ingest_at,
       superseded,
       retired,
+      discarded,
       active,
       total,
       unresolvedIngestFailures,

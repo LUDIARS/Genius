@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { domainSchema, visibilitySchema, type CloneCard } from "../domain/card.js";
+import type { DiscardReason } from "../domain/discard.js";
 
 /**
  * 能動学習の gap / 質問の共通型 (spec/feature/active-questioning.md §1・§2.1)。
@@ -56,14 +57,25 @@ export interface GeneratedQuestion {
 
 export interface QuestionRecord extends GeneratedQuestion {
   id: string;
-  status: "open" | "answered" | "dismissed";
+  status: QuestionStatus;
   askedAt: number | null;
   answeredAt: number | null;
   discordMessageId: string | null;
   createdAt: number;
+  /**
+   * `status = 'discarded'` のときだけ非 null。元のセッションが終了していて人間の
+   * 答えが来る見込みが無い質問を、maxOpen の枠から外した時刻と理由
+   * (spec/feature/operations.md §14)。`dismissed` (人が却下) とは別。
+   */
+  discardedAt: number | null;
+  discardReason: DiscardReason | null;
 }
 
-export const questionStatusSchema = z.enum(["open", "answered", "dismissed"]);
+/**
+ * `dismissed` = 人が却下した。`discarded` = 元のセッションの終了を Concordia で
+ * 確かめたうえで、システムが答えの見込み無しとして外した (§14)。どちらも終端。
+ */
+export const questionStatusSchema = z.enum(["open", "answered", "dismissed", "discarded"]);
 export const answeredViaSchema = z.enum(["ui", "discord"]);
 
 export type QuestionStatus = z.infer<typeof questionStatusSchema>;

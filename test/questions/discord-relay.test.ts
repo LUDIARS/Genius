@@ -27,6 +27,8 @@ function question(overrides: Partial<QuestionRecord> = {}): QuestionRecord {
     answeredAt: null,
     discordMessageId: null,
     createdAt: 1,
+    discardedAt: null,
+    discardReason: null,
     targets: [{ kind: "query_log", id: "LOG1" }],
     ...overrides,
   };

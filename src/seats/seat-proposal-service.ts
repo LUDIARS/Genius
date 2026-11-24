@@ -6,6 +6,7 @@ import type {
   SeatProposal,
   SeatProposalStatus,
 } from "../domain/seat.js";
+import { CardDiscardedError } from "../cards/card-discarded-error.js";
 import { CardNotFoundError } from "../feedback/feedback-service.js";
 import { planSeatDecision } from "./seat-decision.js";
 import { seatClassifierLabels, toProposedSeat } from "./seat-label.js";
@@ -95,7 +96,10 @@ export class SeatProposalService {
   }
 
   decide(cardId: string, decision: SeatDecision): SeatProposal {
-    if (this.#cards.getById(cardId) === null) throw new CardNotFoundError(cardId);
+    const card = this.#cards.getById(cardId);
+    if (card === null) throw new CardNotFoundError(cardId);
+    // discard 済みは活性一覧から外れるので席を決めない (spec/feature/operations.md §14)。
+    if (card.discardedAt !== null) throw new CardDiscardedError(cardId);
     const proposal = this.#seats.getProposal(cardId);
     if (proposal === null) throw new SeatDecisionConflictError(`No seat proposal for ${cardId}`);
     const plan = planSeatDecision(proposal, decision);

@@ -1,10 +1,11 @@
 /**
  * The single definition of "active card" in SQL.
  *
- * A card leaves the active set in two independent ways: a replacement points
- * away from it (`superseded_by`), or it was retired outright with no
- * replacement (`retired_at`, spec/feature/operations.md Section 5). Both
- * conditions are spelled out here and nowhere else — the list, the count, the
+ * A card leaves the active set in three independent ways: a replacement points
+ * away from it (`superseded_by`), it was retired outright with no
+ * replacement (`retired_at`, spec/feature/operations.md Section 5), or it was
+ * discarded because it came from an ended session without a human answer
+ * (`discarded_at`, Section 14). All conditions are spelled out here and nowhere else — the list, the count, the
  * vector search, the query port, the distillation duplicate check and the
  * public export all read them from this module.
  *
@@ -30,11 +31,24 @@ export function notRetiredCondition(alias?: string): string {
 }
 
 /**
+ * `[<alias>.]discarded_at IS NULL` — not discarded as an unanswered judgment
+ * from an ended session. Unlike retirement there is no way back: a later
+ * human answer does not reactivate the card (spec/feature/operations.md §14).
+ */
+export function notDiscardedCondition(alias?: string): string {
+  return isNullCondition("discarded_at", alias);
+}
+
+/**
  * Every active condition as separate fragments, for callers that maintain a
  * list of clauses they later join with AND.
  */
 export function activeCardConditions(alias?: string): string[] {
-  return [notSupersededCondition(alias), notRetiredCondition(alias)];
+  return [
+    notSupersededCondition(alias),
+    notRetiredCondition(alias),
+    notDiscardedCondition(alias),
+  ];
 }
 
 /**

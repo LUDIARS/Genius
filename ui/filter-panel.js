@@ -46,6 +46,9 @@ export function createFilterPanel({ onApply }) {
   const limit = select(LIMIT_OPTIONS, "50");
   const includeSuperseded = el("input", { type: "checkbox" });
   const includeRetired = el("input", { type: "checkbox" });
+  // 終了したセッション由来で人間の答えが無いまま捨てたカード (spec/feature/operations.md §14)。
+  // 既定では出さず、ここを明示的に付けたときだけ読む。
+  const includeDiscarded = el("input", { type: "checkbox" });
 
   function read() {
     return {
@@ -59,6 +62,7 @@ export function createFilterPanel({ onApply }) {
       limit: Number(limit.value),
       includeSuperseded: includeSuperseded.checked ? "true" : "false",
       includeRetired: includeRetired.checked ? "true" : "false",
+      includeDiscarded: includeDiscarded.checked ? "true" : "false",
     };
   }
 
@@ -80,6 +84,7 @@ export function createFilterPanel({ onApply }) {
       field("Page size", limit),
       field("Include superseded", includeSuperseded),
       field("Include retired", includeRetired),
+      field("Include discarded", includeDiscarded),
     ]),
     el("div", { className: "row" }, [button("Apply", apply, "button primary")]),
   ]);

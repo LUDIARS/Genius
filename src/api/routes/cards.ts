@@ -34,6 +34,10 @@ const listQuerySchema = z
       .enum(["true", "false"])
       .default("false")
       .transform((value) => value === "true"),
+    includeDiscarded: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((value) => value === "true"),
     sort: z.enum(["createdAt", "confidence"]).default("createdAt"),
     order: z.enum(["asc", "desc"]).default("desc"),
   })

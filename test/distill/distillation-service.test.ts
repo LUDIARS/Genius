@@ -50,6 +50,8 @@ class FakeCardGateway implements DistillationCardGateway {
       decidedBy: input.decidedBy ?? null,
       supersededBy: null,
       retiredAt: null,
+      discardedAt: input.discardReason ? 1 : null,
+      discardReason: input.discardReason ?? null,
       createdAt: 1,
       updatedAt: 1,
     };
@@ -330,6 +332,8 @@ function cloneCard(value: DistilledCard, id: string): CloneCard {
     decidedBy: null,
     supersededBy: null,
     retiredAt: null,
+    discardedAt: null,
+    discardReason: null,
     createdAt: 1,
     updatedAt: 1,
   };

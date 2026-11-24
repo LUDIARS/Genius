@@ -1,0 +1,42 @@
+{
+  "name": "session-discard",
+  "description": "Discard of judgments and questions that originate from Concordia-confirmed ended sessions without a human answer: Concordia session status lookup (GET /v1/sessions/:id, unknown is never ended), Lictor session id from the Claude transcript environment record, unanswered ask-tail detection and split, discarded-at-creation distillation, and the pre-generation sweep that frees questions.maxOpen.",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)src/sessions/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)src/ingest/ended-session-distiller\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)src/ingest/unanswered-tail\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)src/readers/claude-session-origin\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)src/questions/ended-session-question-sweeper\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)src/domain/discard\\.ts$"
+    },
+    {
+      "pathPattern": "(^|/)src/db/migrations/013-discard-ended-session\\.ts$"
+    },
+    {
+      "namePattern": "[Dd]iscard"
+    },
+    {
+      "namePattern": "EndedSession"
+    }
+  ],
+  "cardTemplate": "Summarise the \"session-discard\" domain: how unanswered judgments and questions from Concordia-confirmed ended sessions are stored as discarded and kept out of learning, search, export, and the open-question budget.",
+  "specRefs": [
+    "Genius 運用化設計 / 14. 終了したセッション由来の未回答判断の discard (2026-11-24)",
+    "Genius DB スキーマ / 「活性カード」の定義 (正)",
+    "Genius 補完質問 (能動学習) 設計 / 5. cadence と運用"
+  ],
+  "rationale": "A supporting domain with one reason to change: the rule for when a judgment has no human answer and its session is over. It reads Concordia and transcripts but owns no card storage; the active predicate stays in cards-store."
+}

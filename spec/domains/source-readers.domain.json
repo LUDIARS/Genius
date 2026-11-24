@@ -27,7 +27,8 @@
   "specRefs": [
     "Genius 本体設計 — 判断カード RAG (擬似 FT) / 4. データソースと Tier",
     "Genius — 自分クローン判断カード DB / Ingest と Tier",
-    "Genius DB スキーマ / ingest_state — 増分カーソル"
+    "Genius DB スキーマ / ingest_state — 増分カーソル",
+    "Genius 運用化設計 / 14. 終了したセッション由来の未回答判断の discard (2026-11-24)"
   ],
   "rationale": "The largest module (18 files) and a single clear responsibility: turning heterogeneous local sources into documents for distillation. Directory maps 1:1 to a domain."
 }

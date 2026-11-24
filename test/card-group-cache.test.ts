@@ -19,6 +19,8 @@ function card(id: string): CloneCard {
     decidedBy: null,
     supersededBy: null,
     retiredAt: null,
+    discardedAt: null,
+    discardReason: null,
     createdAt: 1,
     updatedAt: 1,
   };

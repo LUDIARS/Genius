@@ -1,3 +1,4 @@
+import { CardDiscardedError } from "../../cards/card-discarded-error.js";
 import type { Hono } from "hono";
 import { z } from "zod";
 import { seatDecisionSchema, seatProposalStatusSchema } from "../../domain/seat.js";
@@ -41,6 +42,7 @@ export function registerSeatRoutes(app: Hono, seats: ApiServices["seats"]): void
       return c.json(seats.decide(c.req.param("id"), decision));
     } catch (error) {
       if (error instanceof CardNotFoundError) return c.json({ error: "Card not found" }, 404);
+      if (error instanceof CardDiscardedError) return c.json({ error: error.message }, 409);
       if (error instanceof SeatDecisionConflictError) return c.json({ error: error.message }, 409);
       throw error;
     }

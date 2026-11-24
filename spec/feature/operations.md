@@ -486,3 +486,129 @@ Memoria reader の fetch 30 秒)。しかし `IngestService#ingestSource` の
   かつメッセージに `listDocuments timed out` / `readDocument timed out` が
   含まれるログが出れば、event loop が応答可能である限り、どの `source` の
   どちらの呼び出しで詰まったかがログだけで分かる。
+
+## 14. 終了したセッション由来の未回答判断の discard (2026-11-24)
+
+Traceability ID: `SPEC-GENIUS-ENDED-SESSION-DISCARD`
+
+neco 指示 (2026-11-24): 「すでに終了したセッション (現状管制が持つアクティブでない
+セッション) の判断カードは捨ててよい」「Genius の ingest でも問題になってた。そっちの
+ケースでも捨てる。状態に discard を用意して学習にも使わないようにする。」
+(Concordia 側の管制カードには別の担当が同じ規則を入れる。本節は Genius 側。)
+
+### 14.1 調査結果 — 答えの無い判断はどこから入るか
+
+- **Tier 2 transcript (`claude-jsonl`)**: `DistillationService.distill` は transcript
+  全文を蒸留 LLM へ渡す。Lictor で包んだセッションでは、AI が人間へ選択を求めるとき
+  `ask` マーカー (```` ```ask ```` フェンス) を出してターンを終え、人間の返信を待つ。
+  セッションがそのまま終わると、末尾に「AI の提案と選択肢だけがあり、人間の答えが
+  無い」部分が残る。蒸留はこれを他の部分と区別しないため、AI の未確認の提案が
+  `judgment` として活性カードになりうる。これが学習経路への混入点。
+- **元のセッションの特定**: Claude の JSONL ファイル名は Claude 側の session uuid で、
+  Concordia の session id (`lictor-<uuid>`) とは別物。本文中の `lictor-...` は親
+  セッションの id などが混ざるので使えない。構造的な手掛かりは
+  `attachment.type = "environment"` 記録の `snapshot.additionalWorkingDirectories`
+  に Lictor が足す `.../lictor/sessions/lictor-<uuid>` だけ (起動直後、数行目に出る)。
+  `src/readers/claude-session-origin.ts` がこれを最初の 500 行から読む。
+  0 件・複数 id は「特定できない」。
+- **`codex-jsonl`**: Concordia session id の構造的な手掛かりが無い。特定できない扱い
+  (= discard しない)。
+- **`session-logs` / `channel-archives` / `memory` / `review` / `memoria`**:
+  session-logs は session-end 時に書く要約で、未決事項は「残っていること」として
+  散文で残り、`ask` のような未回答の構造を持たない。他も会話 turn 構造を持たない。
+  本節の対象外 (判定の手掛かりが無いものを推測で捨てない)。
+- **補完質問**: 質問は活性カードの穴 (低確信度・矛盾・curation・カテゴリー偏り) と
+  query_log から作る (active-questioning.md §1)。Tier 2 transcript 由来のカードに
+  付いた質問は、元のセッションが終わっていて回答の当てが無いまま `open` で残り、
+  `questions.maxOpen` (20) を埋める。2026-09-03 の「動いてない」と同じ滞留
+  (open 20/20 で `QuestionGenerationService` が新規生成ごと止まる) がここからも起きる。
+- **セッションが終わったか**: Concordia の `GET /v1/sessions/:id` (loopback)。
+  `session.status` が `ended` / `lost` / `abandoned` (purge 済みで transcript だけ残る
+  合成セッション) を終端とする。`active` / `blocked` は継続中。接続先は既存の
+  `notify.concordiaBaseUrl` (run 通知・質問 relay と同じ設定)。
+
+### 14.2 状態と遷移
+
+- **カード**: `clone_cards.discarded_at` (epoch ms) / `discard_reason`
+  (`ended-session`、統制語彙は `src/domain/discard.ts`)。2 列は揃って NULL か揃って
+  非 NULL (migration 013 の CHECK)。
+  - 遷移は**作成時の 1 回だけ**: `未作成 → discarded`。活性カードを後から discard
+    する経路は作らない (既存行の一括 discard は運用判断で、コードの自動処理ではない)。
+  - `discarded → 活性` の遷移は無い。後から人間の答えが届いても自動では戻さない。
+    `CardRepository.save` (PATCH) は discard 列を UPDATE しない。
+  - retire (人が落とした) / supersede (置き換えた) とは独立。
+- **質問**: `questions.status` に `discarded` を足す (`open → discarded`)。
+  `discarded_at` / `discard_reason` を持ち、`status = 'discarded'` と
+  `discarded_at IS NOT NULL` は CHECK で一致させる。`dismissed` は人間の却下として
+  そのまま残す (意味が違う: dismissed = 人が要らないと判断、discarded = システムが
+  答えの見込み無しと判断)。`discarded` は終端で、`answered` へは遷移しない。
+
+### 14.3 不変条件
+
+1. **活性の定義は 1 か所**: `src/cards/active-card-sql.ts` に
+   `discarded_at IS NULL` を足した。一覧・件数・ベクトル検索・照会 port・蒸留の
+   重複判定・公開 export・質問の穴検出 (低確信度・矛盾・カテゴリー偏り)・席・
+   「結果は?」の後日配信はすべてここから読むので、discarded は出ない。
+2. **活性を通らない経路も閉じる**: curation の穴検出 (retire 済みを対象にする) と
+   outcome 統計 (`card_outcomes` を数える) は discarded を明示的に除く。Elegantia の
+   送出適格 (`qualityRouteEligible`、契約 C-10) は discarded を不適格にする。
+   評価 (`feedback`)・成果 (`outcome`)・席の決定 (`seats`) の書き込みは discarded
+   カードを `CardDiscardedError` (HTTP 409) で拒否する。評価 (`src/eval`) は
+   QueryService → 照会 port を通るので活性だけを見る。
+3. **unknown を終了扱いにしない**: Concordia に届かない・404・想定外の status・
+   session id を特定できない — どれも discard しない (ログに理由を 1 行出す)。
+4. **人間の答えがあるものは捨てない**: 質問は回答行が 1 件でもあれば (card 未作成の
+   保存済み回答を含む) discard しない。transcript は末尾 (最後の user turn より後)
+   の `ask` だけを未回答とし、その後に user 記録があれば答えがあったとみなす
+   (hook 由来の user 記録も数えるので、迷う場合は捨てない側に倒れる)。
+5. **discarded は学習・判断に効かない**: discarded の質問は `maxOpen` に数えない・
+   配信しない・返信を取り込まない。後から届いた回答は UI では
+   `QuestionDiscardedError` (409)、Discord では無視し、どちらも理由を warn に出す
+   (黙って捨てると回答者が反映されたと誤解する)。
+
+### 14.4 ingest の振る舞い
+
+`EndedSessionDistiller` (`src/ingest/ended-session-distiller.ts`) が蒸留器を包む。
+次の 3 条件が全部揃ったときだけ振る舞いを変え、1 つでも欠ければ従来どおり全文を
+通常の蒸留へ渡す:
+
+1. reader が Concordia session id を特定できた (`metadata.concordiaSessionId`)。
+2. 末尾に答えの無い `ask` がある (`src/ingest/unanswered-tail.ts`)。
+3. Concordia が終端状態と答えた。
+
+揃ったときは、最後の user turn までを通常どおり蒸留し、末尾の turn だけを
+`DistillationService.distillDiscarded` で蒸留して `discard_reason = 'ended-session'`
+で保存する。`distillDiscarded` は重複判定・統合をしない (統合は既存の活性カードを
+supersede するので、答えの無い判断が人間の判断を押し出す) し、Elegantia の
+受け口にも渡さない。同じ sourceRef のカードが既にあれば触らない — 以前の run で
+(セッション継続中に) 活性として入ったカードは活性のまま残る。
+
+Tier 2 transcript は materialize しない契約 (§6) なので、末尾判定と分割は
+transcript を turn 単位で読み直す (reader の content は反復のたびにファイルを
+開き直す)。1 文書あたり読み取りは判定 1 回 + 蒸留 2 回 (前半・末尾) になる。
+
+### 14.5 補完質問の sweep
+
+`EndedSessionQuestionSweeper` (`src/questions/ended-session-question-sweeper.ts`) を
+ingest 完了後の後処理 (`IngestQuestionHook`) で**質問生成の前に**回し、空いた枠を
+同じ run の生成に使う。sweep の失敗は warn に出して生成を止めない。
+
+- 質問の元セッション = 根拠カード (`card` / `card-context` / `card-pair` の両側) の
+  sourceRef (`claude-jsonl:<locator>#...`) が指す transcript の Concordia session。
+  カードを持たない質問 (`query_log` / `category` だけ) は対象外。
+- 根拠カード**すべて**で元のセッションが特定でき、Concordia が終端と答えたときだけ
+  `discarded` にする。1 回の sweep の中では同じセッションを 1 回だけ問い合わせる。
+- transcript が消えた等で引けない質問は残し、理由を warn に出す。
+
+### 14.6 無効化
+
+`notify.concordiaBaseUrl` が null なら ingest のデコレータも質問の sweep も配線せず、
+起動時に `[sessions] ended-session discard is disabled` を 1 行出す (無言で片方の
+挙動だけ変えない)。
+
+### 14.7 範囲外 (親セッションの判断待ち)
+
+- 本番 DB の既存行 (過去に活性として入った終了セッション由来カード・open 質問) の
+  一括 discard。質問については、通常の ingest 後処理の sweep が最初の run で
+  対象を discard する点に注意 (コードの自動処理として本節の範囲に含む)。
+- Genius の再起動・反映。

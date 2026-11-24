@@ -10,6 +10,7 @@ import {
   type CreateCardInput,
 } from "../domain/card.js";
 import {
+  QuestionDiscardedError,
   QuestionNotFoundError,
   QuestionQueueRepository,
 } from "./question-queue-repository.js";
@@ -112,6 +113,15 @@ export class QuestionAnswerService {
   async answer(input: AnswerQuestionInput): Promise<AnswerQuestionResult> {
     const question = this.#queue.get(input.questionId);
     if (question === null) throw new QuestionNotFoundError(input.questionId);
+    if (question.status === "discarded") {
+      // 後から届いた回答は取り込まない (spec/feature/operations.md §14)。黙って
+      // 捨てると回答者は反映されたと誤解するので、理由を残して拒否する。
+      this.#warningSink(
+        `[questions] rejected a late ${input.answeredVia} answer to ${question.id}: `
+          + `question was discarded (${question.discardReason ?? "unknown reason"})`,
+      );
+      throw new QuestionDiscardedError(question.id, question.discardReason);
+    }
     const contradictionLoserId = resolveContradictionLoser(question, input.winnerCardId);
 
     // Recorded before the LLM runs: a distillation failure must not discard

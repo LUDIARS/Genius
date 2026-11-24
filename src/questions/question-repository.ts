@@ -86,6 +86,8 @@ export class QuestionRepository {
       answeredAt: null,
       discordMessageId: null,
       createdAt: this.#clock(),
+      discardedAt: null,
+      discardReason: null,
     };
 
     return this.#database.transaction(() => {

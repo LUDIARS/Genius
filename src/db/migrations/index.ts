@@ -10,6 +10,7 @@ import { issueDiscoveryCategoryMigration } from "./009-issue-discovery-category.
 import { questionDeciderMigration } from "./010-question-decider.js";
 import { cardOutcomesAndSeatsMigration } from "./011-card-outcomes-and-seats.js";
 import { elegantiaOutboxMigration } from "./012-elegantia-outbox.js";
+import { discardEndedSessionMigration } from "./013-discard-ended-session.js";
 import type { Migration } from "./types.js";
 
 export const MIGRATIONS: readonly Migration[] = [
@@ -25,6 +26,7 @@ export const MIGRATIONS: readonly Migration[] = [
   questionDeciderMigration,
   cardOutcomesAndSeatsMigration,
   elegantiaOutboxMigration,
+  discardEndedSessionMigration,
 ];
 
 export type { Migration } from "./types.js";

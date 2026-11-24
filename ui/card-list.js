@@ -4,6 +4,7 @@ import {
   formatConfidence,
   formatQuadrant,
   formatTimestamp,
+  isDiscarded,
   isRetired,
   summarize,
 } from "./format.js";
@@ -61,7 +62,7 @@ function renderRow(card, isSelected, onSelect) {
   // inactive rows must be distinguishable at a glance from the active ones.
   const classNames = ["card-row"];
   if (isSelected) classNames.push("selected");
-  if (isRetired(card)) classNames.push("retired");
+  if (isRetired(card) || isDiscarded(card)) classNames.push("retired");
   const row = el("article", {
     className: classNames.join(" "),
     tabIndex: 0,
@@ -75,6 +76,9 @@ function renderRow(card, isSelected, onSelect) {
         : el("span", { className: "badge warn", textContent: "superseded" }),
       isRetired(card)
         ? el("span", { className: "badge retired", textContent: "retired" })
+        : null,
+      isDiscarded(card)
+        ? el("span", { className: "badge retired", textContent: "discarded" })
         : null,
     ]),
     el("h3", { className: "card-row-title", textContent: summarize(card.situation, 90) }),

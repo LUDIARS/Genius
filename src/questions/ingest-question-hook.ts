@@ -7,6 +7,12 @@ import type { QuestionGenerationService } from "./question-generation-service.js
 
 export interface IngestQuestionHookOptions {
   questions: QuestionGenerationService;
+  /**
+   * null = 終了したセッション由来の質問の discard を回さない (Concordia 未設定)。
+   * 有効なら生成の前に回し、答えの見込みが無い質問で maxOpen が埋まるのを防ぐ
+   * (spec/feature/operations.md §14)。
+   */
+  endedSessionSweeper?: { sweep(): Promise<{ discarded: number; unconfirmed: number }> } | null;
   /** null = query_log 無効。有効なら保持期間切れを ingest ごとに落とす。 */
   queryLog?: SqliteQueryLogStore | null;
   retentionDays?: number | null;
@@ -33,6 +39,7 @@ export interface IngestQuestionHookOptions {
  */
 export class IngestQuestionHook implements IngestCompletionHook {
   readonly #questions: QuestionGenerationService;
+  readonly #endedSessionSweeper: { sweep(): Promise<{ discarded: number; unconfirmed: number }> } | null;
   readonly #queryLog: SqliteQueryLogStore | null;
   readonly #retentionDays: number | null;
   readonly #relay: { run(): Promise<{ asked: number; answered: number }> } | null;
@@ -41,6 +48,7 @@ export class IngestQuestionHook implements IngestCompletionHook {
 
   constructor(options: IngestQuestionHookOptions) {
     this.#questions = options.questions;
+    this.#endedSessionSweeper = options.endedSessionSweeper ?? null;
     this.#queryLog = options.queryLog ?? null;
     this.#retentionDays = options.retentionDays ?? null;
     this.#relay = options.relay ?? null;
@@ -50,6 +58,7 @@ export class IngestQuestionHook implements IngestCompletionHook {
 
   async onRunCompleted(): Promise<IngestRunQuestions> {
     this.#pruneQueryLog();
+    await this.#sweepEndedSessions();
     try {
       const result = await this.#questions.generate();
       return { created: result.created.length, openCount: result.openCount };
@@ -93,6 +102,20 @@ export class IngestQuestionHook implements IngestCompletionHook {
     } catch (error) {
       const detail = error instanceof Error ? error.message : String(error);
       this.#warningSink(`[questions] Discord relay failed: ${detail}`);
+    }
+  }
+
+  /**
+   * 生成より先に回して、終了したセッション由来の質問が占めていた枠を今回の生成に
+   * 使えるようにする。失敗しても生成は止めない (従来どおり枠の分だけ作る)。
+   */
+  async #sweepEndedSessions(): Promise<void> {
+    if (this.#endedSessionSweeper === null) return;
+    try {
+      await this.#endedSessionSweeper.sweep();
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      this.#warningSink(`[questions] ended-session sweep failed: ${detail}`);
     }
   }
 

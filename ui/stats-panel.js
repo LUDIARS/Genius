@@ -17,7 +17,7 @@ export function createStatsPanel({ status }) {
     refresh.textContent = "Loading statistics…";
     pending = getStats().then((stats) => {
       line.textContent = `${stats.total} cards · active ${stats.active} · superseded ${stats.superseded}`
-        + ` · retired ${stats.retired} · `
+        + ` · retired ${stats.retired} · discarded ${stats.discarded} · `
         + Object.entries(stats.quadrants).map(([quadrant, count]) => `${quadrant} ${count}`).join(" · ");
     }).catch((error) => {
       status.failure("Failed to load stats", error);

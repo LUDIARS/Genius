@@ -23,22 +23,27 @@ DB: `data/genius.db` (better-sqlite3, WAL)。migration は番号連番 + 冪等
 | retired_at | INTEGER NULL | 置換先なしで非活性化した時刻 (epoch ms)。NULL = 非 retire。`superseded_by` とは独立で、どちらか片方でも「活性」から外れる |
 | retired_reason | TEXT NULL | `feedback` = 評価による自動 retire。NULL = 手動または由来不明 |
 | feedback_reset_at | INTEGER NULL | un-retire 時の評価集計境界。これより新しい評価だけで再アーカイブを判定 |
+| discarded_at | INTEGER NULL | 終了したセッション由来で人間の答えが無い判断として、作成時に discard した時刻 (migration 013、operations.md §14)。NULL = 非 discard。作成後に付け外ししない (PATCH は更新しない) |
+| discard_reason | TEXT NULL | `ended-session`。`discarded_at` と揃って NULL / 非 NULL (CHECK) |
 | created_at / updated_at | INTEGER | epoch ms |
 
 インデックス: `(domain, visibility)`, `(superseded_by)`, `(category)`,
 `(decided_by) WHERE decided_by IS NOT NULL`,
+`(discarded_at) WHERE discarded_at IS NOT NULL` (部分索引),
 `(retired_at) WHERE retired_at IS NOT NULL` (部分索引 — 活性判定は
 `retired_at IS NULL` 側でほぼ全行に一致し索引の利得がないため、retire 済みだけを
 索引する), `UNIQUE (source_ref)`。
 
 ### 「活性カード」の定義 (正)
 
-活性 = `superseded_by IS NULL AND retired_at IS NULL`。この条件は
+活性 = `superseded_by IS NULL AND retired_at IS NULL AND discarded_at IS NULL`。この条件は
 `src/cards/active-card-sql.ts` に**一元定義**し、一覧・件数・vector 検索・
 query port・蒸留の重複判定・公開 export はすべてそこから参照する
 (条件のコピーを増やさない — 1 箇所漏れると retire 済みカードが検索や公開 export に
 戻る)。一覧 API だけは棚卸し用途のため `includeSuperseded` / `includeRetired` で
-2 条件を個別に外せる。
+2 条件を個別に外せる。discarded は `includeDiscarded` の明示指定でだけ一覧に出る。
+活性を通らない読み手 (curation の穴検出・outcome 統計・Elegantia 送出適格) は
+discarded を個別に除く (operations.md §14.3)。
 
 ## card_categories — カテゴリー統制語彙 (正)
 
@@ -225,7 +230,7 @@ rating 別の件数だけとする。
 | decided_by / decided_at | TEXT NULL / INTEGER NULL | `proposed` のときだけ NULL (CHECK) |
 | created_at | INTEGER | epoch ms |
 
-## questions / question_targets / question_answers — 補完質問 (migration 006 + 007 + 010)
+## questions / question_targets / question_answers — 補完質問 (migration 006 + 007 + 010 + 013)
 
 能動学習の質問キュー (spec/feature/active-questioning.md §2.1)。統制語彙
 (gap_kind / status / target_kind / answered_via) は CHECK で fail-fast。
@@ -241,11 +246,19 @@ rating 別の件数だけとする。
 | domain | TEXT | `work` / `hobby` |
 | visibility | TEXT | `public` / `sensitive` (二重チェックゲート通過値。矛盾質問以外は専用 Genius channel へ配信可) |
 | gap_kind | TEXT | `low-confidence` / `contradiction` / `category-gap` / `retrieval-miss` / `curation` |
-| status | TEXT | `open` / `answered` / `dismissed` (既定 `open`) |
+| status | TEXT | `open` / `answered` / `dismissed` / `discarded` (既定 `open`)。`dismissed` = 人の却下、`discarded` = 元セッション終了で答えの見込み無し (operations.md §14) |
 | asked_at | INTEGER NULL | Discord へ送った時刻。WebUI のみなら NULL |
 | answered_at | INTEGER NULL | 回答時刻 |
 | discord_message_id | TEXT NULL | Concordia chat の message id |
 | created_at | INTEGER | epoch ms |
+| discarded_at | INTEGER NULL | discard した時刻。`status = 'discarded'` と CHECK で一致 |
+| discard_reason | TEXT NULL | `ended-session`。`discarded_at` と揃って NULL / 非 NULL |
+
+migration 013 は status の CHECK を広げるため questions を作り直す (SQLite は CHECK を
+ALTER できない)。全行を写し、007 の question_targets 作り直しと同じくデータは
+失わない。子表 (`question_targets` / `question_answers`) が参照する親表なので、
+migration runner は `rebuildsReferencedTable` の migration に限り外部キー検査を外して
+実行し、commit 前に `PRAGMA foreign_key_check` で 0 件を確かめる。
 
 ### question_targets
 

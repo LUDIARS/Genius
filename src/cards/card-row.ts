@@ -1,4 +1,5 @@
 import type { CloneCard } from "../domain/card.js";
+import { discardReasonSchema } from "../domain/discard.js";
 
 export interface CloneCardRow {
   id: string;
@@ -15,6 +16,8 @@ export interface CloneCardRow {
   decided_by: string | null;
   superseded_by: string | null;
   retired_at: number | null;
+  discarded_at: number | null;
+  discard_reason: string | null;
   created_at: number;
   updated_at: number;
 }
@@ -51,6 +54,8 @@ export function mapCloneCardRow(row: CloneCardRow): CloneCard {
     decidedBy: row.decided_by,
     supersededBy: row.superseded_by,
     retiredAt: row.retired_at,
+    discardedAt: row.discarded_at,
+    discardReason: row.discard_reason === null ? null : discardReasonSchema.parse(row.discard_reason),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -71,6 +76,8 @@ export const CLONE_CARD_COLUMNS = `
   decided_by,
   superseded_by,
   retired_at,
+  discarded_at,
+  discard_reason,
   created_at,
   updated_at
 `;

@@ -8,7 +8,7 @@
 | GET | `/readyz` | `{ok, model, cards, ollama, buildStale}` — 依存込みの準備状態と起動時の `src/` / `dist/` 鮮度判定。依存不可なら 503 |
 | POST | `/api/clone/query` | `{text, domain?, visibility?, categories?, k?=8}` → `{cards:[{...card, score}], tookMs}` (`categories` は統制語彙の OR フィルタ。統制外の値は 400) |
 | POST | `/api/clone/query-batch` | `{queries: [{text, domain?, visibility?, categories?, k?=8}, ...]}` → `{results: [{cards, tookMs}, ...]}` (1〜N クエリを 1 回の embed 呼び出しに集約。p95 改善策、上限50件) |
-| GET | `/api/clone/cards` | 一覧。`?domain=&visibility=&category=&tag=&q=&limit=&offset=&sort=&order=&includeSuperseded=&includeRetired=` (q は LIKE。category は統制語彙、統制外は 400。`sort=createdAt\|confidence` 既定 `createdAt`、`order=asc\|desc` 既定 `desc`、`includeSuperseded` / `includeRetired` は `true\|false` 既定 `false` で**独立**に効く。統制外の sort/order/真偽値は 400) |
+| GET | `/api/clone/cards` | 一覧。`?domain=&visibility=&category=&tag=&q=&limit=&offset=&sort=&order=&includeSuperseded=&includeRetired=&includeDiscarded=` (q は LIKE。category は統制語彙、統制外は 400。`sort=createdAt\|confidence` 既定 `createdAt`、`order=asc\|desc` 既定 `desc`、`includeSuperseded` / `includeRetired` / `includeDiscarded` は `true\|false` 既定 `false` で**独立**に効く。discarded (operations.md §14) は `includeDiscarded=true` でだけ出る。統制外の sort/order/真偽値は 400) |
 | GET | `/api/clone/cards/:id` | 単体 |
 | GET | `/api/clone/cards/:id/supersede-chain` | supersede 履歴 → `{card, supersedes: [...], supersededBy: [...]}`。`supersedes` = このカードが (推移的に) 置き換えた旧カード群 (同一カードを指す旧カードが複数あり得るため配列)、`supersededBy` = `superseded_by` を前方に辿った置換カード列。未知 ID は 404 |
 | POST | `/api/clone/cards` | 手動カード追加 (public は保存直前に共通センシティブ検査。`category?` は統制語彙、統制外は 400) |
@@ -25,7 +25,7 @@
 | POST | `/api/clone/categories` | カテゴリー追加 `{name, description}` → 201。重複は 409。DELETE は提供しない |
 | POST | `/api/clone/ingest/run` | `{sources?: string[], tier2?: boolean, budgetFiles?: number, allowMissing?: boolean, retryFailed?: boolean}` → run id (非同期実行)。`budgetFiles` は `tier2=true` の時のみ指定可・未指定は上限なし (全未読ファイル)、明示時のみ Tier 2 の読み取り上限。`retryFailed=true` は `ingest_failures` の未解決文書だけをカーソル無関係に再処理する (`budgetFiles` と併用不可) |
 | GET | `/api/clone/ingest/runs/:id` | 実行状況 (distill_runs)。`status` は `running \| completed \| completed-with-errors \| failed` の 4 値 union — **「completed 以外は失敗」と判定しない** (`completed-with-errors` は正常終了扱い)。`failedDocuments` (この run で隔離された失敗文書数) と `unresolvedFailures` (run 対象ソースの未解決失敗件数) を含む |
-| GET | `/api/clone/stats` | 象限別カード数 / tier 別 / 最終 ingest / `superseded` / `retired` / `active` (= 活性カード数) / `total` / `unresolvedIngestFailures` (全ソースの未解決失敗件数) |
+| GET | `/api/clone/stats` | 象限別カード数 / tier 別 / 最終 ingest / `superseded` / `retired` / `discarded` / `active` (= 活性カード数) / `total` / `unresolvedIngestFailures` (全ソースの未解決失敗件数) |
 | GET | `/api/clone/export` | `?visibility=public[&category=]` — **活性**な public カードの JSON export (supersede 済みと retire 済みは含めない。datahub push 用素材で push 自体はスコープ外。category は統制語彙、統制外は 400) |
 
 - カード DTO (一覧・詳細) は `outcome` (未記入は null) と、人間が確定した `seat`
@@ -64,7 +64,7 @@ Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-HTTP`
 
 | Method | Path | 説明 |
 |---|---|---|
-| GET | `/api/clone/questions` | 質問キュー一覧。`status` (`open`/`answered`/`dismissed`、既定は全件)・`limit` (1-200, 既定 50)・`offset` |
+| GET | `/api/clone/questions` | 質問キュー一覧。`status` (`open`/`answered`/`dismissed`/`discarded`、既定は discarded 以外の全件 — discarded は明示指定でだけ読む)・`limit` (1-200, 既定 50)・`offset` |
 | GET | `/api/clone/questions/:id` | 単一質問。未知 id は 404 |
 | POST | `/api/clone/questions/:id/answer` | 回答して質問を `answered` にし、カードを 1 枚作る |
 | POST | `/api/clone/questions/:id/dismiss` | 質問を `dismissed` にする (以後同じ対象を訊かない) |
@@ -78,8 +78,11 @@ Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-HTTP`
   id や未指定は **409**。負けた側は回答から作られたカードで supersede される。
 - 棚卸し由来 (`gapKind: "curation"`) で対象カードが retire 済みなら、回答から
   作られたカードを置き換え先として対象を supersede する。
-- 既に `answered` / `dismissed` の質問への回答・却下は **409** (二重操作を無言で
-  握りつぶさない)。
+- 既に `answered` / `dismissed` / `discarded` の質問への回答・却下は **409** (二重操作を無言で
+  握りつぶさない)。`discarded` (元セッション終了で答えの見込み無し、operations.md §14)
+  への後からの回答は取り込まず、理由を warn ログに残す。
+- discarded のカードへの評価 (`POST /api/clone/cards/:id/feedback`)・成果の記録・
+  席の決定は **409** (`CardDiscardedError`)。参照 (GET) は通常どおり読める。
 - 回答は「まず `question_answers.text` へ原文を保存 → 蒸留でカード整形」の順で行う。
   整形・カード作成に失敗しても質問は `open` のまま、回答 (`cardId: null`) は残り、
   同じ回答を再送すると同じ answer id でカード化を再試行する。未完了の回答がある間は

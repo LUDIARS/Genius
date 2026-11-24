@@ -33,7 +33,8 @@
   "specRefs": [
     "Genius 本体設計 / 6. 検索・提供面",
     "Genius DB スキーマ / clone_vec — ベクトル索引",
-    "Genius 運用化設計 / 1.3 検索"
+    "Genius 運用化設計 / 1.3 検索",
+    "Genius 運用化設計 / 14. 終了したセッション由来の未回答判断の discard (2026-11-24)"
   ],
   "rationale": "Search/serve path is the product's core (~200ms card supply) and a distinct concern from ingest-side writing."
 }

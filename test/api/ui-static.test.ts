@@ -47,6 +47,7 @@ const services: ApiServices = {
         lastIngestAt: null,
         superseded: 0,
         retired: 0,
+        discarded: 0,
         active: 0,
         total: 0,
         unresolvedIngestFailures: 0,

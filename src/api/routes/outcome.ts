@@ -1,3 +1,4 @@
+import { CardDiscardedError } from "../../cards/card-discarded-error.js";
 import type { Hono } from "hono";
 import { z } from "zod";
 import { cardChangeOriginSchema } from "../../domain/card.js";
@@ -45,6 +46,7 @@ export function registerOutcomeRoutes(app: Hono, outcome: ApiServices["outcome"]
       return c.json(outcome.record(c.req.param("id"), input, via));
     } catch (error) {
       if (error instanceof CardNotFoundError) return c.json({ error: "Card not found" }, 404);
+      if (error instanceof CardDiscardedError) return c.json({ error: error.message }, 409);
       throw error;
     }
   });
@@ -55,6 +57,7 @@ export function registerOutcomeRoutes(app: Hono, outcome: ApiServices["outcome"]
       return c.json({ outcome: outcome.get(c.req.param("id")) });
     } catch (error) {
       if (error instanceof CardNotFoundError) return c.json({ error: "Card not found" }, 404);
+      if (error instanceof CardDiscardedError) return c.json({ error: error.message }, 409);
       throw error;
     }
   });

@@ -8,8 +8,13 @@ import {
   type CloneCard,
   type CreateCardInput,
 } from "../domain/card.js";
+import { discardReasonSchema, type DiscardReason } from "../domain/discard.js";
 import type { GeniusDatabase } from "../db/database.js";
-import { notRetiredCondition, notSupersededCondition } from "./active-card-sql.js";
+import {
+  notDiscardedCondition,
+  notRetiredCondition,
+  notSupersededCondition,
+} from "./active-card-sql.js";
 import {
   CLONE_CARD_COLUMNS,
   mapCloneCardRow,
@@ -49,6 +54,11 @@ export interface CardListFilters {
   includeSuperseded?: boolean;
   /** Retired cards are excluded unless this is set, mirroring includeSuperseded. */
   includeRetired?: boolean;
+  /**
+   * Discarded cards (spec/feature/operations.md §14) are excluded unless this
+   * is set. They are only ever read on this explicit request.
+   */
+  includeDiscarded?: boolean;
   /** Default `createdAt` — the historical list order. */
   sort?: CardSortField;
   /** Default `desc` — newest / most confident first. */
@@ -58,6 +68,7 @@ export interface CardListFilters {
 export interface CardCountOptions {
   includeSuperseded?: boolean;
   includeRetired?: boolean;
+  includeDiscarded?: boolean;
 }
 
 function assertPaginationInteger(value: number, name: string, minimum: number): void {
@@ -80,8 +91,13 @@ function buildOrderBy(sort: CardSortField, order: CardSortOrder): string {
   return `${column} ${direction}, id ${direction}`;
 }
 
-/** 戻りの `decidedBy` は必ず確定させる (CloneCard 側は必須列)。 */
-function normalizeCreateInput(input: CreateCardInput): CreateCardInput & { decidedBy: string | null } {
+type NormalizedCreateInput = CreateCardInput & {
+  decidedBy: string | null;
+  discardReason: DiscardReason | null;
+};
+
+/** 戻りの `decidedBy` / `discardReason` は必ず確定させる (CloneCard 側は必須列)。 */
+function normalizeCreateInput(input: CreateCardInput): NormalizedCreateInput {
   const card = distilledCardSchema.parse(input);
   const sourceRef = input.sourceRef.trim();
   if (sourceRef === "") throw new Error("sourceRef must not be empty");
@@ -92,7 +108,10 @@ function normalizeCreateInput(input: CreateCardInput): CreateCardInput & { decid
   const decidedBy = input.decidedBy === null || input.decidedBy === undefined
     ? null
     : decisionAuthorSchema.parse(input.decidedBy);
-  return { ...card, sourceRef, sourceTier: input.sourceTier, decidedBy };
+  const discardReason = input.discardReason === null || input.discardReason === undefined
+    ? null
+    : discardReasonSchema.parse(input.discardReason);
+  return { ...card, sourceRef, sourceTier: input.sourceTier, decidedBy, discardReason };
 }
 
 function assertCloneCard(card: CloneCard): CloneCard {
@@ -105,11 +124,13 @@ function assertCloneCard(card: CloneCard): CloneCard {
     throw new Error("a card cannot supersede itself");
   }
   assertRetiredAt(card.retiredAt);
+  assertDiscardPair(card.discardedAt, normalized.discardReason);
   return {
     ...normalized,
     id: card.id,
     supersededBy: card.supersededBy,
     retiredAt: card.retiredAt,
+    discardedAt: card.discardedAt,
     createdAt: card.createdAt,
     updatedAt: card.updatedAt,
   };
@@ -120,6 +141,16 @@ function assertRetiredAt(retiredAt: number | null): void {
   if (retiredAt === null) return;
   if (!Number.isSafeInteger(retiredAt) || retiredAt <= 0) {
     throw new Error("card retiredAt must be a positive epoch-millisecond integer or null");
+  }
+}
+
+/** Both discard columns are set together or not at all (migration 013 CHECK). */
+function assertDiscardPair(discardedAt: number | null, reason: DiscardReason | null): void {
+  if ((discardedAt === null) !== (reason === null)) {
+    throw new Error("card discardedAt and discardReason must be set together");
+  }
+  if (discardedAt !== null && (!Number.isSafeInteger(discardedAt) || discardedAt <= 0)) {
+    throw new Error("card discardedAt must be a positive epoch-millisecond integer or null");
   }
 }
 
@@ -156,6 +187,7 @@ export class CardRepository {
       id: this.#idFactory(),
       supersededBy: null,
       retiredAt: null,
+      discardedAt: normalized.discardReason === null ? null : timestamp,
       createdAt: timestamp,
       updatedAt: timestamp,
     };
@@ -175,8 +207,8 @@ export class CardRepository {
         `INSERT INTO clone_cards(
           id, domain, visibility, category, situation, judgment, rationale, tags,
           source_ref, source_tier, confidence, decided_by, superseded_by, retired_at,
-          created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          discarded_at, discard_reason, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         normalized.id,
@@ -193,12 +225,19 @@ export class CardRepository {
         normalized.decidedBy,
         normalized.supersededBy,
         normalized.retiredAt,
+        normalized.discardedAt,
+        normalized.discardReason,
         normalized.createdAt,
         normalized.updatedAt,
       );
     this.#localWriteVersion += 1;
   }
 
+  /**
+   * Updates a stored card. The discard columns are deliberately absent from the
+   * UPDATE: discard is decided once, at insert, and nothing — a patch, a later
+   * human answer, a merge — turns it back (spec/feature/operations.md §14).
+   */
   public save(card: CloneCard): void {
     const normalized = assertCloneCard(card);
     this.#assertSupersedeChain(normalized.id, normalized.supersededBy);
@@ -372,10 +411,11 @@ export class CardRepository {
       clauses.push("category = ?");
       parameters.push(category);
     }
-    // The two inactive markers are filtered independently so the UI can review
+    // The inactive markers are filtered independently so the UI can review
     // superseded and retired cards separately (spec/feature/operations.md §5).
     if (!filters.includeSuperseded) clauses.push(notSupersededCondition());
     if (!filters.includeRetired) clauses.push(notRetiredCondition());
+    if (!filters.includeDiscarded) clauses.push(notDiscardedCondition());
     if (filters.tag !== undefined) {
       const tag = filters.tag.trim();
       if (tag === "") throw new Error("tag must not be empty");
@@ -438,6 +478,7 @@ export class CardRepository {
     const conditions: string[] = [];
     if (!options.includeSuperseded) conditions.push(notSupersededCondition());
     if (!options.includeRetired) conditions.push(notRetiredCondition());
+    if (!options.includeDiscarded) conditions.push(notDiscardedCondition());
     const where = conditions.length === 0 ? "" : ` WHERE ${conditions.join(" AND ")}`;
     const row = this.#database
       .prepare<[], { count: number }>(`SELECT count(*) AS count FROM clone_cards${where}`)

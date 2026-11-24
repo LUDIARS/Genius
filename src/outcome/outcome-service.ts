@@ -4,6 +4,7 @@ import type {
   OutcomeRecordedVia,
   RecordOutcomeInput,
 } from "../domain/outcome.js";
+import { CardDiscardedError } from "../cards/card-discarded-error.js";
 import { CardNotFoundError } from "../feedback/feedback-service.js";
 import type { CardOutcomeRepository } from "./outcome-repository.js";
 import { summarizeOutcomeStats, type OutcomeStats, type OutcomeStatsQuery } from "./outcome-stats.js";
@@ -31,7 +32,10 @@ export class CardOutcomeService {
   }
 
   record(cardId: string, input: RecordOutcomeInput, via: OutcomeRecordedVia): CardOutcome {
-    if (this.#cards.getById(cardId) === null) throw new CardNotFoundError(cardId);
+    const card = this.#cards.getById(cardId);
+    if (card === null) throw new CardNotFoundError(cardId);
+    // discard 済みは人間の判断を持たないので成果を積まない (spec/feature/operations.md §14)。
+    if (card.discardedAt !== null) throw new CardDiscardedError(cardId);
     return this.#outcomes.upsert(cardId, input, via);
   }
 

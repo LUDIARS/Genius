@@ -91,7 +91,8 @@ Discord へ出すのを public 判定の質問だけに限っていた。2026-09
 ### 2.1 新規テーブル
 
 - `questions`: `id` (TEXT PK / ULID), `question`, `context`, `category`, `domain`,
-  `visibility`, `gap_kind`, `status` (`open|answered|dismissed`),
+  `visibility`, `gap_kind`, `status` (`open|answered|dismissed|discarded`
+  — `discarded` は migration 013、operations.md §14),
   `asked_at` (NULL 可 — Discord へ送った時刻。WebUI のみなら NULL),
   `answered_at` (NULL 可), `discord_message_id` (NULL 可), `created_at`。
 - `question_targets`: `id` (TEXT PK), `question_id`, `target_kind`
@@ -240,6 +241,11 @@ Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-INGEST`
 - 上限: `questions.maxPerRun` (既定 5) / `questions.maxOpen` (既定 20)。
   未回答が溜まっている間は新規生成を止める (質問の山を作らない)。
 - 却下された対象・回答済みの対象は再質問しない (`question_targets` で判定)。
+  discarded の対象も同じく再質問しない (target 行は残る)。
+- 終了したセッション由来の質問の discard (operations.md §14.5): 生成の前に、
+  根拠カードの元セッションがすべて Concordia で終了確認できた `open` 質問を
+  `discarded` にし、`maxOpen` の枠を空ける。確認できないものは残す。回答行の
+  ある質問は捨てない。discarded への後からの回答は取り込まず、理由を warn に出す。
 
 ## 6. 設定
 

@@ -98,7 +98,17 @@ export class DiscordQuestionRelay {
     for (const reply of replies) {
       const question = this.#queue.findByDiscordMessageId(String(reply.in_reply_to));
       // Not one of ours, or already answered/dismissed elsewhere.
-      if (question === null || question.status !== "open") continue;
+      if (question === null) continue;
+      if (question.status === "discarded") {
+        // 終了したセッション由来として捨てた質問への後からの返信は取り込まない
+        // (spec/feature/operations.md §14)。捨てたことは warn で見えるようにする。
+        this.#warningSink(
+          `[questions] ignored a late Discord answer to ${question.id}: question was discarded `
+            + `(${question.discardReason ?? "unknown reason"})`,
+        );
+        continue;
+      }
+      if (question.status !== "open") continue;
       // Genius は特定の一人の判断のクローンなので、別人の回答は取り込まない
       // (2026-09-03 neco 指示: 判断回答者が違う場合は Genius としては不適切)。
       // 捨てたことは warn で見えるようにする — 答えたのに黙って消えると、

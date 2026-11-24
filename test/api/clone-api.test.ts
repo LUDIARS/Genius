@@ -734,6 +734,43 @@ describe("clone API", () => {
     expect(invalid.status).toBe(400);
   });
 
+  it("lists discarded cards only on includeDiscarded and refuses feedback on them", async () => {
+    const kept = await createCard("work", "public", "alpha kept", "fixture:kept");
+    const discarded = await cards.saveWithEmbedding({
+      ...cardInput("work", "public", "alpha unanswered"),
+      sourceRef: "claude-jsonl:p/s.jsonl#card-sha256-x",
+      sourceTier: 2,
+      discardReason: "ended-session",
+    });
+    const app = createApp(services);
+    const listedIds = async (queryString: string) => {
+      const response = await app.request(`/api/clone/cards?${queryString}`);
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as { cards: Array<{ id: string }> };
+      return body.cards.map((card) => card.id).sort();
+    };
+
+    await expect(listedIds("limit=10")).resolves.toEqual([kept.id]);
+    await expect(listedIds("limit=10&includeDiscarded=true")).resolves.toEqual(
+      [kept.id, discarded.id].sort(),
+    );
+    expect((await app.request("/api/clone/cards?includeDiscarded=yes")).status).toBe(400);
+    const exported = (await (await app.request("/api/clone/export?visibility=public")).json()) as {
+      cards: Array<{ id: string }>;
+    };
+    expect(exported.cards.map((card) => card.id)).toEqual([kept.id]);
+    const detail = (await (await app.request(`/api/clone/cards/${discarded.id}`)).json()) as {
+      discardReason: string | null;
+    };
+    expect(detail.discardReason).toBe("ended-session");
+    const feedback = await app.request(`/api/clone/cards/${discarded.id}/feedback`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ rating: "good" }),
+    });
+    expect(feedback.status).toBe(409);
+  });
+
   it("retires a card through PATCH and keeps it out of the list and public export", async () => {
     const kept = await createCard("work", "public", "alpha kept", "fixture:kept");
     const target = await createCard("work", "public", "alpha stale", "fixture:stale");

@@ -82,6 +82,11 @@ Tier 2 は夜間バッチで段階投入 / 真の FT は見送り (カードは�
   チューニング可能にする。
 - 重複統合: 新カード埋め込みと既存カードの cosine > 0.90 (同象限内) なら
   LLM に統合判定させ、統合時は旧カードに `superseded_by` を張る (削除しない)。
+- 終了したセッション由来の未回答判断: Lictor セッションの transcript が答えの無い
+  `ask` で終わり、Concordia がセッション終了を確認できたときは、末尾だけを
+  最初から discarded のカードとして保存し、活性にしない (重複統合もしない)。
+  確認できない (届かない・未登録・id 不明) ときは従来どおり。詳細は
+  `spec/feature/operations.md` §14。
 - LLM backend 抽象 `DistillLlm`: `claude-cli` (`claude -p --model <m>`, 既定
   haiku 級) / `ollama` (ローカル chat)。設定不備は起動時 fail-fast。
 

@@ -2,6 +2,7 @@ import { ulid } from "ulid";
 import { z } from "zod";
 import type { GeniusDatabase } from "../db/database.js";
 import { decisionAuthorSchema } from "../domain/card.js";
+import { discardReasonSchema, type DiscardReason } from "../domain/discard.js";
 import {
   answeredViaSchema,
   canonicalCardPairId,
@@ -28,6 +29,8 @@ interface QuestionRow {
   answered_at: number | null;
   discord_message_id: string | null;
   created_at: number;
+  discarded_at: number | null;
+  discard_reason: string | null;
 }
 
 interface AnswerRow {
@@ -70,6 +73,19 @@ export class QuestionNotOpenError extends Error {
  * same text may be retried idempotently; replacing it would lose the audit
  * trail of what was originally submitted (spec/feature/active-questioning.md §4).
  */
+/**
+ * 回答先の質問が discard 済み (spec/feature/operations.md §14)。後から届いた回答は
+ * 取り込まない — 一度捨てた質問を回答で戻すと、終了したセッションの場面が
+ * 学習経路へ戻る。open でない遷移の一種なので QuestionNotOpenError を継ぐ。
+ */
+export class QuestionDiscardedError extends QuestionNotOpenError {
+  constructor(id: string, reason: DiscardReason | null) {
+    super(id, "discarded");
+    this.name = "QuestionDiscardedError";
+    this.message = `Question ${id} was discarded (${reason ?? "unknown reason"}); late answers are not ingested`;
+  }
+}
+
 export class QuestionAnswerPendingError extends Error {
   constructor(id: string) {
     super(`Question ${id} already has a saved answer waiting for card creation`);
@@ -78,6 +94,10 @@ export class QuestionAnswerPendingError extends Error {
 }
 
 export interface ListQuestionsInput {
+  /**
+   * 省略時は discarded 以外の全状態。discarded は明示指定のときだけ読む
+   * (spec/feature/operations.md §14)。
+   */
   status?: QuestionStatus;
   limit: number;
   offset: number;
@@ -122,7 +142,8 @@ export class QuestionQueueRepository {
     const rows = input.status === undefined
       ? this.#database
         .prepare<[number, number], QuestionRow>(
-          `SELECT * FROM questions ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
+          `SELECT * FROM questions WHERE status <> 'discarded'
+             ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
         )
         .all(input.limit, input.offset)
       : this.#database
@@ -279,6 +300,24 @@ export class QuestionQueueRepository {
     }).immediate();
   }
 
+  /**
+   * open の質問を discarded にする (§14)。回答行が 1 件でもある質問は人間が答えた
+   * ものなので外さない (保存済みで card 未作成の回答も含む)。外せたときだけ true。
+   * 判定と更新は 1 文の条件付き UPDATE なので、並行する回答と競合しても
+   * 「回答があるのに discard」にはならない。
+   */
+  discard(id: string, reason: DiscardReason): boolean {
+    const parsedReason = discardReasonSchema.parse(reason);
+    return this.#database
+      .prepare(
+        `UPDATE questions
+            SET status = 'discarded', discarded_at = ?, discard_reason = ?
+          WHERE id = ? AND status = 'open'
+            AND NOT EXISTS (SELECT 1 FROM question_answers WHERE question_id = ?)`,
+      )
+      .run(this.#clock(), parsedReason, id, id).changes === 1;
+  }
+
   markAsked(id: string, discordMessageId: string, askedAt = this.#clock()): void {
     const result = this.#database
       .prepare("UPDATE questions SET asked_at = ?, discord_message_id = ? WHERE id = ?")
@@ -351,6 +390,8 @@ export class QuestionQueueRepository {
       answeredAt: row.answered_at,
       discordMessageId: row.discord_message_id,
       createdAt: row.created_at,
+      discardedAt: row.discarded_at,
+      discardReason: row.discard_reason === null ? null : discardReasonSchema.parse(row.discard_reason),
       targets: targetsByQuestion.get(row.id) ?? [],
       answers: answersByQuestion.get(row.id) ?? [],
       pairCardIds: pairByQuestion.get(row.id) ?? null,

@@ -1,3 +1,4 @@
+import { CardDiscardedError } from "../../cards/card-discarded-error.js";
 import type { Hono } from "hono";
 import { z } from "zod";
 import {
@@ -48,6 +49,7 @@ export function registerFeedbackRoutes(app: Hono, feedback: ApiServices["feedbac
       );
     } catch (error) {
       if (error instanceof CardNotFoundError) return c.json({ error: "Card not found" }, 404);
+      if (error instanceof CardDiscardedError) return c.json({ error: error.message }, 409);
       if (error instanceof CardFeedbackNotAllowedError) {
         return c.json({ error: "Card is not available" }, 403);
       }
@@ -67,6 +69,7 @@ export function registerFeedbackRoutes(app: Hono, feedback: ApiServices["feedbac
       });
     } catch (error) {
       if (error instanceof CardNotFoundError) return c.json({ error: "Card not found" }, 404);
+      if (error instanceof CardDiscardedError) return c.json({ error: error.message }, 409);
       throw error;
     }
   });

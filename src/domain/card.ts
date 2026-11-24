@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { categoryNameSchema } from "./category.js";
+import type { DiscardReason } from "./discard.js";
 
 export const MAX_CARD_TEXT_LENGTH = 16_384;
 export const MAX_CARD_TAG_LENGTH = 128;
@@ -49,6 +50,14 @@ export interface CloneCard extends DistilledCard {
    * one takes the card out of the active set.
    */
   retiredAt: number | null;
+  /**
+   * Discard timestamp (epoch ms) for an unanswered judgment from an ended
+   * session; `null` = not discarded. Set only when the card is created and
+   * never cleared: a human answer that arrives later does not reactivate it
+   * (spec/feature/operations.md §14). Set together with `discardReason`.
+   */
+  discardedAt: number | null;
+  discardReason: DiscardReason | null;
   createdAt: number;
   updatedAt: number;
 }
@@ -62,6 +71,11 @@ export interface CreateCardInput extends DistilledCard {
   sourceTier: 1 | 2;
   /** 最終判断者。省略時は判断者不明 (null) として保存する。 */
   decidedBy?: string | null;
+  /**
+   * Store the card as discarded from the start (§14). Omitted = active. The
+   * timestamp is stamped by the repository clock, like a retirement.
+   */
+  discardReason?: DiscardReason | null;
 }
 
 /** Caller identity recorded with card revisions (no authentication exists). */

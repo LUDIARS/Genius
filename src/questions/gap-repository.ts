@@ -1,4 +1,4 @@
-import { activeCardClause } from "../cards/active-card-sql.js";
+import { activeCardClause, notDiscardedCondition } from "../cards/active-card-sql.js";
 import { CLONE_CARD_COLUMNS, mapCloneCardRow, type CloneCardRow } from "../cards/card-row.js";
 import type { GeniusDatabase } from "../db/database.js";
 import type { CloneCard } from "../domain/card.js";
@@ -115,7 +115,7 @@ export class GapRepository {
         `SELECT ${columns}, max(revisions.changed_at) AS changed_at
            FROM clone_card_revisions AS revisions
            JOIN clone_cards AS cards ON cards.id = revisions.card_id
-          WHERE NOT EXISTS (
+          WHERE ${notDiscardedCondition("cards")} AND NOT EXISTS (
             SELECT 1 FROM question_targets AS targets
              WHERE targets.target_kind = 'card' AND targets.target_id = cards.id
           ) AND ((

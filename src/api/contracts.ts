@@ -83,6 +83,11 @@ export interface ListCardsInput {
   includeSuperseded: boolean;
   /** Retired cards are hidden unless the caller asks for them. */
   includeRetired: boolean;
+  /**
+   * Discarded cards (spec/feature/operations.md §14) are hidden unless the
+   * caller asks for them explicitly.
+   */
+  includeDiscarded: boolean;
   sort: CardSortField;
   order: CardSortOrder;
 }
@@ -99,7 +104,13 @@ export interface CloneStats {
   superseded: number;
   /** Cards retired without a replacement (`retired_at IS NOT NULL`). */
   retired: number;
-  /** Cards that are neither superseded nor retired — what query and export see. */
+  /**
+   * Unanswered judgments from ended sessions (`discarded_at IS NOT NULL`,
+   * spec/feature/operations.md §14). Counted here only so the reviewer can see
+   * how much was set aside; they never reach query, export, or learning.
+   */
+  discarded: number;
+  /** Cards that are neither superseded, retired, nor discarded — what query and export see. */
   active: number;
   total: number;
   /** ingest_failures の resolved_at IS NULL 件数 (取りこぼしの可視化)。 */

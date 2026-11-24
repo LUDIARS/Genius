@@ -6,6 +6,7 @@ import {
   type OutcomeRecordedVia,
   type RecordOutcomeInput,
 } from "../domain/outcome.js";
+import { notDiscardedCondition } from "../cards/active-card-sql.js";
 import type { OutcomeStatRow } from "./outcome-stats.js";
 
 export interface OutcomeStatsFilter {
@@ -92,7 +93,8 @@ export class CardOutcomeRepository {
            FROM card_outcomes o
            JOIN clone_cards c ON c.id = o.card_id
            LEFT JOIN card_seats s ON s.card_id = o.card_id
-          WHERE (? IS NULL OR c.created_at >= ?)
+          WHERE ${notDiscardedCondition("c")}
+            AND (? IS NULL OR c.created_at >= ?)
             AND (? IS NULL OR c.created_at < ?)
           GROUP BY s.seat, o.verdict`,
       )

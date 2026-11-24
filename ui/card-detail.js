@@ -4,6 +4,7 @@ import {
   formatConfidence,
   formatQuadrant,
   formatTimestamp,
+  isDiscarded,
   isRetired,
   summarize,
 } from "./format.js";
@@ -36,6 +37,9 @@ export function createCardDetail({ onSelect }) {
           isRetired(card)
             ? el("span", { className: "badge retired", textContent: "retired" })
             : null,
+          isDiscarded(card)
+            ? el("span", { className: "badge retired", textContent: "discarded" })
+            : null,
         ]),
         textBlock("Situation", card.situation),
         textBlock("Judgment", card.judgment),
@@ -63,6 +67,12 @@ function metaList(card) {
     ["updated", formatTimestamp(card.updatedAt)],
     ["supersededBy", card.supersededBy ?? "(none)"],
     ["retiredAt", isRetired(card) ? formatTimestamp(card.retiredAt) : "(not retired)"],
+    [
+      "discardedAt",
+      isDiscarded(card)
+        ? `${formatTimestamp(card.discardedAt)} (${card.discardReason})`
+        : "(not discarded)",
+    ],
   ];
   const list = el("dl", { className: "meta" });
   for (const [key, value] of entries) {
