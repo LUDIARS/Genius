@@ -15,6 +15,7 @@ process.stdin.setEncoding("utf8");
 for await (const chunk of process.stdin) prompt += chunk;
 const systemPromptIndex = args.indexOf("--system-prompt");
 const systemPrompt = systemPromptIndex < 0 ? undefined : args[systemPromptIndex + 1];
+const model = args[args.indexOf("--model") + 1];
 if (
   !args.includes("-p")
   || !args.includes("--model")
@@ -27,6 +28,6 @@ if (
 }
 process.stdout.write(
   args.includes("--echo-request")
-    ? JSON.stringify({ systemPrompt, prompt })
+    ? JSON.stringify({ model, systemPrompt, prompt })
     : '{"ok":true}',
 );

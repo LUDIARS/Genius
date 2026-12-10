@@ -174,8 +174,8 @@ loader は「example しか無い場合は起動エラー + コピー手順を�
   },
   "distill": {
     "backend": "claude-cli",            // "claude-cli" | "ollama"
-    "model": "claude-haiku-4-5-20251001",
-    "sensitiveCheckModel": "claude-haiku-4-5-20251001",
+    "model": "haiku",
+    "sensitiveCheckModel": "haiku",
     "ollamaModel": "gemma4:12b"          // backend=ollama 時
   },
   "notify": {
@@ -211,6 +211,12 @@ loader は「example しか無い場合は起動エラー + コピー手順を�
 
 - `null` のソースは無効。ingest 指定時は明示エラー (`--allow-missing` でのみ
   スキップ+警告出力)。
+
+- `claude-cli` の `distill.model` と `distill.sensitiveCheckModel` には Claude の役割名
+  (`opus`、`sonnet`、`haiku`、`fable`) または明示的なモデル ID を指定できる。
+  役割名は CLI 呼び出しごとに Lapilli の one-shot が Concordia の対応表を使って解決し、
+  明示的な ID はそのまま渡す。対応表のパスは `LUDIARS_MODEL_ROLES_FILE` で指定できる。
+  Actio: `actio:247f17b2-6472-4a2e-a05c-b2b4d130b95a`。
 - 個人絶対パスをソースコードへハードコードしない (HARNESS 地雷ルール)。
 - `GENIUS_BIND_HOST` と `GENIUS_ALLOWED_ORIGINS` (カンマ区切り) で `server` を
   override できる。origin の空要素・path・query・fragment・資格情報・非 HTTP(S) scheme は

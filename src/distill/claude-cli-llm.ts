@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import { resolveClaudeModel } from "./claude-model.js";
 import { DistillationBackendError } from "./distill-errors.js";
 import type {
   DistillCompletionRequest,
@@ -166,7 +167,7 @@ function runClaude(
       ...commandArgs,
       "-p",
       "--model",
-      model,
+      resolveClaudeModel(model),
       "--system-prompt",
       systemPrompt,
       "--output-format",

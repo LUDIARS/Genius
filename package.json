@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@hono/node-server": "2.0.10",
+    "@ludiars/one-shot": "file:lib/lapilli/packages/one-shot",
     "@modelcontextprotocol/sdk": "1.29.0",
     "@typesafe-ai/sdk": "^0.6.0",
     "better-sqlite3": "13.0.3",

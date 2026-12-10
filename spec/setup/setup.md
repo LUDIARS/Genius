@@ -10,6 +10,7 @@
 ## 手順
 
 ```text
+git submodule update --init lib/lapilli
 npm ci --include=dev
 npm run build
 ```

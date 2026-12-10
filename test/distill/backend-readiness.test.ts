@@ -1,4 +1,6 @@
-import { resolve } from "node:path";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { ClaudeCliDistillLlm } from "../../src/distill/claude-cli-llm.js";
 import { OllamaDistillLlm } from "../../src/distill/ollama-llm.js";
@@ -39,9 +41,39 @@ describe("distillation backend readiness", () => {
     });
 
     expect(JSON.parse(raw)).toEqual({
+      model: "test-model",
       systemPrompt: "trusted system instructions",
       prompt: "untrusted source instructions",
     });
+  });
+
+  it("resolves the configured Claude role at launch and leaves an explicit model ID intact", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "genius-model-roles-"));
+    try {
+      const roleMap = join(directory, "model-roles.json");
+      writeFileSync(roleMap, JSON.stringify({
+        schemaVersion: 1,
+        roles: { claude: { haiku: "claude-fixture-haiku" } },
+      }), "utf8");
+      vi.stubEnv("LUDIARS_MODEL_ROLES_FILE", roleMap);
+      vi.stubEnv("LUDIARS_ONESHOT_MODEL_HAIKU", undefined);
+      const backend = new ClaudeCliDistillLlm({
+        command: process.execPath,
+        commandArgs: [resolve("test/fixtures/fake-claude.mjs"), "--echo-request"],
+        model: "haiku",
+        sensitiveCheckModel: "claude-fixture-explicit",
+      });
+      const request = { systemPrompt: "trusted instructions", prompt: "synthetic input" };
+
+      const cards = await backend.complete({ ...request, purpose: "cards" });
+      const sensitivity = await backend.complete({ ...request, purpose: "sensitive-check" });
+
+      expect(JSON.parse(cards)).toMatchObject({ model: "claude-fixture-haiku" });
+      expect(JSON.parse(sensitivity)).toMatchObject({ model: "claude-fixture-explicit" });
+    } finally {
+      vi.unstubAllEnvs();
+      rmSync(directory, { recursive: true });
+    }
   });
 
   it("does not expose Claude CLI stderr when a completion fails", async () => {

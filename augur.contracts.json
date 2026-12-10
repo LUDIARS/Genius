@@ -93,6 +93,15 @@
       "module": "src/contracts/quality-route-eligibility.contract.ts",
       "mode": "observe",
       "sample": 1
+    },
+    {
+      "id": "C-11",
+      "criterion": "C-11 resolveClaudeModel(configuredModel): Claude の役割名は起動時に Concordia の対応モデルへ解決し、明示されたモデル ID は保持する",
+      "symbol": "resolveClaudeModel",
+      "file": "src/distill/claude-model.ts",
+      "module": "src/contracts/claude-model.contract.ts",
+      "mode": "observe",
+      "sample": 1
     }
   ]
 }
