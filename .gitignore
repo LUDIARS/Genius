@@ -16,3 +16,6 @@ genius.config.json
 # `.anatomia/*` の形にしてある。
 .anatomia/*
 !.anatomia/layers.json
+
+# C++ 版のビルドディレクトリ (native/build, native/build-asan など)
+/native/build*/

@@ -1,0 +1,51 @@
+#Genius の C++ 版 (移行中)。計画は spec/plan/cpp-port.md、ビルドとテストは native/README.md
+cmake_minimum_required(VERSION 3.24)
+project(genius_native VERSION 0.1.0 LANGUAGES C CXX)
+
+#Portus が C++23 を要るので揃える
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(PROJECT_IS_TOP_LEVEL)
+	set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+endif()
+
+option(GN_WARNINGS_AS_ERRORS "Treat compiler warnings in Genius sources as errors" OFF)
+option(GN_BUILD_TESTS "Build the Genius C++ tests" ${PROJECT_IS_TOP_LEVEL})
+
+include(cmake/GnDependencies.cmake)
+
+#Genius 自身のターゲットに付ける警告と守り。第三者のコード (gn_sqlite など) には付けない
+add_library(gn_warnings INTERFACE)
+if(MSVC)
+	target_compile_options(gn_warnings INTERFACE /utf-8 /W4 /permissive- /external:W0)
+	target_compile_definitions(gn_warnings INTERFACE NOMINMAX WIN32_LEAN_AND_MEAN)
+	if(GN_WARNINGS_AS_ERRORS)
+		target_compile_options(gn_warnings INTERFACE /WX)
+	endif()
+else()
+	target_compile_options(gn_warnings INTERFACE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow)
+	if(GN_WARNINGS_AS_ERRORS)
+		target_compile_options(gn_warnings INTERFACE -Werror)
+	endif()
+endif()
+
+function(gn_target target)
+	target_link_libraries(${target} PRIVATE gn_warnings Lorica::boundary)
+	lorica_harden_target(${target})
+	lorica_deprecate_unsafe_apis(${target})
+endfunction()
+
+#db: DB を開く (src/db/database.ts の移植) と sqlite-vec の登録
+add_library(gn_db STATIC
+	src/db/database.cpp
+	src/db/sqlite_vec.cpp
+)
+target_include_directories(gn_db PUBLIC src)
+target_link_libraries(gn_db PUBLIC lapilli::sqlite PRIVATE gn_sqlite)
+gn_target(gn_db)
+
+if(GN_BUILD_TESTS)
+	enable_testing()
+	add_subdirectory(tests)
+endif()

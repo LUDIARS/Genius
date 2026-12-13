@@ -36,6 +36,7 @@
     { "glob": "src/db/*", "layer": "infrastructure" },
     { "glob": "src/db/migrations/*", "layer": "infrastructure" },
     { "glob": "src/readers/*", "layer": "infrastructure" },
+    { "glob": "native/src/db/*", "layer": "infrastructure" },
 
     { "glob": "vitest.config.ts", "layer": "shared" },
     { "glob": "test/*", "layer": "shared" },
@@ -49,7 +50,11 @@
     { "glob": "test/questions/*", "layer": "shared" },
     { "glob": "test/readers/*", "layer": "shared" },
     { "glob": "test/runtime/*", "layer": "shared" },
-    { "glob": "test/services/*", "layer": "shared" }
+    { "glob": "test/services/*", "layer": "shared" },
+    { "glob": "native/tests/*", "layer": "shared" },
+    { "glob": "native/tests/db/*", "layer": "shared" },
+    { "glob": "native/tests/portus/*", "layer": "shared" },
+    { "glob": "native/tests/tools/*", "layer": "shared" }
   ],
 
   "mergeCouplingThreshold": 1

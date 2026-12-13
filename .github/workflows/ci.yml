@@ -25,3 +25,48 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm test
+
+  # C++ 版 (native/、移行中)。計画は spec/plan/cpp-port.md
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: release
+            build_type: Release
+            sanitize: ""
+          - name: asan-ubsan
+            build_type: RelWithDebInfo
+            sanitize: address,undefined
+          - name: tsan
+            build_type: RelWithDebInfo
+            sanitize: thread
+    name: native (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Node 版で DB を作る互換テスト (gn.db.node_compat) に要る
+      - run: npm ci --include=dev
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build libssl-dev
+      - name: configure
+        run: |
+          flags=""
+          if [ -n "${{ matrix.sanitize }}" ]; then
+            flags="-fsanitize=${{ matrix.sanitize }} -fno-omit-frame-pointer"
+          fi
+          cmake -S native -B native/build -G Ninja \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DGN_WARNINGS_AS_ERRORS=ON -DGN_NODE_COMPAT_TESTS=ON \
+            "-DCMAKE_C_FLAGS=$flags" "-DCMAKE_CXX_FLAGS=$flags" "-DCMAKE_EXE_LINKER_FLAGS=$flags"
+      - run: cmake --build native/build -j4
+      - run: ctest --test-dir native/build --output-on-failure
+        env:
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1

@@ -1,0 +1,57 @@
+# Genius C++ 版 (`native/`、移行中)
+
+Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの。計画・依存の方針・段取りは
+[`spec/plan/cpp-port.md`](../spec/plan/cpp-port.md)。切り替え (W6) までは Node 版が本番で、ここはまだ起動しない。
+
+## 今あるもの (W0)
+
+| 場所 | 内容 |
+|---|---|
+| `cmake/GnDependencies.cmake` | 依存の組み立て (Lorica・Portus・Lapilli `cpp/sqlite` は submodule、SQLite と sqlite-vec はハッシュ固定の取得物) |
+| `src/db/` | DB を開く (`src/db/database.ts` の移植) と sqlite-vec の静的登録 |
+| `tests/` | `check.hpp` (最小のテストの枠)、DB・vec0・Portus のテスト、Node 版が作った DB を開く互換テスト |
+
+## 依存
+
+| 依存 | 取得 | 用途 |
+|---|---|---|
+| [Portus](https://github.com/LUDIARS/Portus) `cpp/` | submodule `lib/portus` | HTTP サーバ / ルータ・HTTP(S) クライアント・ログ・JSON |
+| [Lorica](https://github.com/LUDIARS/Lorica) | submodule `lib/lorica` (commit `5e8281b` に固定、configure で照合) | 入力の課金・ハードニング |
+| [Lapilli](https://github.com/LUDIARS/Lapilli) `cpp/sqlite` | submodule `lib/lapilli` | SQLite の薄いラッパー |
+| SQLite 3.53.4 | `better-sqlite3-13.0.3.tgz` 同梱の amalgamation (SHA256 固定) | DB (Node 版と同じ実体・同じコンパイル定義) |
+| sqlite-vec 0.1.9 | GitHub release の amalgamation (SHA256 固定) | `vec0`・`vec_distance_cosine` |
+| OpenSSL 3 | システム | Portus の TLS・暗号 |
+
+取得済みの SQLite / sqlite-vec を使うときは `-DFETCHCONTENT_SOURCE_DIR_SQLITE=<展開先>` /
+`-DFETCHCONTENT_SOURCE_DIR_SQLITE_VEC=<展開先>` を渡す。
+
+## ビルドとテスト
+
+CMake 3.24 以上、C++23 のコンパイラ (Portus が要る。GCC 13 / Clang 18 / MSVC 19.4x)、OpenSSL 3 の開発パッケージ。
+
+```sh
+git submodule update --init
+npm ci --include=dev            # 互換テスト (gn.db.node_compat) に要る。無ければそのテストは作らない (configure がそう言う)
+cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGN_WARNINGS_AS_ERRORS=ON
+cmake --build native/build
+ctest --test-dir native/build --output-on-failure
+```
+
+変更したらサニタイザ付きでも通す (別のビルドディレクトリで)。
+
+```sh
+cmake -S native -B native/build-asan -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  "-DCMAKE_C_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer" \
+  "-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer" \
+  "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined"
+cmake -S native -B native/build-tsan -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+  -DCMAKE_C_FLAGS=-fsanitize=thread -DCMAKE_CXX_FLAGS=-fsanitize=thread -DCMAKE_EXE_LINKER_FLAGS=-fsanitize=thread
+```
+
+## 書き方
+
+Portus の C++ 版に揃える: タブ、なぜを書く日本語の `//` コメント、1 ファイル 1 責務。
+`src/a/b-c.ts` → `native/src/a/b_c.{hpp,cpp}`、名前空間 `gn::a`。テストは `tests/<モジュール>/<名前>_test.cpp`
+(1 ファイル = 1 ctest、ケース名は移植元の TS テストと同じ文言)。Genius 自身のターゲットは `gn_target()` で
+警告 (`-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow`)・`lorica_harden_target`・
+`lorica_deprecate_unsafe_apis` を付ける。
