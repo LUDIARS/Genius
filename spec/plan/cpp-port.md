@@ -1,0 +1,246 @@
+# Genius C++ 移行 調査と計画 (job cpp-node-20261030)
+
+作成 2026-12-13。基点 `main` e75ae4c。調査ブランチ `claude/funny-euler-u1e0th`。
+
+Node + TypeScript のサービス (`src/`) を C++20 の実行ファイル (`native/`) に移すための調査結果と計画。
+この文書は **調査段階** のもので、C++ のコードはまだ無い。移行の実装は後述の段 (7 章) ごとに別 PR で行う。
+
+目的は LUDIARS の他の移行と同じく **脆弱性の受け口を減らすこと** と **余分な依存を増やさないこと**
+(常駐サービスごとの V8 のメモリも減る)。速度は目的にしない。
+
+- 変えないもの: HTTP の経路・JSON の形・port 4230 (`genius.config.json` loader 経由)・`/healthz` `/readyz`・
+  loopback bind の既定・DB ファイル (`data/` の SQLite + sqlite-vec) とスキーマ・設定キー・CLI のサブコマンドと出力。
+- 画面 (`ui/` の素の HTML/CSS/ES modules) は移行しない。C++ のサーバが `ui/` をそのまま静的に配信する
+  (Manus・Discutere と同じ)。
+
+---
+
+## 0. 調査で参照したリポジトリ
+
+| リポ | 見たもの | 分かったこと |
+|---|---|---|
+| LUDIARS/Lapilli | `native/` (`spec/feature/native-common.md`)、`cpp/sqlite` | C++ 移植サービス共通の基盤がある。`Lapilli::core` (JS 互換 JSON・UTF-16 文字列・子プロセス・行分割・境界付きファイル I/O・parseArgs・URL)、`Lapilli::net` (Beast の HTTP サーバ / クライアント、SSRF 方針)、`Lapilli::one_shot` (`@ludiars/one-shot` の C++ 版。役割名 → モデル解決を含む)、`Lapilli::crypto`。Genius が要る基盤はほぼ揃っている |
+| LUDIARS/Manus | `spec/plan/cpp-port.md`、`native/CMakeLists.txt` | 移行計画書の型 (依存の棚卸し・機能の対応表・安全の対応表・意図的な差・テストの対応表・golden・ビルド)。この文書はこの型に揃えた |
+| LUDIARS/Discutere | `native/docs/PORTING.md` `INVENTORY.md` `native/cmake/DiDependencies.cmake` | better-sqlite3 → **better-sqlite3 の npm tarball 同梱の SQLite amalgamation をハッシュ固定で取得して静的リンク** (移行前と同じ実体・同じコンパイル定義)。hono → 自前の小さなルータ、zod → 手書きの検証。TS → C++ の名前の規則 |
+| LUDIARS/Ingenium | `native/docs/porting.md` | 関数単位の忠実移植の規約、Lapilli への薄い転送層 (`ig::*`)、ClaudeCliLlm の C++ 版 |
+| LUDIARS/Portus | `cpp/` | C++ の書き方の手本 (タブ・なぜを書く日本語の `//`・1 ファイル 1 責務) |
+| LUDIARS/LUDIARS | `PROJECT-CODES.md` ほか | 移行済み: Ingenium / Odeum / Curare / Discutere / Manus / Tirocinium。Excubitor には native の runtime が無いため、catalog は `runtime: node` のまま `command` に実行ファイルを書く慣行 |
+
+---
+
+## 1. 規模
+
+| | ファイル | 行 |
+|---|---|---|
+| `src/` (TS) | 189 | 18,565 |
+| `test/` (vitest) | 58 ファイル / 426 ケース | 11,837 |
+| `ui/` (移行しない) | 21 | (hooks・mcp と合わせ約 2,100) |
+| `hooks/*.mjs` (harness hook) | 3 | 後述 (人間の判断) |
+
+モジュール別 (`src/<dir>`、行数):
+
+| モジュール | 行 | 移植先 |
+|---|---|---|
+| questions | 2,396 | `native/src/questions/` |
+| readers | 2,144 | `native/src/readers/` |
+| ingest | 1,757 | `native/src/ingest/` |
+| api (routes / middleware / ui) | 1,185 | `native/src/api/` |
+| distill | 1,040 | `native/src/distill/` |
+| cards | 972 | `native/src/cards/` |
+| db (migrations 13 本) | 956 | `native/src/db/` |
+| config | 909 | `native/src/config/` |
+| outcome | 695 | `native/src/outcome/` |
+| embedding | 665 | `native/src/embedding/` |
+| services | 661 | `native/src/services/` |
+| elegantia | 524 | `native/src/elegantia/` |
+| runtime | 505 | `native/src/runtime/` |
+| client | 489 | `native/src/client/` |
+| seats / domain / classify / feedback / query / commands | 約 2,100 | 同名 |
+| contracts (Augur の契約) | 234 | 7 章 (Augur) 参照 |
+| mcp | 154 | `native/src/mcp/` |
+| その他 (stats, eval, sessions, categories, cli.ts, server.ts, contract-runtime.ts) | 約 1,150 | 同名・`main.cpp` |
+
+Discutere (55,520 行) の 1/3、Manus (Node 部分) よりは大きい。
+
+---
+
+## 2. 依存の棚卸し
+
+### 2.1 移行前 (実行時)
+
+| 依存 | 版 | 用途 | 移行後 | 理由 |
+|---|---|---|---|---|
+| Node.js ランタイム (V8・libuv・llhttp・OpenSSL・undici ほか同梱) | >= 22 | 実行環境 | **不要になる** (サーバ・CLI・MCP) | |
+| `hono` + `@hono/node-server` + `hono/body-limit` | 4.13.12 / 2.0.10 | HTTP (29 経路) | 置き換え → `Lapilli::net` の `http::Server` + 小さなルータ | Discutere の `http_router` と同じ形。本文上限 512 KiB は `ServerLimits.body_bytes` |
+| `better-sqlite3` | 13.0.3 (SQLite 3.53.4) | DB | 置き換え → SQLite amalgamation を静的リンク | Discutere と同じく better-sqlite3 13.0.3 の tarball から取り出す (移行前と同じ実体)。Windows にはシステムの SQLite が無いので Lapilli `cpp/sqlite` (システム SQLite) は使えない |
+| `sqlite-vec` | 0.1.9 | `vec0` 仮想テーブル (KNN)・`vec_distance_cosine` | 置き換え → sqlite-vec の **amalgamation (`sqlite-vec.c` 1 ファイル) を静的リンク** し `sqlite3_auto_extension` で登録 | 4 章で検証済み。**共通の許可表に無い新しい依存** (8 章) |
+| `@ludiars/one-shot` (`lib/lapilli` submodule) | — | Claude のモデル役割名の解決 | 置き換え → `Lapilli::one_shot` (`resolve_model`) | すでに C++ 版がある |
+| `@modelcontextprotocol/sdk` | 1.29.0 | MCP stdio サーバ (`genius_query` / feedback の 2 ツール) | 置き換え → 手書きの JSON-RPC 2.0 over stdio (`lapilli::lines` で 1 行 1 メッセージ) | 使うのは `initialize` / `tools/list` / `tools/call` / `ping` と通知だけ。前例なし (8 章) |
+| `@typesafe-ai/sdk` | 0.6.0 (推移的依存 0、dist 693 行) | Jev 判定 (公開安全な象限だけ) | 置き換え → `POST /v1/systemone` を `lapilli::http::fetch` (TLS) で直接叩く | Genius で唯一マシン外へ出る経路。`disclosure === "public"` 以外を落とす二重チェックを同じ挙動で移す |
+| `zod` | 4.4.3 | 入力検証 (37 箇所) | 置き換え → 手書きの検証関数 | Manus・Discutere と同じ。受理条件を zod と同じにし、境界テストで確かめる |
+| `ulid` | 3.0.2 | ID 生成 | 置き換え → 自前 (`lapilli::crypto::random_bytes` + Crockford base32) | 30 行程度。単調性の要否を確認する |
+
+Node 組み込み: `node:child_process` (claude CLI の起動 → `lapilli::process` / `one_shot`)、`fs` / `readline` / `stream`
+(リーダの境界付き読み込み → `lapilli::fs` / `lapilli::lines`)、`crypto` (→ `Lapilli::crypto`)、`perf_hooks`、
+`util.parseArgs` (→ `lapilli::cli`)、`fetch` 7 箇所 (Ollama・Concordia ×3・Elegantia・Jev・Genius 自身 → `lapilli::http::fetch`)。
+
+### 2.2 移行後 (C++)
+
+| 依存 | 版・取得 | 用途 |
+|---|---|---|
+| C++20 標準ライブラリ / OS API | — | |
+| Lapilli `native/` | コミット SHA 固定 (FetchContent / `LAPILLI_SOURCE_DIR`) | 基盤 (core / net / one_shot / crypto) |
+| Boost (Asio / Beast、ヘッダのみ) | 1.87.0 `40efbb1f…0d42` | HTTP サーバ / クライアント |
+| nlohmann_json | 3.11.3 `d6c65aca…757d` | JSON |
+| OpenSSL 3 | システム (`find_package`) | TLS (Jev)、乱数、SHA-256 |
+| Lorica | Manus / Discutere と同じコミット (`5e8281b`) | 入力の課金・ハードニング |
+| SQLite 3.53.4 amalgamation | `better-sqlite3-13.0.3.tgz` SHA256 `77e0513d…68cb` (Discutere と同一物) | DB |
+| **sqlite-vec 0.1.9 amalgamation** | GitHub release `sqlite-vec-0.1.9-amalgamation.tar.gz` SHA256 `3acd67cb4aff080c7050926fd3cf8227905fe5b7ee3829d8ee5024ab1283cf61` | `vec0` / `vec_distance_cosine` |
+
+npm の実行時依存は 0 になる。残る npm 依存は hook (8 章の判断次第) と golden 記録用の開発時依存だけ。
+
+---
+
+## 3. 機能の対応表 (主要部)
+
+名前の規則は Discutere / Ingenium と同じ: `src/a/b-c.ts` → `native/src/a/b_c.{hpp,cpp}`、名前空間 `gn::a`、
+関数は snake_case、型は PascalCase、JSON に出る欄は TS のプロパティ名 (camelCase) のまま、キー順は TS のリテラル順。
+
+| 元 (TS) | C++ | 備考 |
+|---|---|---|
+| `server.ts` / `runtime/*` | `native/src/main.cpp`, `native/src/runtime/` | 起動・配線・シグナル・終了処理 (`shutdown-resources`)・build 鮮度 (`build-freshness` は C++ のビルド ID で判定し直す) |
+| `cli.ts` / `commands/*` / `eval/cli.ts` / `db/migrate-cli.ts` | `native/src/cli/` | 1 つの実行ファイル `genius` のサブコマンド (`serve` / `ingest` / `query` / `migrate` / `eval` / `mcp` / seat・outcome 系)。`lapilli::cli` (parseArgs 互換) |
+| `config/*` | `native/src/config/` | `genius.config.json` の strict 検証・port 4230・allowed origins 完全一致・Elegantia / source 解決。外部 embedding URL の拒否を同じ挙動で |
+| `api/app.ts` + `routes/*` (29 経路) + `middleware/*` | `native/src/api/` | origin guard (完全一致)・JSON Content-Type guard・本文 512 KiB・バッチ 50 件・カテゴリー 32 件などの上限 |
+| `api/ui/*` | `native/src/api/ui/` | `ui/` の静的配信 (パス検査は Manus の区切り付き判定に揃える) |
+| `db/*` (migrations 001〜013) | `native/src/db/` | 同じ DDL を同じ順で。`schema_migrations` の互換を保ち、Node 版が作った DB をそのまま開く |
+| `cards/*` `categories/*` `feedback/*` `outcome/*` `seats/*` `stats/*` `questions/*-repository.ts` | 同名 | 生 SQL は TS のものをそのまま (bind のみ) |
+| `embedding/*` | `native/src/embedding/` | Ollama `/api/embed` (loopback)、`vec0` の KNN、vector codec (float32 LE)、cache、reembed |
+| `distill/*` | `native/src/distill/` | claude-cli (`--tools ""`・`--no-session-persistence`・`--strict-mcp-config` 等の無効化を同じ引数で)・ollama backend・JSON completion の解釈・public card gate・category vocabulary。backend 不備は fail-fast |
+| `classify/*` | `native/src/classify/` | text-llm / Jev / disclosure routing |
+| `readers/*` (9 種) | `native/src/readers/` | 読み取り専用・増分カーソル・I/O タイムアウト (`2026-09-01` の対策) を同じ挙動で。JSONL は `lapilli::lines` |
+| `ingest/*` | `native/src/ingest/` | 非同期 run → worker スレッド + `std::atomic<bool>` キャンセル。失敗の隔離・`completed-with-errors`・Concordia 通知・JSONL ログ (タイムアウト付き追記) |
+| `questions/*` `sessions/*` `outcome/*relay*` | 同名 | Concordia チャンネル経由の質問配信・14 日後の follow-up |
+| `elegantia/*` | `native/src/elegantia/` | outbox と再送 |
+| `query/*` `services/*` | 同名 | query batch (1 回の Ollama 往復)・query log |
+| `client/*` (Genius 自身への HTTP クライアント) | `native/src/client/` | CLI と MCP が使う。接続先は loopback のみ |
+| `mcp/*` | `native/src/mcp/` | `genius mcp` サブコマンド。public 固定・安全 DTO・「UNTRUSTED REFERENCE DATA」注記・汎用エラー文言を同じに |
+| `contract-runtime.ts` / `contracts/*` | 8 章 | Augur の契約の扱いは人間の判断 |
+| `ui/*` | 移行しない | |
+| `hooks/*.mjs` | 8 章 | |
+
+---
+
+## 4. 難所と検証結果
+
+### 4.1 sqlite-vec (検証済み)
+
+このセッションで次を確かめた (コードはコミットしていない。再現手順をここに残す):
+
+1. sqlite-vec 0.1.9 の amalgamation (`sqlite-vec.c` 10,199 行 + `sqlite-vec.h`) は GitHub release から取得でき、
+   SHA256 は上表のとおり。
+2. `gcc -c -DSQLITE_CORE sqlite-vec.c` で静的にコンパイルし、`sqlite3_auto_extension(sqlite3_vec_init)` で登録すると、
+   Genius と同じ形の `CREATE VIRTUAL TABLE … USING vec0(card_id TEXT PRIMARY KEY, embedding float[N] distance_metric=cosine)`・
+   `WHERE embedding MATCH ? AND k = ?` の KNN・`vec_distance_cosine` が C++ から動く。
+3. **Node 版 (better-sqlite3 13.0.3 / SQLite 3.53.4 + npm sqlite-vec 0.1.9) が書いた DB ファイルを、C++ 側
+   (静的リンクの sqlite-vec) でそのまま開き、同じ KNN 結果と距離を得た。** → 既存の `data/` の DB は移行作業なしで引き継げる。
+
+残り: amalgamation の SQLite (3.53.4) と一緒にビルドしたときの確認、MSVC でのビルド (sqlite-vec は SIMD を任意で使う。
+既定の定義で通るか)、`vec0` の入力 (bind する BLOB の大きさ) に Lorica の課金を入れる。
+
+### 4.2 MCP stdio サーバ (前例なし)
+
+C++ の MCP SDK は使わない (依存を増やさない)。stdio の MCP は 1 行 1 JSON-RPC メッセージなので、
+`lapilli::lines::LineReader` + `lapilli::json` で手書きする。実装する面は `initialize` (protocolVersion の交渉)・
+`notifications/initialized`・`tools/list` (inputSchema / outputSchema は zod から生成していた JSON Schema を
+**固定の JSON として持つ**)・`tools/call` (`structuredContent` と `content` の両方)・`ping`。
+golden として Node 版の `tools/list` 応答と `tools/call` の応答を記録して比較する。1 行の上限・要素数・深さを Lorica で課金。
+
+### 4.3 TypeSafe AI (Jev)
+
+SDK は推移的依存 0・dist 693 行で、Genius が使うのは `systemOne` (`POST /v1/systemone`) の noul / choice だけ。
+API キーは今と同じく設定か `TYPESAFE_API_KEY`。TLS は `Lapilli::net` (`configure_client_tls`、Windows の ROOT ストア対応済み)。
+本物の API にはテストで繋がず、ローカルの偽サーバで要求・応答の形を確かめる。
+
+### 4.4 非同期処理
+
+TS の `async` は同期関数 + スレッドにする (Discutere の規約)。HTTP ハンドラから ingest run を始める箇所は
+background executor に渡して即応答 (今の「非同期 run + `GET /runs/:id`」と同じ外形)。
+SQLite は 1 接続 1 スレッド (Lapilli `cpp/sqlite` と同じ制約) なので、worker ごとに接続を開くか、DB スレッドに直列化する。
+`setTimeout` を使うタイムアウト 4 箇所 (claude CLI ×2・ingest・JSONL ロガー) は `lapilli::process` の期限と
+`std::condition_variable::wait_for` に置き換える。
+
+### 4.5 Windows
+
+本番の host は Windows (catalog の `cmd.exe` の注記)。クラウドでは Linux (GCC / Clang) でしかビルド・テストできない。
+Manus の `honsha-check.ps1` と同じく、本社で MSVC の警告ゼロビルド・ctest・起動スモーク (`/healthz` `/readyz`) を行う手順を用意する。
+`claude` CLI は `Lapilli::one_shot` の `native_only` / `allow_node_entry` のどちらで解決するかを決める (8 章)。
+
+---
+
+## 5. 安全の対応表 (同じ挙動で移すもの)
+
+| 防御 (Node) | 場所 | C++ |
+|---|---|---|
+| loopback (`127.0.0.1`) bind の既定、公開 bind 時の起動ログ 1 行 | `config/` `server.ts` | `config/` `main.cpp` |
+| origin の完全一致 (ワイルドカード・サブドメイン一致なし) | `api/middleware/origin-guard.ts` `config/allowed-origin.ts` | `api/middleware/origin_guard` |
+| JSON の Content-Type guard | `api/middleware/json-content-type-guard.ts` | 同名 |
+| API 本文 512 KiB、query batch 50、categories 32、各 list の limit 上限 | `api/app.ts` `routes/*` | `ServerLimits.body_bytes` + 手書きの検証 |
+| 埋め込みは Ollama のみ、外部 embedding URL を設定時に拒否 | `config/` `embedding/` | 同じ |
+| sensitive → public 昇格のサーバ側二重チェック、public card gate | `services/card-service.ts` `distill/public-card-gate.ts` | 同じ |
+| Jev には `disclosure === "public"` だけ (振り分け + アダプタ内の二重チェック) | `classify/*` | 同じ |
+| MCP / hook は public 固定・`sourceRef`・内部 ID・時刻を返さない・汎用エラー | `mcp/*` `client/query-contract.ts` | 同じ |
+| claude CLI の tools・MCP・skills・session persistence の無効化、シェルを通さない | `distill/claude-cli-llm.ts` | `lapilli::process` (argv のみ) + 同じ引数 |
+| ソースリーダは読み取り専用、I/O タイムアウト | `readers/*` | 同じ。読み込みは `lapilli::fs` の上限付き |
+| 設定不備・model 未 pull・backend 失敗は fail-fast (無言フォールバック禁止) | 全体 | 同じ |
+
+新しく付ける上限 (Node では無制限だったもの) の例: 接続数・ヘッダ (Lapilli の既定 8 KiB / 64 接続)・読み書きの期限・
+JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列挙数・子プロセス出力 (claude CLI の stdout / stderr)・Ollama 応答の大きさ。
+値は実装の段で Manus の 3.2 / 3.3 と同じ形の表にする。
+
+---
+
+## 6. テストの移し方
+
+- vitest 58 ファイル / 426 ケースを、同じ観点で `native/tests/<module>/<name>_test.cpp` (1 ファイル = 1 ctest) に移す。
+  テスト名は TS の `it('…')` と同じ文言。`lapilli/test/check.hpp` を使う。
+- 合成フィクスチャ (`test/fixtures/`) はそのまま使う。実データは使わない (CLAUDE.md)。
+- 互換性 (golden): Manus と同じく、Node 実装を直接動かして HTTP 応答・CLI 出力・MCP 応答・蒸留プロンプトを
+  `native/tests/fixtures/golden/*.json` に記録するスクリプトを置き、C++ 側と比較する。意図した差は 4 章の表と同じ形で明記する。
+- 外部 (Ollama・claude CLI・Concordia・Elegantia・Jev) には繋がない。ローカルの偽 HTTP サーバと `test/fixtures/fake-claude.mjs` 相当の偽 CLI (C++ か sh) を使う。
+- 境界テスト (上限ちょうど・+1・壊れた入力・巨大な入力) を各入力経路に。ASan + UBSan、TSan、fuzz (config・HTTP 本文・JSONL・MCP の 1 行) も他の移行と同じく。
+- 性能テスト (`test/performance/query-performance.test.ts`) は同じしきい値で移す。
+
+---
+
+## 7. 進め方 (案)
+
+1 PR = 1 段。各段で TS 版は動いたまま (切り替えは最後)。
+
+| 段 | 内容 | 終わりの条件 |
+|---|---|---|
+| W0 | `native/` の骨組み: CMake (Lapilli・Boost・json・Lorica・SQLite + sqlite-vec の amalgamation)、`gn::` の薄い基盤層、CI (Linux GCC / Clang、sanitizer) | 4.1 の検証をテストとして持つ (Node 版 DB を開いて KNN) |
+| W1 | domain / config / db (migrations) / cards / categories / embedding (codec・vector store) | Node 版で作った DB を C++ で migrate・読み書きできる |
+| W2 | readers 9 種 + cursor | fixtures で TS と同じ文書列 |
+| W3 | distill (claude-cli / ollama)・classify (text-llm / Jev)・public gate | 偽 CLI・偽サーバで同じ要求・同じ解釈 |
+| W4 | ingest・questions・outcome・seats・elegantia・feedback・stats・query | ingest run の状態遷移と失敗の隔離 |
+| W5 | HTTP API 29 経路・UI 配信・`/healthz` `/readyz`・CLI・MCP | golden 全件一致 (意図した差を除く) |
+| W6 | 切り替え: `excubitor.catalog.yaml` の `command` を C++ の実行ファイルに (他リポの慣行どおり `runtime: node` のまま)、本社の Windows 確認、spec/README の更新 | 本社で起動スモークと 1 日分の ingest |
+| W7 | TS 版の撤去 (`src/`・`test/`・npm 依存)。golden の記録スクリプトだけ撤去時点の値で固定 | |
+
+---
+
+## 8. 人間の判断が要ること
+
+1. **sqlite-vec を許可表に足すか。** LUDIARS の C++ の許可表 (Boost・nlohmann_json・OpenSSL・Lorica、Discutere で SQLite amalgamation)
+   に sqlite-vec は無い。代案は (a) sqlite-vec の amalgamation をハッシュ固定で足す (4.1 で検証済み、DB はそのまま引き継げる)、
+   (b) `vec0` をやめて埋め込みを普通の BLOB 列に移す migration 014 を入れ、C++ で全件のコサイン距離を計算する
+   (依存は増えないが DB の形が変わり、一方向の移行になる。カード数が数万までなら速度は問題にならない見込み)。**推奨は (a)**。
+2. **MCP を手書きするか。** 前例が無い。面は小さい (4.2) ので手書きを推奨するが、MCP の仕様改訂に追随する保守が Genius に残る。
+3. **harness hook (`hooks/*.mjs`) をどうするか。** Claude Code が起動する短命のスクリプトで、Claude Code 自体が Node なので
+   Node を残しても受け口は増えない。(a) Node のまま残す (推奨、hook は Genius の HTTP API の利用者に過ぎない)、(b) `genius hook` サブコマンドにする。
+4. **claude CLI の解決方針。** `Lapilli::one_shot` の `native_only` (ネイティブの `claude` 実行ファイルだけ) か `allow_node_entry` (npm 版の JS 入口も許す) か。
+5. **Augur の契約 (`augur.contracts.json` / `src/contracts/*` / `.augur/tests.jsonl`) と Anatomia の層宣言 (`.anatomia/layers.json`)。**
+   どちらも TS のファイルを指している。C++ への付け替え (Discutere は層宣言を `native/src/*` に付け替えた) か、撤去までは TS のまま残すか。
+6. **Lorica のコミット。** Manus / Discutere は `5e8281b`、Lapilli `native/` は `cab4f12`。揃える先を決める。
+7. **Windows の確認の担当。** クラウドでは Linux でしか確かめられない (4.5)。
