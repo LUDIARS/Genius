@@ -92,4 +92,36 @@ const months = [0, 1_782_867_600_000, 1_767_193_200_000, 1_767_225_599_999, 1_77
   return { ms, year: date.getFullYear(), month: date.getMonth() + 1 };
 });
 
-writeFileSync(target, JSON.stringify({ numbers, doubles, json, dates, months }));
+// JSON.parse の SyntaxError の文面に付く位置 (json-completion の失敗の要約が使う)。手で選んだ壊れた入力に加え、
+// 正しい JSON の全部の途中までと、1 文字ずつ別の文字に替えたものを使う
+const brokenJson = [
+  "", " ", "x", "{", "[", "]", '{"a"', '{"a":', '{"a":1', '{"a":1,', "[1", "[1,", "[1 2]", '{"a" 1}', "{a:1}", '{"a":1 "b"}',
+  "tru", "trux", "tr1", 't"', "f-", "nu ll", "[t]", "[n]", "nul", "-", "-a", "--1", "-.5", ".5", "+1", "01", "-01", "00.5", "1.", "1.a",
+  "1e", "1e+", "1.5e", "[1.5e+]", '"abc', '"a\\x"', '"a\\u12g4"', '"\\u12', '"\\u', '"\\', '"a\u0001"', '"a\nb"', "{} x", "[] 1",
+  "1 2", '{"a":}', "[,]", "{,}", "[1,]", '{"a":1,}', "undefined", "NaN", '{"a":tx}', "😀", "[😀]", '"😀" x', '{"😀":1 x}', "[1e5x]",
+  "-0x", "[00]", "[1,,2]", '{"a"::1}', "123abc", '{"a":1}}', "\u00a0[1]", "[1]\u00a0", "\u2028[1]", "[\t1\t2]", "[1\n,]",
+  '{"x":1,2}', '[1,"a":2]', "{1:2}", "\ufeff[1]", "Here is: {\"cards\": [}",
+];
+const validJson = [
+  '{"cards":[{"id":"a","n":-1.5e+3,"ok":true,"x":null}]}',
+  '[1,"\\u00e9\\n",{"😀":[false]},0.25]',
+];
+for (const valid of validJson) {
+  for (let length = 0; length < valid.length; length += 1) brokenJson.push(valid.slice(0, length));
+  for (let index = 0; index < valid.length; index += 1) {
+    for (const replacement of ["x", "1", '"', ",", "}", "]", " ", "\\", "-", "e", "."]) {
+      brokenJson.push(valid.slice(0, index) + replacement + valid.slice(index + 1));
+    }
+  }
+}
+const jsonErrors = [...new Set(brokenJson)].flatMap((input) => {
+  try {
+    JSON.parse(input);
+    return [];
+  } catch (error) {
+    const position = /position (\d+)/.exec((error as Error).message)?.[1];
+    return [{ input, position: position === undefined ? null : Number(position) }];
+  }
+});
+
+writeFileSync(target, JSON.stringify({ numbers, doubles, json, dates, months, jsonErrors }));

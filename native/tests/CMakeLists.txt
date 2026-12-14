@@ -24,6 +24,28 @@ gn_add_test(categories category_repository gn_cards)
 gn_add_test(embedding vector_store gn_embedding)
 gn_add_test(embedding embedding_cache gn_embedding)
 gn_add_test(embedding model_registry gn_embedding)
+gn_add_test(embedding ollama_client gn_embedding)
+gn_add_test(embedding reembed gn_embedding)
+gn_add_test(distill json_completion gn_distill)
+gn_add_test(distill backend_readiness gn_distill)
+gn_add_test(distill distillation_service gn_distill)
+gn_add_test(distill public_card_gate_security gn_distill)
+gn_add_test(distill prompt_calibration gn_distill)
+gn_add_test(classify text_llm_classifier gn_classify)
+gn_add_test(ingest failure_classification gn_ingest)
+gn_add_test(ingest ended_session_discard gn_ingest)
+gn_add_test(elegantia antipattern_payload gn_elegantia)
+gn_add_test(outcome outcome_record gn_outcome)
+gn_add_test(outcome outcome_followup gn_outcome)
+gn_add_test(outcome seat_proposal gn_seats)
+gn_add_test(feedback card_feedback gn_feedback)
+target_compile_definitions(gn_test_distill_prompt_calibration PRIVATE GN_DISTILL_PROMPT="${CMAKE_CURRENT_SOURCE_DIR}/../../prompts/distill.md")
+#偽の claude CLI (test/fixtures/fake-claude.mjs と同じ振る舞い)
+add_executable(gn_fake_claude distill/fake_claude.cpp)
+target_link_libraries(gn_fake_claude PRIVATE gn_json)
+gn_target(gn_fake_claude)
+target_compile_definitions(gn_test_distill_backend_readiness PRIVATE GN_FAKE_CLAUDE="$<TARGET_FILE:gn_fake_claude>")
+add_dependencies(gn_test_distill_backend_readiness gn_fake_claude)
 gn_add_test(readers markdown_readers gn_readers)
 gn_add_test(readers review_reader gn_readers)
 gn_add_test(readers registry_cursor gn_readers)
@@ -122,6 +144,46 @@ if(GN_NODE_COMPAT_TESTS)
 	set_tests_properties(gn.readers.node_compat PROPERTIES FIXTURES_REQUIRED gn_reader_compat
 		ENVIRONMENT "TZ=America/New_York;GN_READER_COMPAT_DIR=${_gn_reader_compat_dir};GN_READER_COMPAT_JSON=${_gn_reader_compat_json}")
 
+	#json-completion: LLM の出力の並びを Node 版と C++ 版に渡し、取り出せた値・失敗の文面・頼み直しの指示を比べる
+	set(_gn_json_completion_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/json-completion.json)
+	add_test(NAME gn.distill.json_completion_compat.setup
+		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/json-completion-compat.ts ${_gn_json_completion_json}
+		WORKING_DIRECTORY ${GN_REPO_ROOT})
+	set_tests_properties(gn.distill.json_completion_compat.setup PROPERTIES FIXTURES_SETUP gn_json_completion_compat)
+	gn_add_test(distill json_completion_compat gn_distill)
+	set_tests_properties(gn.distill.json_completion_compat PROPERTIES FIXTURES_REQUIRED gn_json_completion_compat
+		ENVIRONMENT "GN_JSON_COMPLETION_COMPAT_JSON=${_gn_json_completion_json}")
+
+	#DistillationService: 用途ごとの LLM の出力を Node 版と C++ 版に渡し、依頼・保存・置き換え・警告・結果を比べる
+	set(_gn_distillation_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/distillation.json)
+	add_test(NAME gn.distill.distillation_compat.setup
+		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/distillation-compat.ts ${_gn_distillation_json}
+		WORKING_DIRECTORY ${GN_REPO_ROOT})
+	set_tests_properties(gn.distill.distillation_compat.setup PROPERTIES FIXTURES_SETUP gn_distillation_compat)
+	gn_add_test(distill distillation_compat gn_distill)
+	set_tests_properties(gn.distill.distillation_compat PROPERTIES FIXTURES_REQUIRED gn_distillation_compat
+		ENVIRONMENT "GN_DISTILLATION_COMPAT_JSON=${_gn_distillation_json}")
+
+	#TextLlmClassifier: 判定の LLM の出力を Node 版と C++ 版に渡し、依頼と判定・失敗の文面を比べる
+	set(_gn_classify_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/classify.json)
+	add_test(NAME gn.classify.classify_compat.setup
+		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/classify-compat.ts ${_gn_classify_json}
+		WORKING_DIRECTORY ${GN_REPO_ROOT})
+	set_tests_properties(gn.classify.classify_compat.setup PROPERTIES FIXTURES_SETUP gn_classify_compat)
+	gn_add_test(classify classify_compat gn_classify)
+	set_tests_properties(gn.classify.classify_compat PROPERTIES FIXTURES_REQUIRED gn_classify_compat
+		ENVIRONMENT "GN_CLASSIFY_COMPAT_JSON=${_gn_classify_json}")
+
+	#W4a の判断の規則: 癖のある入力を Node 版と C++ 版に渡し、結果か失敗の文面を綴りまで比べる
+	set(_gn_judgment_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/judgment.json)
+	add_test(NAME gn.outcome.judgment_compat.setup
+		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/judgment-compat.ts ${_gn_judgment_json}
+		WORKING_DIRECTORY ${GN_REPO_ROOT})
+	set_tests_properties(gn.outcome.judgment_compat.setup PROPERTIES FIXTURES_SETUP gn_judgment_compat)
+	gn_add_test(outcome judgment_compat gn_outcome gn_seats gn_feedback gn_elegantia gn_ingest)
+	set_tests_properties(gn.outcome.judgment_compat PROPERTIES FIXTURES_REQUIRED gn_judgment_compat
+		ENVIRONMENT "GN_JUDGMENT_COMPAT_JSON=${_gn_judgment_json}")
+
 	#URL 検査の突き合わせ (Node 版の WHATWG URL と C++ 版)
 	set(_gn_url_cases_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/url-cases.json)
 	add_test(NAME gn.config.url_compat.setup
@@ -134,3 +196,14 @@ if(GN_NODE_COMPAT_TESTS)
 else()
 	message(STATUS "Genius: Node 版との互換テスト (gn.db.node_compat・gn.config.url_compat) は作らない。リポのルートで npm ci --include=dev すると作る")
 endif()
+
+#PostgreSQL に繋ぐテスト。GN_TEST_DATABASE_URL が無ければ 77 で「飛ばした」になる (tests/pg_test_database.hpp)
+function(gn_add_pg_test module name)
+	gn_add_test(${module} ${name} ${ARGN})
+	set_tests_properties(gn.${module}.${name} PROPERTIES SKIP_RETURN_CODE 77 RESOURCE_LOCK gn_postgres)
+endfunction()
+
+gn_add_test(pg pool_config gn_pg)
+gn_add_pg_test(pg pool gn_pg)
+gn_add_pg_test(pg migrate gn_pg)
+gn_add_pg_test(commands pg_migrate_command gn_commands)

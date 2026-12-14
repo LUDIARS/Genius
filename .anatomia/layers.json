@@ -27,6 +27,16 @@
     { "glob": "native/src/cards/*", "layer": "domain-logic" },
     { "glob": "native/src/categories/*", "layer": "domain-logic" },
     { "glob": "native/src/embedding/*", "layer": "domain-logic" },
+    { "glob": "native/src/distill/*", "layer": "domain-logic" },
+    { "glob": "native/src/classify/*", "layer": "domain-logic" },
+    { "glob": "native/src/ingest/*", "layer": "domain-logic" },
+    { "glob": "native/src/outcome/*", "layer": "domain-logic" },
+    { "glob": "native/src/seats/*", "layer": "domain-logic" },
+    { "glob": "native/src/feedback/*", "layer": "domain-logic" },
+    { "glob": "native/src/log/*", "layer": "infrastructure" },
+    { "glob": "native/src/pg/*", "layer": "infrastructure" },
+    { "glob": "native/src/pg/migrations/*", "layer": "infrastructure" },
+    { "glob": "native/src/contracts/*", "layer": "shared" },
     { "glob": "native/src/commands/*", "layer": "application" },
     { "glob": "native/src/main.cpp", "layer": "application" },
     { "glob": "src/embedding/*", "layer": "domain-logic" },
@@ -46,6 +56,7 @@
     { "glob": "src/readers/*", "layer": "infrastructure" },
     { "glob": "native/src/db/*", "layer": "infrastructure" },
     { "glob": "native/src/readers/*", "layer": "infrastructure" },
+    { "glob": "native/src/net/*", "layer": "infrastructure" },
     { "glob": "native/src/db/migrations/*", "layer": "infrastructure" },
 
     { "glob": "vitest.config.ts", "layer": "shared" },
@@ -77,6 +88,7 @@
     { "glob": "native/tests/categories/*", "layer": "shared" },
     { "glob": "native/tests/embedding/*", "layer": "shared" },
     { "glob": "native/tests/readers/*", "layer": "shared" },
+    { "glob": "native/tests/distill/*", "layer": "shared" },
     { "glob": "native/tests/tools/*", "layer": "shared" }
   ],
 

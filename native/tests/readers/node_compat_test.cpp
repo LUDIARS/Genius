@@ -201,13 +201,18 @@ GN_TEST("reads the same documents, cursors and errors as the Node readers") {
 	results.push_back(dump("missing", [&] { return std::make_unique<MemoryReader>(path("does-not-exist")); }));
 	const Value scenarios = gn::json::parse(read_file(path("memoria-scenarios.json")));
 	for (const auto& scenario : scenarios.as_array()) {
-		results.push_back(dump(scenario.find("name")->as_string(), [&] {
+		//notes を飛ばした警告も Node 版と同じ文面・同じ回数か比べる
+		auto warnings = std::make_shared<Value::Array>();
+		Value result = dump(scenario.find("name")->as_string(), [&] {
 			MemoriaReaderOptions options;
 			options.diary_history_start_month = scenario.find("startMonth")->as_string();
 			const auto now = static_cast<std::int64_t>(scenario.find("nowMs")->as_number());
 			options.now = [now] { return now; };
+			options.warning_sink = [warnings](const std::string& message) { warnings->push_back(Value(message)); };
 			return std::make_unique<MemoriaReader>("http://127.0.0.1:5180", memoria_fetch(*scenario.find("responses")), options);
-		}));
+		});
+		result.set("warnings", Value(std::move(*warnings)));
+		results.push_back(std::move(result));
 	}
 	check_same_text(gn::json::stringify(Value(std::move(results)), 2), read_file(env("GN_READER_COMPAT_JSON")));
 }
