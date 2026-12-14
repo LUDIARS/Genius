@@ -29,7 +29,10 @@ Node + TypeScript のサービス (`src/`) を C++ の実行ファイル (`nativ
 | PostgreSQL の置き場所 | どこでもよい。MELPOT のものは MELPOT PC に置く (2026-12-14) |
 | 追加のライブラリ | libpq・pgvector などは入れてよい (2026-12-14) |
 | 蒸留の LLM の認証 | 個人で蒸留するならサブスク (claude CLI のログイン) でよい (2026-12-14)。Nexus PR #1 は main に入った (`5b3074e`) |
-| outcome の確かめ方 | 行動ログ (Memoria のライフログ) を元にする (2026-12-14)。設計は承認待ち |
+| outcome の確かめ方 | 行動ログ (Memoria のライフログ) を元にする (2026-12-14)。設計は `spec/feature/outcome-lifelog.md` |
+| Memoria の notes | Tabula が local モードのときだけ読み、それ以外は警告して飛ばす (2026-12-14、8 の 9) |
+| catalog の port の先頭 0 | ConfigError で断る (2026-12-14)。YAML 1.1 は 8 進数として読むため。Node 版と C++ 版の両方 |
+| Augur のランタイムの std::regex | Augur へ置き換えの PR を出す (2026-12-14)。入ったら Genius の `-Wno-error=maybe-uninitialized` を外す |
 | LLM の呼び出し | **Nexus とつなぐ** (2026-12-14)。claude CLI の解決 (実行ファイルの探し方・`native_only` / `allow_node_entry`)・モデルの役割名の解決は Nexus (`Nexus::one_shot`) に任せる。Lapilli `native/` の one_shot は Nexus へ移ったので、Nexus の PR が main に入ったら付け替える |
 | harness hook | Node のまま残す (2026-12-14) |
 | Windows の確認 | 本人が後で実機で行う (2026-12-14) |
@@ -327,14 +330,10 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 6. ~~Lorica のコミット~~ → `5e8281b` に決めた (上の「決まったこと」)。
 8. ~~Portus の上流の不具合~~ → Portus PR #6 で直ったので `0c68522` に上げた (2026-12-14)。
 7. ~~Windows の確認の担当~~ → 本人が後で実機で行う (クラウドでは Linux でしか確かめられない、4.5)。
-9. **Memoria の notes が Tabula へ移った件 (移行とは別の既存の不具合)。** Memoria `90f85f7` (2026-11-27) の
-   `server/tabula/routes.ts` は `/api/notes` と `/api/notes/*` に 410 (`notes_moved_to_tabula`) を返す。Node 版のリーダは
-   日記の後に `/api/notes` を読むので、今の Memoria に向けると毎回「Memoria GET /api/notes?limit=200&offset=0 returned HTTP 410」で
-   memoria の取り込み全体が止まる (C++ 版も同じ挙動で移した)。(a) リーダから notes を外す、(b) notes を Tabula のリーダ (新しい source) に
-   移す、(c) 当面そのまま (memoria を設定から外す) のどれにするか。挙動の変更なので移行の PR には混ぜず、決まったら Node 版と C++ 版の両方を直す。
-   配線の経緯: 2026-07-17 の実現可能性の棚卸し (`spec/plan/2026-07-17-feasibility.md`) で Memoria の DB を「ライフログ・タスク・ノート・日記
-   (趣味/生活軸の素材)」と数え、四象限のうち趣味の側の素材として task-03 で diary・notes・tasks の 3 つを読むと決めた
-   (`spec/feature/clone-db.md` 4 の表)。今の Memoria は notes の読み口として `/api/tabula/pages` (offset のページ送り) と
-   `/api/tabula/pages/:id` (Tabula への読み取りの中継、同じマシンからだけ) を持つので、(b) は新しい source を作らずにリーダの読み先を変えるだけで済む。
+9. ~~Memoria の notes が Tabula へ移った件~~ → **(a) Tabula が local モードのときだけ読む** (2026-12-14)。Memoria `90f85f7` は
+   `/api/notes` に 410 を返すので、notes は Memoria の Tabula 中継 (`/api/tabula/pages` を `nextOffset` で送り、詳細は
+   `/api/tabula/pages/:id`) から読む。`/api/tabula` の `mode` が `local` 以外 (shared は他人の共有記事も返す) なら、警告を 1 行出して
+   notes を飛ばす (diary と tasks は読む)。`mode` が無い応答は失敗にする。locator は `notes/<Tabula の page id>`。古い `/api/notes/<id>` の
+   native_id は retry で「invalid Memoria endpoint」になる。Node 版と C++ 版の両方を直し、`gn.readers.node_compat` で警告まで比べる。
 10. ~~TypeSafe API (Jev) へ名乗る名前~~ → **Jev は使わない** (2026-12-14)。C++ 版は判定をローカルのテキスト LLM だけで行い、
    `classifier.backend` が `jev` の設定では黙ってローカルへ切り替えずに起動を止める (4.6)。TS 版の Jev の経路は W7 で TS 版と一緒に消える。
