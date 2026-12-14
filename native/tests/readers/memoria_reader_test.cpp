@@ -3,6 +3,7 @@
 //  どのタイムゾーンでもローカル時刻の 7 月に入る (Node 版は new Date(2026, 6, 17) = ローカルの 0 時)
 #include <functional>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -55,12 +56,20 @@ MemoriaReaderOptions july_options(const std::string& start_month) {
 	MemoriaReaderOptions options;
 	options.diary_history_start_month = start_month;
 	options.now = [] { return JULY_17_2026; };
+	options.warning_sink = [](const std::string&) {};
 	return options;
 }
 
+//Tabula が local で notes が 0 件の Memoria。該当しない endpoint なら nullopt
+std::optional<portus::FetchResponse> empty_local_tabula(const std::string& endpoint) {
+	if (endpoint == "/api/tabula") return json_response(R"({"url":"https://tabula.invalid/","mode":"local"})");
+	if (endpoint.rfind("/api/tabula/pages?", 0) == 0) return json_response(R"({"items":[],"nextOffset":null})");
+	return std::nullopt;
 }
 
-GN_TEST("lists diary, notes, and tasks using GET only and reads their content") {
+}
+
+GN_TEST("lists diary, local Tabula notes, and tasks using GET only and reads their content") {
 	struct Request {
 		std::string url;
 		std::string method;
@@ -70,11 +79,12 @@ GN_TEST("lists diary, notes, and tasks using GET only and reads their content") 
 	std::vector<Request> requests;
 	const std::map<std::string, std::string> responses = {
 		{"/api/diary?month=2026-07", R"({"month":"2026-07","items":[{"date":"2026-07-01","updated_at":"2026-07-01T01:00:00.000Z"}]})"},
-		{"/api/notes?limit=200&offset=0", R"({"items":[{"id":"note-1","title":"Reader note","updated_at":"2026-07-02T01:00:00.000Z"}],"total":1})"},
+		{"/api/tabula", R"({"url":"https://tabula.invalid/","mode":"local"})"},
+		{"/api/tabula/pages?offset=0", R"({"items":[{"id":"note-1","title":"Reader note","ownerName":"me","updatedAt":"2026-07-02T01:00:00.000Z"}],"nextOffset":null})"},
 		{"/api/tasks?limit=200&offset=0&kind=all",
 			R"({"items":[{"id":7,"title":"Reader task","details":"Keep the integration read-only.","updated_at":"2026-07-03T01:00:00.000Z"}]})"},
 		{"/api/diary/2026-07-01", R"({"date":"2026-07-01","summary":"Used explicit failure for malformed input."})"},
-		{"/api/notes/note-1", R"({"id":"note-1","title":"Reader note","blocks":[{"text":"Stream large transcript files."}]})"},
+		{"/api/tabula/pages/note-1", R"({"document":{"title":"Reader note","html":"<p>Stream large transcript files.</p>"}})"},
 	};
 	MemoriaReader reader(BASE, [&](const std::string& url, const portus::FetchRequest& request) {
 		requests.push_back({url, request.method, request.return_redirects, request.timeout_ms});
@@ -89,6 +99,8 @@ GN_TEST("lists diary, notes, and tasks using GET only and reads their content") 
 	for (const auto& descriptor : batch.documents) documents.push_back(reader.read_document(descriptor));
 	GN_CHECK(content_of(documents[0]).find("explicit failure") != std::string::npos);
 	GN_CHECK(content_of(documents[1]).find("Stream large transcript files") != std::string::npos);
+	GN_CHECK_EQ(documents[1].title.value(), std::string("Reader note"));
+	GN_CHECK_EQ(gn::json::stringify(documents[1].metadata), std::string(R"({"resource":"notes"})"));
 	GN_CHECK(content_of(documents[2]).find("Keep the integration read-only") != std::string::npos);
 	for (const auto& request : requests) {
 		GN_CHECK_EQ(request.method, std::string("GET"));
@@ -116,7 +128,7 @@ GN_TEST("enumerates diary history across months and detects a late edit through 
 			}
 			return json_response(R"({"error":"unexpected month"})", 404);
 		}
-		if (endpoint.rfind("/api/notes?", 0) == 0) return json_response(R"({"items":[],"total":0})");
+		if (const auto tabula = empty_local_tabula(endpoint)) return *tabula;
 		if (endpoint.rfind("/api/tasks?", 0) == 0) return json_response(R"({"items":[]})");
 		return json_response(R"({"error":"unexpected endpoint"})", 404);
 	}, july_options("2026-06"));
@@ -194,20 +206,21 @@ GN_TEST("treats redirects, a BOM, and malformed JSON like Response.json does") {
 	MemoriaReader with_bom(BASE, [](const std::string& url, const portus::FetchRequest&) {
 		const std::string endpoint = endpoint_of(url);
 		if (endpoint == "/api/diary?month=2026-07") return json_response("\xEF\xBB\xBF{\"month\":\"2026-07\",\"items\":[]}");
+		if (const auto tabula = empty_local_tabula(endpoint)) return *tabula;
 		return json_response(R"({"items":[]})");
 	}, july_options("2026-07"));
 	GN_CHECK(with_bom.list_documents(std::nullopt).documents.empty());
 }
 
-GN_TEST("pages through notes, encodes ids, and rejects repeated ids") {
-	std::vector<std::string> note_requests;
+GN_TEST("pages through tasks, encodes ids, and rejects repeated ids") {
+	std::vector<std::string> task_requests;
 	auto fetch_with_pages = [&](bool repeat) {
 		return [&, repeat](const std::string& url, const portus::FetchRequest&) {
 			const std::string endpoint = endpoint_of(url);
 			if (endpoint.rfind("/api/diary?", 0) == 0) return json_response(R"({"month":"2026-07","items":[]})");
-			if (endpoint.rfind("/api/tasks?", 0) == 0) return json_response(R"({"items":[{"id":"t 1","created_at":1500}]})");
-			note_requests.push_back(endpoint);
-			if (endpoint == "/api/notes?limit=200&offset=0") {
+			if (const auto tabula = empty_local_tabula(endpoint)) return *tabula;
+			task_requests.push_back(endpoint);
+			if (endpoint == "/api/tasks?limit=200&offset=0&kind=all") {
 				std::string items;
 				for (int i = 0; i < 200; ++i) items += (i ? "," : "") + std::string(R"({"id":)") + std::to_string(i) + R"(,"updated_at":1000})";
 				return json_response(R"({"items":[)" + items + "]}");
@@ -217,25 +230,70 @@ GN_TEST("pages through notes, encodes ids, and rejects repeated ids") {
 	};
 	MemoriaReader reader(BASE, fetch_with_pages(false), july_options("2026-07"));
 	const auto batch = reader.list_documents(std::nullopt);
-	GN_CHECK_EQ(batch.documents.size(), std::size_t{202});
-	GN_CHECK(note_requests == (std::vector<std::string>{"/api/notes?limit=200&offset=0", "/api/notes?limit=200&offset=200"}));
-	//Tier 1 は mtime の古い順: 200 件の note (1000) → task (1500) → 日付だけの note
-	GN_CHECK_EQ(batch.documents.at(200).locator, std::string("tasks/t%201"));
-	GN_CHECK_EQ(batch.documents.at(200).native_id.value(), std::string("cache:tasks/t%201"));
-	GN_CHECK_EQ(batch.documents.at(200).mtime_ms, 1500.0);
-	bool found_note = false;
-	for (const auto& descriptor : batch.documents) {
-		if (descriptor.locator == "notes/a%2Fb%20%C3%BC") {
-			found_note = true;
-			GN_CHECK_EQ(descriptor.native_id.value(), std::string("/api/notes/a%2Fb%20%C3%BC"));
-			GN_CHECK_EQ(descriptor.mtime_ms, 1783123200000.0);	//日付だけは UTC の 0 時
-		}
-	}
-	GN_CHECK(found_note);
+	GN_CHECK_EQ(batch.documents.size(), std::size_t{201});
+	GN_CHECK(task_requests == (std::vector<std::string>{"/api/tasks?limit=200&offset=0&kind=all", "/api/tasks?limit=200&offset=200&kind=all"}));
+	const auto& last = batch.documents.back();
+	GN_CHECK_EQ(last.locator, std::string("tasks/a%2Fb%20%C3%BC"));
+	GN_CHECK_EQ(last.native_id.value(), std::string("cache:tasks/a%2Fb%20%C3%BC"));
+	GN_CHECK_EQ(last.mtime_ms, 1783123200000.0);	//日付だけは UTC の 0 時
 
-	note_requests.clear();
+	task_requests.clear();
 	MemoriaReader repeating(BASE, fetch_with_pages(true), july_options("2026-07"));
-	GN_CHECK_THROWS_WITH(repeating.list_documents(std::nullopt), SourceReaderError, "Memoria notes pagination repeated id 5");
+	GN_CHECK_THROWS_WITH(repeating.list_documents(std::nullopt), SourceReaderError, "Memoria tasks pagination repeated id 5");
+}
+
+GN_TEST("skips notes with one warning when Memoria's Tabula is in shared mode") {
+	std::vector<std::string> requested;
+	std::vector<std::string> warnings;
+	MemoriaReaderOptions options = july_options("2026-07");
+	options.warning_sink = [&](const std::string& message) { warnings.push_back(message); };
+	MemoriaReader reader(BASE, [&](const std::string& url, const portus::FetchRequest&) {
+		const std::string endpoint = endpoint_of(url);
+		requested.push_back(endpoint);
+		if (endpoint.rfind("/api/diary?", 0) == 0) return json_response(R"({"month":"2026-07","items":[]})");
+		if (endpoint == "/api/tabula") return json_response(R"({"url":"https://tabula.invalid/","mode":"shared"})");
+		if (endpoint.rfind("/api/tasks?", 0) == 0) return json_response(R"({"items":[]})");
+		return json_response(R"({"error":"unexpected endpoint"})", 404);
+	}, options);
+	GN_CHECK(reader.list_documents(std::nullopt).documents.empty());
+	for (const auto& endpoint : requested) GN_CHECK(endpoint.rfind("/api/tabula/pages", 0) != 0);
+	GN_CHECK_EQ(warnings.size(), std::size_t{1});
+	GN_CHECK(warnings[0].find("notes are skipped") != std::string::npos);
+	GN_CHECK(warnings[0].find("\"shared\" mode") != std::string::npos);
+}
+
+GN_TEST("pages Tabula notes by nextOffset and rejects malformed Tabula responses") {
+	auto make = [](std::string tabula, std::optional<std::string> page_override) {
+		return MemoriaReader(BASE, [tabula, page_override](const std::string& url, const portus::FetchRequest&) {
+			const std::string endpoint = endpoint_of(url);
+			if (endpoint.rfind("/api/diary?", 0) == 0) return json_response(R"({"month":"2026-07","items":[]})");
+			if (endpoint == "/api/tabula") return json_response(tabula);
+			if (page_override && endpoint.rfind("/api/tabula/pages?", 0) == 0) return json_response(*page_override);
+			if (endpoint == "/api/tabula/pages?offset=0") return json_response(R"({"items":[{"id":"a","updatedAt":"2026-07-01T00:00:00.000Z"}],"nextOffset":1})");
+			if (endpoint == "/api/tabula/pages?offset=1") return json_response(R"({"items":[{"id":"b","updatedAt":"2026-07-02T00:00:00.000Z"}],"nextOffset":null})");
+			if (endpoint.rfind("/api/tasks?", 0) == 0) return json_response(R"({"items":[]})");
+			return json_response(R"({"error":"unexpected endpoint"})", 404);
+		}, july_options("2026-07"));
+	};
+	auto reader = make(R"({"mode":"local"})", std::nullopt);
+	const auto batch = reader.list_documents(std::nullopt);
+	GN_CHECK(locators_of(batch) == (std::vector<std::string>{"notes/a", "notes/b"}));
+	GN_CHECK_EQ(batch.documents.at(0).native_id.value(), std::string("/api/tabula/pages/a"));
+	GN_CHECK_THROWS_WITH(make("{}", std::nullopt).list_documents(std::nullopt), SourceReaderError, "tabula response must contain a mode");
+	GN_CHECK_THROWS_WITH(make(R"({"mode":"local"})", R"({"items":[],"nextOffset":0})").list_documents(std::nullopt), SourceReaderError, "invalid nextOffset");
+	GN_CHECK_THROWS_WITH(make(R"({"mode":"local"})", R"({"items":[{"id":"../x","updatedAt":"2026-07-01"}],"nextOffset":null})").list_documents(std::nullopt),
+		SourceReaderError, "invalid id");
+}
+
+GN_TEST("refuses the retired /api/notes detail endpoint on retry") {
+	MemoriaReader reader(BASE, [](const std::string&, const portus::FetchRequest&) { return json_response("{}"); });
+	gn::readers::SourceDocumentDescriptor descriptor;
+	descriptor.source = "memoria";
+	descriptor.tier = 1;
+	descriptor.locator = "notes/old";
+	descriptor.mtime_ms = 1;
+	descriptor.native_id = "/api/notes/old";
+	GN_CHECK_THROWS_WITH(reader.read_document(descriptor), SourceReaderError, "invalid Memoria endpoint");
 }
 
 GN_TEST("reads tasks only through the reader instance that listed them") {
@@ -243,6 +301,7 @@ GN_TEST("reads tasks only through the reader instance that listed them") {
 		const std::string endpoint = endpoint_of(url);
 		if (endpoint.rfind("/api/diary?", 0) == 0) return json_response(R"({"month":"2026-07","items":[]})");
 		if (endpoint.rfind("/api/tasks?", 0) == 0) return json_response(R"({"items":[{"id":7,"summary":"  Task  ","updated_at":2}]})");
+		if (const auto tabula = empty_local_tabula(endpoint)) return *tabula;
 		return json_response(R"({"items":[]})");
 	};
 	MemoriaReader listing(BASE, fetch, july_options("2026-07"));
@@ -274,6 +333,7 @@ GN_TEST("validates options and month boundaries") {
 
 	MemoriaReader no_timestamp(BASE, [](const std::string& url, const portus::FetchRequest&) {
 		if (endpoint_of(url).rfind("/api/diary?", 0) == 0) return json_response(R"({"month":"2026-07","items":[]})");
+		if (const auto tabula = empty_local_tabula(endpoint_of(url))) return *tabula;
 		return json_response(R"({"items":[{"id":"x","updated_at":null,"created_at":"yesterday"}]})");
 	}, july_options("2026-07"));
 	GN_CHECK_THROWS_WITH(no_timestamp.list_documents(std::nullopt), SourceReaderError, "Memoria resource has no valid update timestamp");

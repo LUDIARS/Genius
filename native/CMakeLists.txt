@@ -210,11 +210,31 @@ foreach(_gn_augur_index RANGE ${_gn_augur_last})
 		$<$<CXX_COMPILER_ID:GNU>:-Wno-error=maybe-uninitialized>)
 endforeach()
 
-#commands: CLI のサブコマンド (W1b では migrate だけ)
+#pg: PostgreSQL (libpq で portus::DbPool を実装する)・PostgreSQL 版のスキーマとマイグレーション。
+#接続先は GENIUS_DATABASE_URL (計画書 8 の 1)。PostgreSQL 16 以上と pgvector が要る
+find_package(PostgreSQL REQUIRED)
+add_library(gn_pg STATIC
+	src/pg/connection.cpp
+	src/pg/migrate.cpp
+	src/pg/migrations/baseline_v13.cpp
+	src/pg/migrations/migrations.cpp
+	src/pg/pool.cpp
+	src/pg/session.cpp
+	src/pg/wire.cpp
+)
+target_include_directories(gn_pg PUBLIC src)
+target_link_libraries(gn_pg PUBLIC portus::portus gn_config gn_support PostgreSQL::PostgreSQL)
+if(WIN32)
+	target_link_libraries(gn_pg PRIVATE ws2_32)
+endif()
+gn_target(gn_pg)
+
+#commands: CLI のサブコマンド (migrate と migrate --postgres)
 add_library(gn_commands STATIC
 	src/commands/migrate_command.cpp
+	src/commands/pg_migrate_command.cpp
 )
-target_link_libraries(gn_commands PUBLIC gn_config gn_db)
+target_link_libraries(gn_commands PUBLIC gn_config gn_db gn_pg)
 gn_target(gn_commands)
 
 #genius の実行ファイル

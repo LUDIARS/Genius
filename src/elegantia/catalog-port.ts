@@ -31,6 +31,10 @@ export function catalogServicePort(catalogText: string, code: string): number {
   if (!/^\d+$/.test(raw)) {
     throw new ConfigError(`Excubitor catalog service "${code}" has a non-numeric port`);
   }
+  // YAML 1.1 (Excubitor 側の読み手による) は先頭 0 の数を 8 進数として読むので、ここで 10 進に読むと食い違う。推測せず断る
+  if (raw.length > 1 && raw.startsWith("0")) {
+    throw new ConfigError(`Excubitor catalog service "${code}" has a port with a leading zero (ambiguous: YAML 1.1 reads it as octal)`);
+  }
   const port = Number(raw);
   if (port < 1 || port > 65_535) {
     throw new ConfigError(`Excubitor catalog service "${code}" has an out-of-range port`);
