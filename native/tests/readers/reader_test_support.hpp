@@ -1,5 +1,6 @@
 #pragma once
 //リーダのテストの道具: TS の test/fixtures/readers の場所とファイル書き出し
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -16,6 +17,12 @@ inline void write_text(const std::filesystem::path& path, const std::string& con
 	std::ofstream file(path, std::ios::binary);
 	file << content;
 	if (!file) throw Failure("cannot write " + path.string());
+}
+
+//ファイルの mtime を epoch からの ms にする (TS の utimes(path, date, date))
+inline void set_mtime_ms(const std::filesystem::path& path, long long ms) {
+	const auto sys = std::chrono::sys_time<std::chrono::milliseconds>(std::chrono::milliseconds(ms));
+	std::filesystem::last_write_time(path, std::chrono::file_clock::from_sys(sys));
 }
 
 }

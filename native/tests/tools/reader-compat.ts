@@ -9,11 +9,15 @@ import { join } from "node:path";
 
 import { serializeReaderCursor } from "../../../src/readers/cursor.js";
 import { ChannelArchiveReader } from "../../../src/readers/channel-archive-reader.js";
+import { ClaudeJsonlReader } from "../../../src/readers/claude-jsonl-reader.js";
+import { CodexJsonlReader } from "../../../src/readers/codex-jsonl-reader.js";
 import { MemoryReader } from "../../../src/readers/memory-reader.js";
 import { ReviewReader } from "../../../src/readers/review-reader.js";
 import { SessionLogReader } from "../../../src/readers/session-log-reader.js";
 import type {
+  ListDocumentsOptions,
   ReaderCursor,
+  SourceDocumentContent,
   SourceDocumentDescriptor,
   SourceReader,
 } from "../../../src/readers/source-reader.js";
@@ -99,6 +103,57 @@ function makeReviewTree(directory: string): void {
   write(join(directory, "deep", "x", "latest.json"), "not read: depth 3");
 }
 
+const line = (value: unknown): string => `${JSON.stringify(value)}\n`;
+const lictor = (id: string): unknown => ({
+  type: "attachment",
+  attachment: { type: "environment", snapshot: { additionalWorkingDirectories: [`/home/u/.lictor/LICTOR/Sessions/${id}//`, 7] } },
+});
+
+function makeClaudeTree(directory: string): void {
+  write(join(directory, "a-mixed.jsonl"), [
+    line({ type: "system", message: { role: "system", content: "  Follow the rules.\u3000" } }),
+    line({ type: "user", message: "plain string message" }),
+    line({ type: "human", message: { role: null, content: [{ type: "text", text: "role falls back to type" }] } }),
+    line({ role: "agent", content: [{ type: "tool_use", text: "hidden" }, { type: "tool_result", content: "hidden" }, "  bare  ", { content: [{ text: "nested" }] }, { content: 7 }] }),
+    line({ type: "assistant", message: { role: "assistant", content: null }, content: "record content" }),
+    line({ type: "assistant", message: { role: "assistant", content: "   " } }),
+    line({ type: "progress", data: { text: "not a turn" } }),
+    line({ role: "assistant", role2: "x", content: 42 }),
+    "{\"role\":\"assistant\",\"role\":\"user\",\"content\":\"duplicate key: last wins\"}\n",
+  ].join(""));
+  write(join(directory, "b-bom-cr.jsonl"), `\ufeff${JSON.stringify({ role: "user", content: "one" })}\r${JSON.stringify({ role: "assistant", content: "two" })}\r\n\r\n   \n${JSON.stringify({ role: "system", content: "three" })}`);
+  write(join(directory, "c-malformed.jsonl"), `${line({ role: "user", content: "ok" })}\n{"role":`);
+  write(join(directory, "d-nonobject.jsonl"), `${line({ role: "user", content: "ok" })}[1, 2]\n`);
+  write(join(directory, "e-empty.jsonl"), line({ type: "session_meta" }) + line({ role: "tool", content: "x" }));
+  write(join(directory, "f-env.jsonl"), line(lictor("lictor-0123abcd-0000-4000-8000-00000000beef")) + line({ role: "user", content: "mentions lictor-ffffffff-0000-4000-8000-000000000000" }));
+  write(join(directory, "g-env-two.jsonl"), line(lictor("lictor-00000000-0000-4000-8000-000000000001")) + line(lictor("lictor-00000000-0000-4000-8000-000000000002")) + line({ role: "user", content: "x" }));
+  write(join(directory, "h-env-late.jsonl"), line({ role: "user", content: "x" }).repeat(500) + line(lictor("lictor-00000000-0000-4000-8000-000000000003")));
+  write(join(directory, "i-env-broken.jsonl"), "{\"environment\": broken\n" + line({ role: "user", content: "x" }));
+  write(join(directory, "j-env-nolist.jsonl"), line({ attachment: { type: "environment", snapshot: { additionalWorkingDirectories: "nope" } } }) + line({ role: "user", content: "x" }));
+  write(join(directory, "k-invalid-utf8.jsonl"), Buffer.concat([Buffer.from("{\"role\":\"user\",\"content\":\"bad "), Buffer.from([0xc3, 0x28, 0xe2, 0x82]), Buffer.from(" end\"}\n")]));
+  write(join(directory, "UPPER.JSONL"), line({ role: "user", content: "upper" }));
+  write(join(directory, ".jsonl"), line({ role: "user", content: "only extension" }));
+  write(join(directory, "sub", ".jsonl"), line({ role: "user", content: "only extension in sub" }));
+  write(join(directory, "sub", "x.jsonl.jsonl"), line({ role: "user", content: "double extension" }));
+  write(join(directory, "tie-b.jsonl"), line({ role: "user", content: "tie b" }), 1_700_009_000.75);
+  write(join(directory, "tie-a.jsonl"), line({ role: "user", content: "tie a" }), 1_700_009_000.75);
+  write(join(directory, "notes.txt"), "not jsonl");
+}
+
+function makeCodexTree(directory: string): void {
+  write(join(directory, "2026", "s.jsonl"), [
+    line({ type: "session_meta", payload: { id: "synthetic" } }),
+    line({ type: "response_item", payload: { type: "message", role: "user", content: [{ type: "input_text", text: "Choose." }] } }),
+    line({ type: "response_item", payload: { type: "message", role: "developer", content: "skipped role" } }),
+    line({ type: "response_item", payload: { type: "reasoning", content: "skipped type" } }),
+    line({ type: "event_msg", payload: { type: "user_message", message: "event user" } }),
+    line({ type: "event_msg", payload: { type: "agent_message", message: [{ text: "event agent" }] } }),
+    line({ type: "event_msg", payload: { type: "token_count" } }),
+    line({ type: "event_msg", payload: "not a record", role: "system", content: "falls through" }),
+    line({ role: "human", content: "top-level role" }),
+  ].join(""));
+}
+
 function makeBrokenReviewTree(directory: string, manifest: string): void {
   write(join(directory, "p", "latest.json"), manifest);
 }
@@ -118,6 +173,30 @@ function cursorJson(cursor: ReaderCursor | null): string | null {
   return cursor === null ? null : serializeReaderCursor(cursor);
 }
 
+async function collect(content: SourceDocumentContent): Promise<Record<string, unknown>> {
+  if (typeof content === "string") return { content };
+  let text = "";
+  try {
+    for await (const chunk of content) text += chunk;
+    return { content: text };
+  } catch (error) {
+    return { content: text, contentError: (error as Error).message };
+  }
+}
+
+// budget を付けて空になるまで読み進めた各回の locator と cursor (Tier 2 の追いつき・backfill の並び)
+async function sequence(reader: SourceReader, options: ListDocumentsOptions): Promise<unknown[]> {
+  const steps = [];
+  let cursor: ReaderCursor | null = null;
+  for (let i = 0; i < 30; i += 1) {
+    const batch = await reader.listDocuments(cursor, options);
+    steps.push({ locators: batch.documents.map((item) => item.locator), cursor: cursorJson(batch.nextCursor) });
+    if (batch.documents.length === 0) break;
+    cursor = batch.nextCursor;
+  }
+  return steps;
+}
+
 async function dump(name: string, reader: SourceReader): Promise<Record<string, unknown>> {
   try {
     const batch = await reader.listDocuments(null);
@@ -130,7 +209,7 @@ async function dump(name: string, reader: SourceReader): Promise<Record<string, 
           locator: descriptor.locator,
           sourceRef: document.sourceRef,
           title: document.title,
-          content: typeof document.content === "string" ? document.content : null,
+          ...await collect(document.content),
           metadata: document.metadata,
         });
       } catch (error) {
@@ -144,6 +223,9 @@ async function dump(name: string, reader: SourceReader): Promise<Record<string, 
       again: again.documents.map(descriptorJson),
       againCursor: cursorJson(again.nextCursor),
       documents,
+      ...(reader.tier === 2
+        ? { budget1: await sequence(reader, { budgetFiles: 1 }), budget3: await sequence(reader, { budgetFiles: 3 }) }
+        : {}),
     };
   } catch (error) {
     return { name, error: (error as Error).message };
@@ -153,6 +235,8 @@ async function dump(name: string, reader: SourceReader): Promise<Record<string, 
 rmSync(root, { recursive: true, force: true });
 for (const name of ["memory", "session-logs", "channel-archives"]) makeMarkdownTree(join(root, name));
 makeReviewTree(join(root, "review"));
+makeClaudeTree(join(root, "claude"));
+makeCodexTree(join(root, "codex"));
 makeBrokenReviewTree(join(root, "review-malformed"), "not-json");
 makeBrokenReviewTree(join(root, "review-bad-date"), JSON.stringify({ date: "2026-7-1" }));
 makeBrokenReviewTree(join(root, "review-bom"), "﻿{\"date\":\"2026-07-01\"}");
@@ -165,6 +249,8 @@ const results = [
   await dump("review-malformed", new ReviewReader(join(root, "review-malformed"))),
   await dump("review-bad-date", new ReviewReader(join(root, "review-bad-date"))),
   await dump("review-bom", new ReviewReader(join(root, "review-bom"))),
+  await dump("claude", new ClaudeJsonlReader(join(root, "claude"))),
+  await dump("codex", new CodexJsonlReader(join(root, "codex"))),
   await dump("missing", new MemoryReader(join(root, "does-not-exist"))),
 ];
 writeFileSync(output, JSON.stringify(results, null, 2));

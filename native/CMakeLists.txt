@@ -119,9 +119,14 @@ gn_target(gn_embedding)
 add_library(gn_readers STATIC
 	src/readers/batch.cpp
 	src/readers/channel_archive_reader.cpp
+	src/readers/claude_jsonl_reader.cpp
+	src/readers/claude_session_origin.cpp
+	src/readers/codex_jsonl_reader.cpp
 	src/readers/cursor.cpp
 	src/readers/file_stat.cpp
 	src/readers/file_tree.cpp
+	src/readers/jsonl_transcript.cpp
+	src/readers/line_reader.cpp
 	src/readers/markdown.cpp
 	src/readers/markdown_directory_reader.cpp
 	src/readers/memory_reader.cpp
@@ -129,6 +134,7 @@ add_library(gn_readers STATIC
 	src/readers/session_log_reader.cpp
 	src/readers/source_reader.cpp
 	src/readers/text_file.cpp
+	src/readers/tier_two_jsonl_reader.cpp
 )
 target_link_libraries(gn_readers PUBLIC gn_json gn_config)
 gn_target(gn_readers)

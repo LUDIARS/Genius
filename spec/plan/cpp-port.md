@@ -251,7 +251,7 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | W1b (済) | config (`genius.config.json` の読み込み・環境変数の上書き・検証・解決、Excubitor catalog からの Elegantia の port) と `genius migrate` | `test/config-loader.test.ts`・`config-missing-cli.test.ts`・`elegantia/catalog-port.test.ts` を同名で移植、URL 検査を Node 版と突き合わせる (`gn.config.url_compat`)、`genius migrate` を別プロセスで起こして config 無しで非 0 |
 | W1c (済) | domain (カードの型と検証) / cards / categories / embedding (codec・vector store・cache・model registry) | TS のテストを同名で移植、Node 版で作ったカード・ベクトル・キャッシュを C++ で読み、同じ入力から C++ が書いた行が Node 版と列の値まで同じ (`gn.cards.node_compat`) |
 | W2a (済) | readers の共通部分 (cursor・batch・ファイルの列挙と mtime・Markdown と frontmatter)・Markdown の 3 種 (memory・session-logs・channel-archives)・review、JS と同じ数値と JSON (`gn::text` `gn::json`) | TS のテストを同名で移植、癖のあるファイルのディレクトリを Node 版と C++ 版で読んで結果を綴りまで比べる (`gn.readers.node_compat`、mtimeMs・並び・cursor・本文・metadata・エラー文)、数値と JSON を Node と突き合わせる (`gn.text.js_compat`) |
-| W2b | JSONL の 2 種 (claude・codex) と Tier 2 の batch・Concordia session id の取り出し | 同上 (transcript の流し読みを含む) |
+| W2b (済) | JSONL の 2 種 (claude・codex)・transcript の流し読み (readline と同じ行の区切り)・Concordia session id の取り出し | `test/readers/jsonl-readers.test.ts` を同名で移植、`gn.readers.node_compat` に JSONL を足す (流し読みの本文と途中のエラー・budget を付けて読み進めた各回の cursor・session id) |
 | W2c | Memoria (HTTP、`portus::fetch`) と registry | 偽の Memoria で同じ要求・同じ文書列 |
 | W3 | distill (claude-cli / ollama)・classify (text-llm / Jev)・public gate | 偽 CLI・偽サーバで同じ要求・同じ解釈 |
 | W4 | ingest・questions・outcome・seats・elegantia・feedback・stats・query | ingest run の状態遷移と失敗の隔離 |

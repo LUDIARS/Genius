@@ -3,7 +3,7 @@
 Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの。計画・依存の方針・段取りは
 [`spec/plan/cpp-port.md`](../spec/plan/cpp-port.md)。切り替え (W6) までは Node 版が本番で、ここはまだ起動しない。
 
-## 今あるもの (W0・W1a・W1b・W1c・W2a)
+## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b)
 
 | 場所 | 内容 |
 |---|---|
@@ -13,7 +13,7 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/domain/` | カード・カテゴリの型と検証 (`src/domain/card.ts`・`category.ts` の zod スキーマの移植)、マイグレーションの CHECK が使う統制語彙と上限 (TS の domain/ が正本の値) |
 | `src/text/` `src/clock/` `src/ids/` | JS と同じ挙動の文字列処理 (`trim` の空白・UTF-16 の長さと順・`Number(string)`・`String(number)`・UTF-8 の復号)、時計、ULID |
 | `src/json/` | JS の値としての JSON。key の並び (配列 index の key が先) と `JSON.parse` / `JSON.stringify` を Node と同じにする |
-| `src/readers/` | 取り込み元のリーダ (`src/readers/` の移植)。今は cursor・batch・Markdown の 3 種・review。JSONL は W2b、Memoria と registry は W2c |
+| `src/readers/` | 取り込み元のリーダ (`src/readers/` の移植)。今は cursor・batch・Markdown の 3 種・review・JSONL の 2 種 (transcript は全文を持たずに流す)。Memoria と registry は W2c |
 | `src/cards/` `src/categories/` | カードの保存・版 (revision)・置き換えの鎖・グループのキャッシュ、カテゴリの統制語彙 (`src/cards/`・`src/categories/` の移植) |
 | `src/embedding/` | ベクトルの codec・vec0 の保存と KNN・埋め込みキャッシュ・モデルの記録 (`src/embedding/` の移植。Ollama の client と reembed は W3) |
 | `src/config/` | `genius.config.json` の読み込み・環境変数の上書き・検証・解決 (`src/config/` の移植)。port 4230 などはここから引く |
@@ -31,8 +31,8 @@ C++ 版は設定に普通に書かれる形 (`scheme://host[:port][/path]`) だ�
 (`127.1`・`0x7f.0.0.1`・`\`・`/../`・空の `?` など) は断る (`src/config/http_url.hpp`)。
 
 `gn.readers.node_compat` は BOM・CRLF・改行文字・不正な UTF-8・見出しの正規表現の後戻り・frontmatter の数値と key の順・
-UTF-16 とバイトで順の変わる名前・シンボリックリンク・同じ mtime を含むディレクトリを Node 版と C++ 版のリーダで読み、
-文書の並び・mtimeMs・cursor・タイトル・本文・metadata・エラー文を `JSON.stringify` の綴りまで比べる。
+UTF-16 とバイトで順の変わる名前・シンボリックリンク・同じ mtime、JSONL の癖 (BOM・\r だけの改行・壊れた行・Lictor の environment 記録) を含むディレクトリを Node 版と C++ 版のリーダで読み、
+文書の並び・mtimeMs・cursor (Tier 2 は budget を付けて読み進めた各回も)・タイトル・本文・metadata・エラー文を `JSON.stringify` の綴りまで比べる。
 `gn.text.js_compat` は `Number(string)`・`String(number)` (乱数の double 2 万件を含む)・`JSON.parse` / `JSON.stringify` を Node と突き合わせる。
 
 `gn.cards.node_compat` は `tests/cards/node_compat_cards.json` の入力 (全角空白・絵文字・制御文字・引用符を含む) から

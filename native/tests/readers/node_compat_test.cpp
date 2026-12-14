@@ -15,6 +15,8 @@
 #include "../check.hpp"
 #include "json/stringify.hpp"
 #include "readers/channel_archive_reader.hpp"
+#include "readers/claude_jsonl_reader.hpp"
+#include "readers/codex_jsonl_reader.hpp"
 #include "readers/cursor.hpp"
 #include "readers/memory_reader.hpp"
 #include "readers/review_reader.hpp"
@@ -51,6 +53,41 @@ Value cursor_json(const std::optional<gn::readers::ReaderCursor>& cursor) {
 	return cursor ? Value(gn::readers::serialize_reader_cursor(*cursor)) : Value();
 }
 
+//reader-compat.ts の collect: 流し読みの本文 (途中で失敗したらそこまでとエラー文)
+void collect(Value& item, const gn::readers::SourceDocumentContent& content) {
+	if (const auto* text = std::get_if<std::string>(&content)) {
+		item.set("content", *text);
+		return;
+	}
+	std::string text;
+	try {
+		auto stream = std::get<gn::readers::ContentStreamFactory>(content)();
+		while (auto chunk = stream->next()) text += *chunk;
+		item.set("content", text);
+	} catch (const std::exception& error) {
+		item.set("content", text);
+		item.set("contentError", error.what());
+	}
+}
+
+//reader-compat.ts の sequence
+Value sequence(gn::readers::SourceReader& reader, double budget) {
+	Value::Array steps;
+	std::optional<gn::readers::ReaderCursor> cursor;
+	for (int i = 0; i < 30; ++i) {
+		const auto batch = reader.list_documents(cursor, { budget });
+		Value::Array locators;
+		for (const auto& descriptor : batch.documents) locators.push_back(Value(descriptor.locator));
+		auto step = Value::object();
+		step.set("locators", Value(std::move(locators)));
+		step.set("cursor", cursor_json(batch.next_cursor));
+		steps.push_back(std::move(step));
+		if (batch.documents.empty()) break;
+		cursor = batch.next_cursor;
+	}
+	return Value(std::move(steps));
+}
+
 //reader-compat.ts の dump と同じ形
 Value dump(const std::string& name, const std::function<std::unique_ptr<gn::readers::SourceReader>()>& make) {
 	auto result = Value::object();
@@ -67,8 +104,7 @@ Value dump(const std::string& name, const std::function<std::unique_ptr<gn::read
 				auto document = reader->read_document(descriptor);
 				item.set("sourceRef", document.source_ref);
 				item.set("title", document.title ? Value(*document.title) : Value());
-				const auto* text = std::get_if<std::string>(&document.content);
-				item.set("content", text != nullptr ? Value(*text) : Value());
+				collect(item, document.content);
 				item.set("metadata", std::move(document.metadata));
 			} catch (const std::exception& error) {
 				item.set("error", error.what());
@@ -80,6 +116,10 @@ Value dump(const std::string& name, const std::function<std::unique_ptr<gn::read
 		result.set("again", descriptors_json(again.documents));
 		result.set("againCursor", cursor_json(again.next_cursor));
 		result.set("documents", Value(std::move(documents)));
+		if (reader->tier() == 2) {
+			result.set("budget1", sequence(*reader, 1));
+			result.set("budget3", sequence(*reader, 3));
+		}
 	} catch (const std::exception& error) {
 		result.set("error", error.what());
 	}
@@ -129,6 +169,8 @@ GN_TEST("reads the same documents, cursors and errors as the Node readers") {
 	results.push_back(dump("review-malformed", [&] { return std::make_unique<ReviewReader>(path("review-malformed")); }));
 	results.push_back(dump("review-bad-date", [&] { return std::make_unique<ReviewReader>(path("review-bad-date")); }));
 	results.push_back(dump("review-bom", [&] { return std::make_unique<ReviewReader>(path("review-bom")); }));
+	results.push_back(dump("claude", [&] { return std::make_unique<ClaudeJsonlReader>(path("claude")); }));
+	results.push_back(dump("codex", [&] { return std::make_unique<CodexJsonlReader>(path("codex")); }));
 	results.push_back(dump("missing", [&] { return std::make_unique<MemoryReader>(path("does-not-exist")); }));
 	check_same_text(gn::json::stringify(Value(std::move(results)), 2), read_file(env("GN_READER_COMPAT_JSON")));
 }
