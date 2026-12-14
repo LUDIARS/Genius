@@ -28,7 +28,8 @@ gn_add_test(readers markdown_readers gn_readers)
 gn_add_test(readers review_reader gn_readers)
 gn_add_test(readers registry_cursor gn_readers)
 gn_add_test(readers jsonl_readers gn_readers)
-foreach(_gn_reader_test markdown_readers review_reader jsonl_readers)
+gn_add_test(readers memoria_reader gn_readers)
+foreach(_gn_reader_test markdown_readers review_reader jsonl_readers registry_cursor)
 	target_compile_definitions(gn_test_readers_${_gn_reader_test} PRIVATE GN_READER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../../test/fixtures/readers")
 endforeach()
 
@@ -87,26 +88,39 @@ if(GN_NODE_COMPAT_TESTS)
 		WORKING_DIRECTORY ${GN_REPO_ROOT})
 	set_tests_properties(gn.cards.node_compat.compare PROPERTIES FIXTURES_REQUIRED "gn_node_cards;gn_cpp_cards")
 
-	#JS の数値・JSON の扱い (Number・String・JSON.parse・JSON.stringify) の突き合わせ
-	set(_gn_js_compat_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/js-compat.json)
-	add_test(NAME gn.text.js_compat.setup
-		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/js-compat.ts ${_gn_js_compat_json}
-		WORKING_DIRECTORY ${GN_REPO_ROOT})
-	set_tests_properties(gn.text.js_compat.setup PROPERTIES FIXTURES_SETUP gn_js_compat)
-	gn_add_test(text js_compat gn_json)
-	set_tests_properties(gn.text.js_compat PROPERTIES FIXTURES_REQUIRED gn_js_compat
-		ENVIRONMENT "GN_JS_COMPAT_JSON=${_gn_js_compat_json}")
+	#JS の数値・JSON・日時の扱い (Number・String・JSON.parse・JSON.stringify・Date.parse) の突き合わせ。
+	#日時はローカル時刻を含むので、夏時間の無い東京と夏時間のあるニューヨークの 2 つの TZ で動かす
+	add_executable(gn_test_text_js_compat text/js_compat_test.cpp)
+	target_link_libraries(gn_test_text_js_compat PRIVATE gn_json)
+	target_include_directories(gn_test_text_js_compat PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+	gn_target(gn_test_text_js_compat)
+	foreach(_gn_tz_pair "tokyo|Asia/Tokyo" "new_york|America/New_York")
+		string(REPLACE "|" ";" _gn_tz_parts "${_gn_tz_pair}")
+		list(GET _gn_tz_parts 0 _gn_tz_name)
+		list(GET _gn_tz_parts 1 _gn_tz)
+		set(_gn_js_compat_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/js-compat-${_gn_tz_name}.json)
+		add_test(NAME gn.text.js_compat.setup_${_gn_tz_name}
+			COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/js-compat.ts ${_gn_js_compat_json}
+			WORKING_DIRECTORY ${GN_REPO_ROOT})
+		set_tests_properties(gn.text.js_compat.setup_${_gn_tz_name} PROPERTIES FIXTURES_SETUP gn_js_compat_${_gn_tz_name}
+			ENVIRONMENT "TZ=${_gn_tz}")
+		add_test(NAME gn.text.js_compat.${_gn_tz_name} COMMAND gn_test_text_js_compat)
+		set_tests_properties(gn.text.js_compat.${_gn_tz_name} PROPERTIES FIXTURES_REQUIRED gn_js_compat_${_gn_tz_name}
+			ENVIRONMENT "TZ=${_gn_tz};GN_JS_COMPAT_JSON=${_gn_js_compat_json}")
+	endforeach()
 
-	#リーダ: 癖のあるファイルのディレクトリを Node 版と C++ 版で読み、結果を綴りまで比べる
+	#リーダ: 癖のあるファイルのディレクトリと Memoria の応答を Node 版と C++ 版で読み、結果を綴りまで比べる。
+	#Memoria の時差の無い時刻はローカル時刻なので、夏時間のあるニューヨークに決めて動かす
 	set(_gn_reader_compat_dir ${CMAKE_CURRENT_BINARY_DIR}/node-compat/readers)
 	set(_gn_reader_compat_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/readers.json)
 	add_test(NAME gn.readers.node_compat.setup
 		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/reader-compat.ts ${_gn_reader_compat_dir} ${_gn_reader_compat_json}
 		WORKING_DIRECTORY ${GN_REPO_ROOT})
-	set_tests_properties(gn.readers.node_compat.setup PROPERTIES FIXTURES_SETUP gn_reader_compat)
+	set_tests_properties(gn.readers.node_compat.setup PROPERTIES FIXTURES_SETUP gn_reader_compat
+		ENVIRONMENT "TZ=America/New_York")
 	gn_add_test(readers node_compat gn_readers)
 	set_tests_properties(gn.readers.node_compat PROPERTIES FIXTURES_REQUIRED gn_reader_compat
-		ENVIRONMENT "GN_READER_COMPAT_DIR=${_gn_reader_compat_dir};GN_READER_COMPAT_JSON=${_gn_reader_compat_json}")
+		ENVIRONMENT "TZ=America/New_York;GN_READER_COMPAT_DIR=${_gn_reader_compat_dir};GN_READER_COMPAT_JSON=${_gn_reader_compat_json}")
 
 	#URL 検査の突き合わせ (Node 版の WHATWG URL と C++ 版)
 	set(_gn_url_cases_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/url-cases.json)

@@ -202,6 +202,8 @@ Node 版と挙動を変えたところ。入力の扱いは「Node 版が受け�
 | W1c | カードの入力検証のエラー文 (`ValidationError`) | zod の `ZodError` (問題を全部並べる) | 最初の問題 1 つを `<項目>: …` の文で投げる | 断る入力・受ける入力は同じ (`gn.domain.card_schema` が境界を見る)。W5 で HTTP 400 の本文に出るので、golden ではエラー文を意図した差として扱う |
 | W2a | JSON の対になっていないサロゲートの escape (`"\ud800"`) | JS の文字列に孤立サロゲートとして入る | U+FFFD にする (UTF-8 の std::string に入れられない) | 取り込み元の JSON (latest.json・JSONL・Memoria の応答) にしか現れず、Node 版も DB へ書くときに U+FFFD になる。違うのは review の本文に埋める `JSON.stringify` の綴りだけ (`"\ud800"` と `"�"`) |
 | W2a | JSON の入れ子の深さ | 上限なし (メモリまで) | 10000 段で「malformed」 | 再帰で読むための上限。取り込み元の JSON にこの深さは無い |
+| W2c | Memoria の時刻 (`updated_at` などの文字列) の `Date.parse` | ES の ISO 形に加えて V8 の古い書式の解釈 (`Jul 1 2026`・`2026/07/01`・RFC 2822 など) も受ける | ES の ISO 形と SQLite の `datetime('now')` の形 (`YYYY-MM-DD HH:MM:SS`、時差が無ければローカル時刻) だけ。ほかは「no valid update timestamp」 | Memoria が書くのはこの 2 つだけ (tasks は SQLite の `datetime('now')`、diary は UTC の ISO)。受けた形の値は夏時間の切り替わりまで V8 と同じ (`gn.text.js_compat` を東京とニューヨークで、`gn.readers.node_compat` をニューヨークで比べる) |
+| W2c | Memoria の応答の大きさ | 上限なし | 16 MiB を超えたら「Memoria GET failed」 | Portus の fetch の上限 (外から増える入力に上限を置く)。一覧は 200 件ずつ、詳細は 1 件なので届かない |
 
 ---
 
@@ -252,7 +254,7 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | W1c (済) | domain (カードの型と検証) / cards / categories / embedding (codec・vector store・cache・model registry) | TS のテストを同名で移植、Node 版で作ったカード・ベクトル・キャッシュを C++ で読み、同じ入力から C++ が書いた行が Node 版と列の値まで同じ (`gn.cards.node_compat`) |
 | W2a (済) | readers の共通部分 (cursor・batch・ファイルの列挙と mtime・Markdown と frontmatter)・Markdown の 3 種 (memory・session-logs・channel-archives)・review、JS と同じ数値と JSON (`gn::text` `gn::json`) | TS のテストを同名で移植、癖のあるファイルのディレクトリを Node 版と C++ 版で読んで結果を綴りまで比べる (`gn.readers.node_compat`、mtimeMs・並び・cursor・本文・metadata・エラー文)、数値と JSON を Node と突き合わせる (`gn.text.js_compat`) |
 | W2b (済) | JSONL の 2 種 (claude・codex)・transcript の流し読み (readline と同じ行の区切り)・Concordia session id の取り出し | `test/readers/jsonl-readers.test.ts` を同名で移植、`gn.readers.node_compat` に JSONL を足す (流し読みの本文と途中のエラー・budget を付けて読み進めた各回の cursor・session id) |
-| W2c | Memoria (HTTP、`portus::fetch`) と registry | 偽の Memoria で同じ要求・同じ文書列 |
+| W2c (済) | Memoria (HTTP、`portus::fetch`) と registry、JS と同じ `Date.parse` とローカル時刻の年月 (`gn::text::js_date_parse`)・`encodeURIComponent` | `test/readers/memoria-reader.test.ts` と registry のケースを同名で移植、`gn.readers.node_compat` に Memoria を足す (同じ偽の応答を両方へ渡し、時刻の解釈・ページ送り・id の符号化・BOM・不正な UTF-8・エラー文まで比べる)、`gn.text.js_compat` に `Date.parse` を足して東京とニューヨークの 2 つの TZ で比べる |
 | W3 | distill (claude-cli / ollama)・classify (text-llm / Jev)・public gate | 偽 CLI・偽サーバで同じ要求・同じ解釈 |
 | W4 | ingest・questions・outcome・seats・elegantia・feedback・stats・query | ingest run の状態遷移と失敗の隔離 |
 | W5 | HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP | golden 全件一致 (意図した差を除く) |
@@ -279,3 +281,8 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
    Genius は直前の `6eacf37` に固定した (失うのは MSVC の警告の修正と HTTP / WebSocket の共有待ち受けで、Genius は使わない)。
    Portus 側で直ったら上げる。MSVC の警告の修正は本社の Windows ビルド (W6) の前に要る。
 7. **Windows の確認の担当。** クラウドでは Linux でしか確かめられない (4.5)。
+9. **Memoria の notes が Tabula へ移った件 (移行とは別の既存の不具合)。** Memoria `90f85f7` (2026-11-27) の
+   `server/tabula/routes.ts` は `/api/notes` と `/api/notes/*` に 410 (`notes_moved_to_tabula`) を返す。Node 版のリーダは
+   日記の後に `/api/notes` を読むので、今の Memoria に向けると毎回「Memoria GET /api/notes?limit=200&offset=0 returned HTTP 410」で
+   memoria の取り込み全体が止まる (C++ 版も同じ挙動で移した)。(a) リーダから notes を外す、(b) notes を Tabula のリーダ (新しい source) に
+   移す、(c) 当面そのまま (memoria を設定から外す) のどれにするか。挙動の変更なので移行の PR には混ぜず、決まったら Node 版と C++ 版の両方を直す。

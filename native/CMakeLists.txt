@@ -37,7 +37,7 @@ function(gn_target target)
 endfunction()
 
 #text: JS の文字列操作 (trim・UTF-16 の長さ・比較・数値の変換・JSON.stringify の綴り・UTF-8 の復号) を UTF-8 で同じ結果にする
-add_library(gn_text STATIC src/text/code_points.cpp src/text/js_number.cpp src/text/js_string.cpp src/text/utf8_decode.cpp)
+add_library(gn_text STATIC src/text/code_points.cpp src/text/js_date.cpp src/text/js_number.cpp src/text/js_string.cpp src/text/js_uri.cpp src/text/utf8_decode.cpp)
 target_include_directories(gn_text PUBLIC src)
 gn_target(gn_text)
 
@@ -129,14 +129,16 @@ add_library(gn_readers STATIC
 	src/readers/line_reader.cpp
 	src/readers/markdown.cpp
 	src/readers/markdown_directory_reader.cpp
+	src/readers/memoria_reader.cpp
 	src/readers/memory_reader.cpp
+	src/readers/registry.cpp
 	src/readers/review_reader.cpp
 	src/readers/session_log_reader.cpp
 	src/readers/source_reader.cpp
 	src/readers/text_file.cpp
 	src/readers/tier_two_jsonl_reader.cpp
 )
-target_link_libraries(gn_readers PUBLIC gn_json gn_config)
+target_link_libraries(gn_readers PUBLIC gn_json gn_config gn_support portus::portus)
 gn_target(gn_readers)
 
 #commands: CLI のサブコマンド (W1b では migrate だけ)

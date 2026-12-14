@@ -11,6 +11,7 @@ import { serializeReaderCursor } from "../../../src/readers/cursor.js";
 import { ChannelArchiveReader } from "../../../src/readers/channel-archive-reader.js";
 import { ClaudeJsonlReader } from "../../../src/readers/claude-jsonl-reader.js";
 import { CodexJsonlReader } from "../../../src/readers/codex-jsonl-reader.js";
+import { MemoriaReader, type FetchImplementation } from "../../../src/readers/memoria-reader.js";
 import { MemoryReader } from "../../../src/readers/memory-reader.js";
 import { ReviewReader } from "../../../src/readers/review-reader.js";
 import { SessionLogReader } from "../../../src/readers/session-log-reader.js";
@@ -232,6 +233,157 @@ async function dump(name: string, reader: SourceReader): Promise<Record<string, 
   }
 }
 
+// --- Memoria: 応答を決めた偽の fetch で読む。シナリオは <root>/memoria-scenarios.json に書き、C++ 版も同じ応答で読む ---
+// body は 16 進のバイト列 (不正な UTF-8 も渡せるように)。載っていない endpoint は 404
+interface MemoriaScenario {
+  name: string;
+  startMonth: string;
+  nowMs: number;
+  responses: Record<string, { status: number; body: string }>;
+}
+
+function hex(text: string | Buffer): string {
+  return (typeof text === "string" ? Buffer.from(text, "utf8") : text).toString("hex");
+}
+
+function ok(value: unknown): { status: number; body: string } {
+  return { status: 200, body: hex(JSON.stringify(value)) };
+}
+
+const JULY_17_2026 = Date.UTC(2026, 6, 17, 12);
+const EMPTY_LISTS = {
+  "/api/notes?limit=200&offset=0": ok({ items: [], total: 0 }),
+  "/api/tasks?limit=200&offset=0&kind=all": ok({ items: [] }),
+};
+
+function memoriaScenarios(): MemoriaScenario[] {
+  const firstNotePage = Array.from({ length: 200 }, (_, index) => ({
+    id: index,
+    title: `Note ${index}`,
+    updated_at: 1_783_000_000_000 + (index % 7) * 1000.25,
+  }));
+  return [
+    {
+      name: "memoria",
+      startMonth: "2026-05",
+      nowMs: JULY_17_2026,
+      responses: {
+        "/api/diary?month=2026-05": ok({
+          month: "2026-05",
+          items: [
+            { date: "2026-05-03" },
+            { date: "2026-05-04", updated_at: "2026-05-04 10:00:00" },
+            { date: "2026-05-05", created_at: 1_746_000_000_000.5, updated_at: null },
+            { date: "2026-05-06", updated_at: "2026-03-08T02:30:00" },
+            { date: "2026-05-07", updated_at: "2026-11-01T01:30:00" },
+            { date: "2026-05-08", updated_at: "2026-05-08T09:00:00+09:00" },
+          ],
+        }),
+        "/api/diary?month=2026-06": ok({ month: "2026-06", items: [] }),
+        "/api/diary?month=2026-07": ok({
+          month: "2026-07",
+          items: [
+            { date: "2026-07-01", updated_at: "2026-07-01T00:00:00.000Z" },
+            { date: "2026-07-02", updated_at: "2026-07-01T00:00:00.000Z" },
+            { date: "2026-07-03", updated_at: 0 },
+          ],
+        }),
+        "/api/diary/2026-05-03": ok({ date: "2026-05-03", summary: "  diary summary  ", body: "x" }),
+        "/api/diary/2026-05-04": { status: 500, body: hex("boom") },
+        "/api/diary/2026-05-05": { status: 200, body: hex("{\"date\":") },
+        "/api/diary/2026-05-06": ok([1, 2]),
+        "/api/diary/2026-05-07": { status: 200, body: hex("\uFEFF{\"title\":\"bom\",\"2\":1,\"1\":0}") },
+        "/api/diary/2026-05-08": {
+          status: 200,
+          body: hex(Buffer.concat([Buffer.from("{\"title\":\"bad "), Buffer.from([0xff, 0xe3, 0x81]), Buffer.from("\"}")])),
+        },
+        "/api/diary/2026-07-01": ok({ title: "   ", summary: "", date: "2026-07-01", n: 1e21, f: 0.1 }),
+        "/api/diary/2026-07-02": ok({ title: 5 }),
+        "/api/diary/2026-07-03": ok({ text: "日本語\u0001\u2028" }),
+        "/api/notes?limit=200&offset=0": ok({ items: firstNotePage }),
+        "/api/notes?limit=200&offset=200": ok({
+          items: [
+            { id: " spaced id ", updated_at: "2026-07-04" },
+            { id: "a/b?c#d ü😀", created_at: "2026-07-05T10:00:00Z" },
+            { id: 1e21, updated_at: "+002026-07-06T00:00:00.000Z" },
+            { id: 1.5, updated_at: "2026-07-06T00:00:00.000-05:00" },
+          ],
+          total: 204,
+        }),
+        "/api/notes/0": ok({ id: 0, title: "Note 0", blocks: [{ text: "first" }] }),
+        "/api/notes/spaced%20id": ok({ id: "spaced id", title: "Spaced" }),
+        "/api/notes/a%2Fb%3Fc%23d%20%C3%BC%F0%9F%98%80": ok({ title: "Encoded" }),
+        "/api/notes/1e%2B21": ok({ title: "Big" }),
+        "/api/tasks?limit=200&offset=0&kind=all": ok({
+          items: [
+            { id: 7, title: "Task", details: "read-only", updated_at: "2026-07-03T01:00:00.000Z", done: false },
+            { id: "x y", summary: "  summary task  ", created_at: 1_783_100_000_000 },
+          ],
+        }),
+      },
+    },
+    { name: "memoria-http-error", startMonth: "2026-07", nowMs: JULY_17_2026, responses: { "/api/diary?month=2026-07": { status: 503, body: hex("down") } } },
+    { name: "memoria-month-mismatch", startMonth: "2026-07", nowMs: JULY_17_2026, responses: { "/api/diary?month=2026-07": ok({ month: "2026-06", items: [] }) } },
+    { name: "memoria-items-missing", startMonth: "2026-07", nowMs: JULY_17_2026, responses: { "/api/diary?month=2026-07": ok({ month: "2026-07" }) } },
+    { name: "memoria-bad-date", startMonth: "2026-07", nowMs: JULY_17_2026, responses: { "/api/diary?month=2026-07": ok({ month: "2026-07", items: [{ date: "2026-7-1" }] }) } },
+    { name: "memoria-other-month", startMonth: "2026-07", nowMs: JULY_17_2026, responses: { "/api/diary?month=2026-07": ok({ month: "2026-07", items: [{ date: "2026-06-30" }] }) } },
+    { name: "memoria-item-not-object", startMonth: "2026-07", nowMs: JULY_17_2026, responses: { "/api/diary?month=2026-07": ok({ month: "2026-07", items: ["x"] }) } },
+    {
+      name: "memoria-duplicate",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: { ...EMPTY_LISTS, "/api/diary?month=2026-07": ok({ month: "2026-07", items: [{ date: "2026-07-01" }, { date: "2026-07-01" }] }) },
+    },
+    {
+      name: "memoria-no-timestamp",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: { "/api/diary?month=2026-07": ok({ month: "2026-07", items: [{ date: "2026-07-01", updated_at: "1969-12-31T23:59:59Z" }] }) },
+    },
+    {
+      name: "memoria-bad-id",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: {
+        "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }),
+        "/api/notes?limit=200&offset=0": ok({ items: [{ id: true, updated_at: 1 }] }),
+      },
+    },
+    {
+      name: "memoria-tasks-not-array",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: {
+        ...EMPTY_LISTS,
+        "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }),
+        "/api/tasks?limit=200&offset=0&kind=all": ok({ items: {} }),
+      },
+    },
+    {
+      name: "memoria-repeated-id",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: {
+        "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }),
+        "/api/notes?limit=200&offset=0": ok({ items: [{ id: "a", updated_at: 1 }, { id: " a ", updated_at: 2 }] }),
+      },
+    },
+    { name: "memoria-malformed-list", startMonth: "2026-07", nowMs: JULY_17_2026, responses: { "/api/diary?month=2026-07": { status: 200, body: hex("") } } },
+    { name: "memoria-future-start", startMonth: "2026-08", nowMs: JULY_17_2026, responses: {} },
+    // ニューヨークでは 2026-08-01T02:00Z はまだ 7 月 31 日
+    { name: "memoria-local-month", startMonth: "2026-08", nowMs: Date.UTC(2026, 7, 1, 2), responses: {} },
+  ];
+}
+
+function memoriaFetch(scenario: MemoriaScenario): FetchImplementation {
+  return async (input) => {
+    const url = new URL(String(input));
+    const response = scenario.responses[`${url.pathname}${url.search}`];
+    if (response === undefined) return new Response("{}", { status: 404 });
+    return new Response(Buffer.from(response.body, "hex"), { status: response.status });
+  };
+}
+
 rmSync(root, { recursive: true, force: true });
 for (const name of ["memory", "session-logs", "channel-archives"]) makeMarkdownTree(join(root, name));
 makeReviewTree(join(root, "review"));
@@ -253,4 +405,12 @@ const results = [
   await dump("codex", new CodexJsonlReader(join(root, "codex"))),
   await dump("missing", new MemoryReader(join(root, "does-not-exist"))),
 ];
+const scenarios = memoriaScenarios();
+writeFileSync(join(root, "memoria-scenarios.json"), JSON.stringify(scenarios));
+for (const scenario of scenarios) {
+  results.push(await dump(scenario.name, new MemoriaReader("http://127.0.0.1:5180", memoriaFetch(scenario), {
+    diaryHistoryStartMonth: scenario.startMonth,
+    now: () => new Date(scenario.nowMs),
+  })));
+}
 writeFileSync(output, JSON.stringify(results, null, 2));

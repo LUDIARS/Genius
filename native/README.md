@@ -3,7 +3,7 @@
 Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの。計画・依存の方針・段取りは
 [`spec/plan/cpp-port.md`](../spec/plan/cpp-port.md)。切り替え (W6) までは Node 版が本番で、ここはまだ起動しない。
 
-## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b)
+## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b・W2c)
 
 | 場所 | 内容 |
 |---|---|
@@ -11,9 +11,9 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/db/` | DB を開く (`src/db/database.ts` の移植)・sqlite-vec の静的登録・マイグレーションの実行 (`src/db/migrate.ts`) |
 | `src/db/migrations/` | マイグレーション 13 本 (1 本 = 1 ファイル)。SQL の文面は TS と同じ (`sqlite_master` に残る文面まで揃える) |
 | `src/domain/` | カード・カテゴリの型と検証 (`src/domain/card.ts`・`category.ts` の zod スキーマの移植)、マイグレーションの CHECK が使う統制語彙と上限 (TS の domain/ が正本の値) |
-| `src/text/` `src/clock/` `src/ids/` | JS と同じ挙動の文字列処理 (`trim` の空白・UTF-16 の長さと順・`Number(string)`・`String(number)`・UTF-8 の復号)、時計、ULID |
+| `src/text/` `src/clock/` `src/ids/` | JS と同じ挙動の文字列処理 (`trim` の空白・UTF-16 の長さと順・`Number(string)`・`String(number)`・UTF-8 の復号・`Date.parse`・`encodeURIComponent`)、時計、ULID |
 | `src/json/` | JS の値としての JSON。key の並び (配列 index の key が先) と `JSON.parse` / `JSON.stringify` を Node と同じにする |
-| `src/readers/` | 取り込み元のリーダ (`src/readers/` の移植)。今は cursor・batch・Markdown の 3 種・review・JSONL の 2 種 (transcript は全文を持たずに流す)。Memoria と registry は W2c |
+| `src/readers/` | 取り込み元のリーダ (`src/readers/` の移植)。cursor・batch・Markdown の 3 種・review・JSONL の 2 種 (transcript は全文を持たずに流す)・Memoria (loopback の HTTP を `portus::fetch` で GET だけ)・registry。7 種すべて |
 | `src/cards/` `src/categories/` | カードの保存・版 (revision)・置き換えの鎖・グループのキャッシュ、カテゴリの統制語彙 (`src/cards/`・`src/categories/` の移植) |
 | `src/embedding/` | ベクトルの codec・vec0 の保存と KNN・埋め込みキャッシュ・モデルの記録 (`src/embedding/` の移植。Ollama の client と reembed は W3) |
 | `src/config/` | `genius.config.json` の読み込み・環境変数の上書き・検証・解決 (`src/config/` の移植)。port 4230 などはここから引く |
@@ -31,9 +31,11 @@ C++ 版は設定に普通に書かれる形 (`scheme://host[:port][/path]`) だ�
 (`127.1`・`0x7f.0.0.1`・`\`・`/../`・空の `?` など) は断る (`src/config/http_url.hpp`)。
 
 `gn.readers.node_compat` は BOM・CRLF・改行文字・不正な UTF-8・見出しの正規表現の後戻り・frontmatter の数値と key の順・
-UTF-16 とバイトで順の変わる名前・シンボリックリンク・同じ mtime、JSONL の癖 (BOM・\r だけの改行・壊れた行・Lictor の environment 記録) を含むディレクトリを Node 版と C++ 版のリーダで読み、
+UTF-16 とバイトで順の変わる名前・シンボリックリンク・同じ mtime、JSONL の癖 (BOM・\r だけの改行・壊れた行・Lictor の environment 記録) を含むディレクトリと、Memoria の偽の応答
+(時差の無い時刻・夏時間の切り替わり・ページ送り・符号化の要る id・BOM・不正な UTF-8・HTTP エラー) を Node 版と C++ 版のリーダで読み、
 文書の並び・mtimeMs・cursor (Tier 2 は budget を付けて読み進めた各回も)・タイトル・本文・metadata・エラー文を `JSON.stringify` の綴りまで比べる。
-`gn.text.js_compat` は `Number(string)`・`String(number)` (乱数の double 2 万件を含む)・`JSON.parse` / `JSON.stringify` を Node と突き合わせる。
+`gn.text.js_compat` は `Number(string)`・`String(number)` (乱数の double 2 万件を含む)・`JSON.parse` / `JSON.stringify`・`Date.parse` とローカル時刻の年月を
+Node と突き合わせる (ローカル時刻があるので東京とニューヨークの 2 つの TZ で。`gn.readers.node_compat` はニューヨーク)。
 
 `gn.cards.node_compat` は `tests/cards/node_compat_cards.json` の入力 (全角空白・絵文字・制御文字・引用符を含む) から
 Node 版が書いたカード・ベクトル・埋め込みキャッシュを C++ 版が読めること、同じ入力から C++ 版が書いた DB を
