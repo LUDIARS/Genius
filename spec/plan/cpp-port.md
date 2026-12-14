@@ -216,6 +216,9 @@ Node 版と挙動を変えたところ。入力の扱いは「Node 版が受け�
 | W3a | claude CLI の readiness の失敗の文面に入れる stderr | 頭の 4 KiB | stderr が 1 MiB までなら頭の 4 KiB (同じ)、それより長いと末尾 1 MiB の頭の 4 KiB | `lapilli::process` は stderr の末尾を残す。`--version` が 1 MiB を超える stderr を出すことは無い |
 | W3a | Ollama (埋め込み) の応答が JSON の `null` のとき | `Cannot read properties of null` の TypeError | `Ollama /api/tags response is missing models[]` などの EmbeddingError | 壊れた応答の文面だけの差 (どちらも起動を止める) |
 | W3c | `classifier.backend` が `jev` | 公開してよい判定だけを TypeSafe AI (Jev) へ送る | 起動時に ConfigError (`classifier.backend "jev" is not available in the C++ build; ...`) | Jev は使わないと決めた (8 の 10)。無言でローカルへ切り替えると「Jev を使っているつもり」の状態ができるので止める |
+| W4a | ingest の未知の例外の要約 (`classifyIngestError`) | `<Error の name> code=<errno の名前> cause=<cause の name の連鎖> at <ファイル名:行:列>` | `<型の名前 (demangle)> code=<category>:<値> cause=<std::nested_exception の型の名前の連鎖>`。スタックのフレームは無い。std::exception でない例外は `unknown exception`。ZodError に当たるのは `SchemaError` と `ValidationError` | C++ の例外はスタックも name も持たない。どちらも本文を転記しない点は同じ |
+| W4a | `followupDueWindow` の日数 | 安全な整数を超える積でも誤差のある数を返す | 日数 × 1 日のミリ秒が安全な整数を超えると `std::out_of_range` | int64 の桁あふれを避ける。設定の値 (14 日など) では届かない |
+| W4a | outcome の行・一致率の行の語彙の外の値のエラー文 | zod の `ZodError` | `card outcome verdict is outside the vocabulary` などの ValidationError (値は載せない) | DB の CHECK を迂回した値だけで起きる。投げる・投げないは同じ |
 | W2c | Memoria の応答の大きさ | 上限なし | 16 MiB を超えたら「Memoria GET failed」 | Portus の fetch の上限 (外から増える入力に上限を置く)。一覧は 200 件ずつ、詳細は 1 件なので届かない |
 
 ---
@@ -271,7 +274,8 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | W3a (済) | 蒸留の LLM の backend (claude-cli は `lapilli::process`、ollama は `portus::fetch`)・JSON の取り出しと検証と頼み直し (json-completion)・埋め込みの Ollama のクライアント・reembed、V8 の `JSON.parse` のエラーの位置 (`gn::json::v8_json_error_position`) | `test/distill/json-completion.test.ts`・`backend-readiness.test.ts`・`test/embedding-client.test.ts`・`test/reembed.test.ts` を同名で移植 (偽の claude CLI は C++ の実行ファイル)、`gn.distill.json_completion_compat` で LLM の出力の並びを Node 版と C++ 版に渡して取り出せた値・失敗の文面・頼み直しの指示を比べる、`gn.text.js_compat` に壊れた JSON の SyntaxError の位置を足す |
 | W3b (済) | distillation-service・public gate・カテゴリの語彙、LLM が返すカードの検証 (zod v4 と同じ issue を同じ順に出す `gn::distill::OutputCheck`) | `test/distill/distillation-service.test.ts`・`public-card-gate-security.test.ts`・`prompt-calibration.test.ts` を同名で移植、`gn.distill.distillation_compat` で本物の DistillationService を Node 版と C++ 版で動かし、LLM への依頼・保存したカード・置き換え・警告・失敗の文面を比べる |
 | W3c (済) | classify はローカルのテキスト LLM (`TextLlmClassifier`) と `create_classifier` だけ。Jev (TypeSafe AI) と開示の振り分けは移さない (8 の 10) | TS に専用のテストが無いので C++ 版でテストを足し、`gn.classify.classify_compat` で本物の TextLlmClassifier を Node 版と C++ 版で動かして依頼と判定・失敗の文面を比べる。`test/classify/jev-classifier.test.ts`・`disclosure-routing.test.ts` は移さない (TS 版と一緒に W7 で消える) |
-| W4 | ingest・questions・outcome・seats・elegantia・feedback・stats・query | ingest run の状態遷移と失敗の隔離 |
+| W4a (済) | DB を使わない判断の規則: outcome の返信の読み方・期間・一致率・投稿文、席のラベルと確定、アーカイブの閾値、Elegantia への写しと対象の判定、ingest の失敗の分類と終わったセッションの末尾の未回答。Augur の契約 C-1〜C-7・C-9・C-10 を C++ へ付け替え (これで 11 本すべて) | 対応する TS のテストのうち DB を使わない describe を同名で移植、`gn.outcome.judgment_compat` で癖のある入力 (全角・サロゲートの切れ目・パスの形) を Node 版と C++ 版に渡して結果を綴りまで比べる |
+| W4b〜 | ingest・questions・outcome・seats・elegantia・feedback・stats・query の DB を使う部分 (repository・service)。PostgreSQL の設計 (8 の 1) が決まってから | ingest run の状態遷移と失敗の隔離 |
 | W5 | HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP | golden 全件一致 (意図した差を除く) |
 | W6 | 切り替え: `excubitor.catalog.yaml` の `command` を C++ の実行ファイルに (他リポの慣行どおり `runtime: node` のまま)、`viewer` を外す、本社の Windows 確認、spec/README の更新 | 本社で起動スモークと 1 日分の ingest |
 | W7 | TS 版の撤去 (`src/`・`test/`・`ui/`・npm 依存)。golden の記録スクリプトだけ撤去時点の値で固定 | |
@@ -291,7 +295,7 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 4. ~~claude CLI の解決方針~~ → Nexus に任せる (上の「決まったこと」)。
 5. ~~Augur の契約~~ → C++ に付け替える。`augur.contracts.json` は `importFrom` が 1 つなので TS と C++ を 1 つの manifest に
    同居させられない。`native/` を別の Augur project にして (`augur ... --project native`)、関数を移した段で契約を C++ 側へ足す。
-   W3 までに移した C-8 (`catalog_service_port`)・C-11 (`resolve_claude_model`) は付け替え済み、残り (C-1〜C-7・C-9・C-10) は W4〜W5。
+   W3 までに移した C-8 (`catalog_service_port`)・C-11 (`resolve_claude_model`) に続き、W4a で C-1〜C-7・C-9・C-10 も付け替えた (11 本すべて)。
    ランタイム (`native/augur_runtime/augur/contract_runtime.hpp`) は `augur contracts runtime sync` の生成物で、手で直すと
    sha256 がずれるので SYSTEM include にしてこちらの `-Werror` を当てない。ルートの TS 用の manifest は W7 で消す。
 6. ~~Lorica のコミット~~ → `5e8281b` に決めた (上の「決まったこと」)。
