@@ -199,6 +199,7 @@ Node 版と挙動を変えたところ。どれも「Node 版が受けるもの�
 | W1b | 文字列の長さの上限 (`questions.deciderDiscordUserId` の 64 文字) | UTF-16 の符号単位で数える | バイトで数える | Discord の user id は ASCII の数字だけなので同じ。非 ASCII の値は C++ 版の方が早く上限に当たる |
 | W1b | 設定のエラー文 | zod の `prettifyError` の文面 | 同じ形 (`✖ … → at <path>`) だが文言は同一ではない | 文言を比べるテストは TS にも無い (どれも `Invalid config` と項目名だけを見る) |
 | W1b | `genius migrate` の出力 | `JSON.stringify` | Portus の `Json::dump` | パスに制御文字 (0x7F・\b・\f) を含むときだけ escape の綴りが違う (どちらも正しい JSON) |
+| W1c | カードの入力検証のエラー文 (`ValidationError`) | zod の `ZodError` (問題を全部並べる) | 最初の問題 1 つを `<項目>: …` の文で投げる | 断る入力・受ける入力は同じ (`gn.domain.card_schema` が境界を見る)。W5 で HTTP 400 の本文に出るので、golden ではエラー文を意図した差として扱う |
 
 ---
 
@@ -246,7 +247,7 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | W0 (済) | `native/` の骨組み: CMake (Portus・Lorica・Lapilli `cpp/sqlite`・SQLite + sqlite-vec の amalgamation)、`gn::db` (DB を開く)、テストの枠、CI (Release / ASan+UBSan / TSan) | 4.1 の検証をテストとして持つ (`gn.db.node_compat`: Node 版が作った DB を開いて KNN) |
 | W1a (済) | db のマイグレーション (実行の仕組み + 13 本)・migration が使う domain の統制語彙 | Node 版と同じスキーマを SQL の文面まで同じに作る・Node 版の版 8 の DB を C++ で 13 まで上げる (`gn.db.node_compat`) |
 | W1b (済) | config (`genius.config.json` の読み込み・環境変数の上書き・検証・解決、Excubitor catalog からの Elegantia の port) と `genius migrate` | `test/config-loader.test.ts`・`config-missing-cli.test.ts`・`elegantia/catalog-port.test.ts` を同名で移植、URL 検査を Node 版と突き合わせる (`gn.config.url_compat`)、`genius migrate` を別プロセスで起こして config 無しで非 0 |
-| W1c | domain (カードの型と検証) / cards / categories / embedding (codec・vector store・cache・model registry) | Node 版で作った DB を C++ で読み書きできる |
+| W1c (済) | domain (カードの型と検証) / cards / categories / embedding (codec・vector store・cache・model registry) | TS のテストを同名で移植、Node 版で作ったカード・ベクトル・キャッシュを C++ で読み、同じ入力から C++ が書いた行が Node 版と列の値まで同じ (`gn.cards.node_compat`) |
 | W2 | readers 9 種 + cursor | fixtures で TS と同じ文書列 |
 | W3 | distill (claude-cli / ollama)・classify (text-llm / Jev)・public gate | 偽 CLI・偽サーバで同じ要求・同じ解釈 |
 | W4 | ingest・questions・outcome・seats・elegantia・feedback・stats・query | ingest run の状態遷移と失敗の隔離 |

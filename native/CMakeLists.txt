@@ -36,12 +36,30 @@ function(gn_target target)
 	lorica_deprecate_unsafe_apis(${target})
 endfunction()
 
+#text: JS の文字列操作 (trim・UTF-16 の長さ・JSON.stringify の綴り) を UTF-8 で同じ結果にする
+add_library(gn_text STATIC src/text/js_string.cpp)
+target_include_directories(gn_text PUBLIC src)
+gn_target(gn_text)
+
+#support: 時計 (Date.now) と ULID
+add_library(gn_support STATIC src/clock/now_ms.cpp src/ids/ulid.cpp)
+target_include_directories(gn_support PUBLIC src)
+target_link_libraries(gn_support PUBLIC portus::portus)
+gn_target(gn_support)
+
+#domain: カード・カテゴリの型と検証 (src/domain/ の移植)
+add_library(gn_domain STATIC src/domain/card.cpp src/domain/card_schema.cpp src/domain/category_schema.cpp)
+target_include_directories(gn_domain PUBLIC src)
+target_link_libraries(gn_domain PUBLIC gn_text)
+gn_target(gn_domain)
+
 #db: DB を開く (src/db/database.ts の移植)・sqlite-vec の登録・マイグレーション (src/db/migrate.ts と migrations/)
 file(GLOB GN_MIGRATION_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/db/migrations/*.cpp)
 add_library(gn_db STATIC
 	src/db/database.cpp
 	src/db/sqlite_vec.cpp
 	src/db/migrate.cpp
+	src/db/savepoint.cpp
 	${GN_MIGRATION_SOURCES}
 )
 target_include_directories(gn_db PUBLIC src)
@@ -64,8 +82,33 @@ add_library(gn_config STATIC
 	src/elegantia/catalog_port.cpp
 )
 target_include_directories(gn_config PUBLIC src)
-target_link_libraries(gn_config PUBLIC portus::portus)
+target_link_libraries(gn_config PUBLIC portus::portus gn_text)
 gn_target(gn_config)
+
+#cards / categories: カードとカテゴリの読み書き (src/cards/・src/categories/ の移植)
+add_library(gn_cards STATIC
+	src/cards/active_card_sql.cpp
+	src/cards/card_group_cache.cpp
+	src/cards/card_group_key.cpp
+	src/cards/card_repository.cpp
+	src/cards/card_revision_repository.cpp
+	src/cards/card_row.cpp
+	src/cards/supersede_chain.cpp
+	src/categories/category_repository.cpp
+)
+target_link_libraries(gn_cards PUBLIC gn_db gn_domain gn_support portus::portus)
+gn_target(gn_cards)
+
+#embedding: ベクトルの符号化・vec0・埋め込みの記憶・モデルの登録 (src/embedding/ のうち外部に繋がない部分)
+add_library(gn_embedding STATIC
+	src/embedding/cached_embedding_client.cpp
+	src/embedding/embedding_cache.cpp
+	src/embedding/model_registry.cpp
+	src/embedding/vector_codec.cpp
+	src/embedding/vector_store.cpp
+)
+target_link_libraries(gn_embedding PUBLIC gn_cards)
+gn_target(gn_embedding)
 
 #commands: CLI のサブコマンド (W1b では migrate だけ)
 add_library(gn_commands STATIC

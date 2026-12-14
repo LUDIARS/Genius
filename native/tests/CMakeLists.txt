@@ -14,6 +14,16 @@ gn_add_test(portus http_smoke portus::portus)
 gn_add_test(config load_config gn_config)
 gn_add_test(elegantia catalog_port gn_config)
 gn_add_test(commands migrate_command gn_commands)
+gn_add_test(text js_string gn_text)
+gn_add_test(domain card_schema gn_domain)
+gn_add_test(cards card_repository gn_cards)
+gn_add_test(cards card_group_cache gn_cards)
+gn_add_test(cards supersede_chain gn_cards)
+gn_add_test(cards card_revision_repository gn_cards)
+gn_add_test(categories category_repository gn_cards)
+gn_add_test(embedding vector_store gn_embedding)
+gn_add_test(embedding embedding_cache gn_embedding)
+gn_add_test(embedding model_registry gn_embedding)
 
 #genius migrate を別プロセスで起こす (test/config-missing-cli.test.ts の移植)
 add_test(NAME gn.commands.migrate_cli_missing_config
@@ -52,6 +62,23 @@ if(GN_NODE_COMPAT_TESTS)
 	gn_add_test(db node_compat gn_db)
 	set_tests_properties(gn.db.node_compat PROPERTIES FIXTURES_REQUIRED gn_node_db
 		ENVIRONMENT "GN_NODE_DB=${_gn_node_db};GN_NODE_DB_V8=${_gn_node_db_v8}")
+
+	#カード・ベクトル・埋め込みキャッシュ: Node 版が書いたものを C++ 版が読み (gn.cards.node_compat)、
+	#同じ入力から C++ 版が書いた行を Node 版の行と比べる (gn.cards.node_compat.compare)
+	set(_gn_cards_fixture ${CMAKE_CURRENT_SOURCE_DIR}/cards/node_compat_cards.json)
+	set(_gn_node_cards_db ${CMAKE_CURRENT_BINARY_DIR}/node-compat/cards-node.db)
+	set(_gn_cpp_cards_db ${CMAKE_CURRENT_BINARY_DIR}/node-compat/cards-cpp.db)
+	add_test(NAME gn.cards.node_compat.setup
+		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/card-roundtrip.ts write ${_gn_node_cards_db} ${_gn_cards_fixture}
+		WORKING_DIRECTORY ${GN_REPO_ROOT})
+	set_tests_properties(gn.cards.node_compat.setup PROPERTIES FIXTURES_SETUP gn_node_cards)
+	gn_add_test(cards node_compat gn_embedding)
+	set_tests_properties(gn.cards.node_compat PROPERTIES FIXTURES_REQUIRED gn_node_cards FIXTURES_SETUP gn_cpp_cards
+		ENVIRONMENT "GN_CARDS_FIXTURE=${_gn_cards_fixture};GN_NODE_CARDS_DB=${_gn_node_cards_db};GN_CPP_CARDS_DB=${_gn_cpp_cards_db}")
+	add_test(NAME gn.cards.node_compat.compare
+		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/card-roundtrip.ts compare ${_gn_node_cards_db} ${_gn_cpp_cards_db}
+		WORKING_DIRECTORY ${GN_REPO_ROOT})
+	set_tests_properties(gn.cards.node_compat.compare PROPERTIES FIXTURES_REQUIRED "gn_node_cards;gn_cpp_cards")
 
 	#URL 検査の突き合わせ (Node 版の WHATWG URL と C++ 版)
 	set(_gn_url_cases_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/url-cases.json)

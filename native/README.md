@@ -3,18 +3,21 @@
 Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの。計画・依存の方針・段取りは
 [`spec/plan/cpp-port.md`](../spec/plan/cpp-port.md)。切り替え (W6) までは Node 版が本番で、ここはまだ起動しない。
 
-## 今あるもの (W0・W1a・W1b)
+## 今あるもの (W0・W1a・W1b・W1c)
 
 | 場所 | 内容 |
 |---|---|
 | `cmake/GnDependencies.cmake` | 依存の組み立て (Lorica・Portus・Lapilli `cpp/sqlite` は submodule、SQLite と sqlite-vec はハッシュ固定の取得物) |
 | `src/db/` | DB を開く (`src/db/database.ts` の移植)・sqlite-vec の静的登録・マイグレーションの実行 (`src/db/migrate.ts`) |
 | `src/db/migrations/` | マイグレーション 13 本 (1 本 = 1 ファイル)。SQL の文面は TS と同じ (`sqlite_master` に残る文面まで揃える) |
-| `src/domain/` `src/elegantia/` | マイグレーションの CHECK が使う統制語彙と上限 (TS の domain/ が正本の値) |
+| `src/domain/` | カード・カテゴリの型と検証 (`src/domain/card.ts`・`category.ts` の zod スキーマの移植)、マイグレーションの CHECK が使う統制語彙と上限 (TS の domain/ が正本の値) |
+| `src/text/` `src/clock/` `src/ids/` | JS と同じ挙動の文字列処理 (`trim` の空白・UTF-16 の長さ・`JSON.stringify` の綴り)、時計、ULID |
+| `src/cards/` `src/categories/` | カードの保存・版 (revision)・置き換えの鎖・グループのキャッシュ、カテゴリの統制語彙 (`src/cards/`・`src/categories/` の移植) |
+| `src/embedding/` | ベクトルの codec・vec0 の保存と KNN・埋め込みキャッシュ・モデルの記録 (`src/embedding/` の移植。Ollama の client と reembed は W3) |
 | `src/config/` | `genius.config.json` の読み込み・環境変数の上書き・検証・解決 (`src/config/` の移植)。port 4230 などはここから引く |
 | `src/elegantia/catalog_port.*` | Excubitor catalog から Elegantia の port を読む限定パーサ (`src/elegantia/catalog-port.ts`) |
 | `src/commands/` `src/main.cpp` | 実行ファイル `genius`。今は `genius migrate` だけ (`npm run migrate` = `src/db/migrate-cli.ts` と同じ出力) |
-| `tests/` | `check.hpp` (最小のテストの枠)、DB・vec0・マイグレーション・設定・catalog・`genius migrate`・Portus のテスト、Node 版との互換テスト |
+| `tests/` | `check.hpp` (最小のテストの枠)、TS のテストを同名で移したもの (DB・マイグレーション・設定・catalog・`genius migrate`・domain・cards・categories・embedding)、Portus のテスト、Node 版との互換テスト |
 
 `gn.db.node_compat` は Node 版で 2 つの DB (全マイグレーション済み / 版 8 まで + 旧版の行) を作り、
 C++ 版が作るスキーマが Node 版と `sqlite_master` の SQL の文面まで同じであること、Node 版の版 8 の DB を
@@ -24,6 +27,10 @@ C++ 版が行を失わずに 13 まで上げられることを確かめる。
 C++ 版が受けたものは Node 版と同じ文字列に正規化していること、Node 版が断ったものは C++ 版も断ることを確かめる。
 C++ 版は設定に普通に書かれる形 (`scheme://host[:port][/path]`) だけを受け、WHATWG が書き換えて受ける形
 (`127.1`・`0x7f.0.0.1`・`\`・`/../`・空の `?` など) は断る (`src/config/http_url.hpp`)。
+
+`gn.cards.node_compat` は `tests/cards/node_compat_cards.json` の入力 (全角空白・絵文字・制御文字・引用符を含む) から
+Node 版が書いたカード・ベクトル・埋め込みキャッシュを C++ 版が読めること、同じ入力から C++ 版が書いた DB を
+`gn.cards.node_compat.compare` が Node 版の DB と列の値 (BLOB はバイト) まで比べて同じであることを確かめる。
 
 ## 依存
 
@@ -45,7 +52,7 @@ CMake 3.24 以上、C++23 のコンパイラ (Portus が要る。GCC 13 / Clang 
 
 ```sh
 git submodule update --init
-npm ci --include=dev            # 互換テスト (gn.db.node_compat・gn.config.url_compat) に要る。無ければそのテストは作らない (configure がそう言う)
+npm ci --include=dev            # 互換テスト (gn.db.node_compat・gn.config.url_compat・gn.cards.node_compat) に要る。無ければそのテストは作らない (configure がそう言う)
 cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGN_WARNINGS_AS_ERRORS=ON
 cmake --build native/build
 ctest --test-dir native/build --output-on-failure

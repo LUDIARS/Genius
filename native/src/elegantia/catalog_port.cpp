@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "config/errors.hpp"
+#include "text/js_string.hpp"
 
 namespace gn::elegantia {
 namespace {
@@ -14,18 +15,8 @@ namespace {
 using config::ConfigError;
 using Item = std::map<std::string, std::string, std::less<>>;
 
+//行の中の正規表現の \s は ASCII の空白として読む (catalog は ASCII で書かれる)。行頭の字下げと前後の空白は JS と同じ trim
 bool is_space(char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v'; }
-
-std::string_view trim_start(std::string_view s) {
-	while (!s.empty() && is_space(s.front())) s.remove_prefix(1);
-	return s;
-}
-
-std::string_view trim(std::string_view s) {
-	s = trim_start(s);
-	while (!s.empty() && is_space(s.back())) s.remove_suffix(1);
-	return s;
-}
 
 //行に分ける (/\r?\n/)
 std::vector<std::string_view> split_lines(std::string_view text) {
@@ -45,7 +36,7 @@ std::vector<std::string_view> split_lines(std::string_view text) {
 //^services:\s*(#.*)?$
 bool is_services_header(std::string_view line) {
 	if (line.substr(0, 9) != "services:") return false;
-	const std::string_view rest = trim_start(line.substr(9));
+	const std::string rest = text::js_trim_start(line.substr(9));
 	return rest.empty() || rest.front() == '#';
 }
 
@@ -58,7 +49,8 @@ bool split_key_value(std::string_view text, std::string& key, std::string_view& 
 	while (i < text.size() && (std::isalnum(static_cast<unsigned char>(text[i])) || text[i] == '_' || text[i] == '-')) ++i;
 	if (i >= text.size() || text[i] != ':') return false;
 	key = std::string(text.substr(0, i));
-	value = trim_start(text.substr(i + 1));
+	value = text.substr(i + 1);
+	while (!value.empty() && is_space(value.front())) value.remove_prefix(1);
 	return true;
 }
 
@@ -82,7 +74,8 @@ void add_scalar(Item& target, std::string_view text) {
 	std::string key;
 	std::string_view raw;
 	if (!split_key_value(text, key, raw)) return;
-	const std::string_view value = strip_quotes(trim(strip_comment(raw)));
+	const std::string trimmed = text::js_trim(strip_comment(raw));
+	const std::string_view value = strip_quotes(trimmed);
 	if (!value.empty()) target[key] = std::string(value);
 }
 
@@ -98,9 +91,10 @@ std::vector<Item> read_service_items(std::string_view catalog_text) {
 	bool has_current = false;
 	for (std::size_t n = start + 1; n < lines.size(); ++n) {
 		const std::string_view line = lines[n];
-		const std::string_view body = trim_start(line);
-		if (trim(line).empty() || body.front() == '#') continue;
-		const std::size_t indent = line.size() - body.size();
+		const std::string body = text::js_trim_start(line);
+		if (body.empty() || body.front() == '#') continue;
+		//字下げは TS と同じく UTF-16 の単位で数える (line.length - line.trimStart().length)
+		const std::size_t indent = text::utf16_length(line.substr(0, line.size() - body.size()));
 		if (indent == 0) break;
 		//^(\s*)-\s+(.*)$ (字下げの後ろに "-" と 1 つ以上の空白)
 		if (body.size() >= 2 && body[0] == '-' && is_space(body[1]) && (!list_indent || indent == *list_indent)) {
@@ -108,10 +102,10 @@ std::vector<Item> read_service_items(std::string_view catalog_text) {
 			key_indent = indent + 2;
 			items.emplace_back();
 			has_current = true;
-			add_scalar(items.back(), trim_start(body.substr(1)));
+			add_scalar(items.back(), text::js_trim_start(std::string_view(body).substr(1)));
 			continue;
 		}
-		if (has_current && indent == key_indent) add_scalar(items.back(), trim(line));
+		if (has_current && indent == key_indent) add_scalar(items.back(), text::js_trim(line));
 	}
 	return items;
 }
