@@ -9,11 +9,16 @@ import { join } from "node:path";
 
 import { serializeReaderCursor } from "../../../src/readers/cursor.js";
 import { ChannelArchiveReader } from "../../../src/readers/channel-archive-reader.js";
+import { ClaudeJsonlReader } from "../../../src/readers/claude-jsonl-reader.js";
+import { CodexJsonlReader } from "../../../src/readers/codex-jsonl-reader.js";
+import { MemoriaReader, type FetchImplementation } from "../../../src/readers/memoria-reader.js";
 import { MemoryReader } from "../../../src/readers/memory-reader.js";
 import { ReviewReader } from "../../../src/readers/review-reader.js";
 import { SessionLogReader } from "../../../src/readers/session-log-reader.js";
 import type {
+  ListDocumentsOptions,
   ReaderCursor,
+  SourceDocumentContent,
   SourceDocumentDescriptor,
   SourceReader,
 } from "../../../src/readers/source-reader.js";
@@ -99,6 +104,57 @@ function makeReviewTree(directory: string): void {
   write(join(directory, "deep", "x", "latest.json"), "not read: depth 3");
 }
 
+const line = (value: unknown): string => `${JSON.stringify(value)}\n`;
+const lictor = (id: string): unknown => ({
+  type: "attachment",
+  attachment: { type: "environment", snapshot: { additionalWorkingDirectories: [`/home/u/.lictor/LICTOR/Sessions/${id}//`, 7] } },
+});
+
+function makeClaudeTree(directory: string): void {
+  write(join(directory, "a-mixed.jsonl"), [
+    line({ type: "system", message: { role: "system", content: "  Follow the rules.\u3000" } }),
+    line({ type: "user", message: "plain string message" }),
+    line({ type: "human", message: { role: null, content: [{ type: "text", text: "role falls back to type" }] } }),
+    line({ role: "agent", content: [{ type: "tool_use", text: "hidden" }, { type: "tool_result", content: "hidden" }, "  bare  ", { content: [{ text: "nested" }] }, { content: 7 }] }),
+    line({ type: "assistant", message: { role: "assistant", content: null }, content: "record content" }),
+    line({ type: "assistant", message: { role: "assistant", content: "   " } }),
+    line({ type: "progress", data: { text: "not a turn" } }),
+    line({ role: "assistant", role2: "x", content: 42 }),
+    "{\"role\":\"assistant\",\"role\":\"user\",\"content\":\"duplicate key: last wins\"}\n",
+  ].join(""));
+  write(join(directory, "b-bom-cr.jsonl"), `\ufeff${JSON.stringify({ role: "user", content: "one" })}\r${JSON.stringify({ role: "assistant", content: "two" })}\r\n\r\n   \n${JSON.stringify({ role: "system", content: "three" })}`);
+  write(join(directory, "c-malformed.jsonl"), `${line({ role: "user", content: "ok" })}\n{"role":`);
+  write(join(directory, "d-nonobject.jsonl"), `${line({ role: "user", content: "ok" })}[1, 2]\n`);
+  write(join(directory, "e-empty.jsonl"), line({ type: "session_meta" }) + line({ role: "tool", content: "x" }));
+  write(join(directory, "f-env.jsonl"), line(lictor("lictor-0123abcd-0000-4000-8000-00000000beef")) + line({ role: "user", content: "mentions lictor-ffffffff-0000-4000-8000-000000000000" }));
+  write(join(directory, "g-env-two.jsonl"), line(lictor("lictor-00000000-0000-4000-8000-000000000001")) + line(lictor("lictor-00000000-0000-4000-8000-000000000002")) + line({ role: "user", content: "x" }));
+  write(join(directory, "h-env-late.jsonl"), line({ role: "user", content: "x" }).repeat(500) + line(lictor("lictor-00000000-0000-4000-8000-000000000003")));
+  write(join(directory, "i-env-broken.jsonl"), "{\"environment\": broken\n" + line({ role: "user", content: "x" }));
+  write(join(directory, "j-env-nolist.jsonl"), line({ attachment: { type: "environment", snapshot: { additionalWorkingDirectories: "nope" } } }) + line({ role: "user", content: "x" }));
+  write(join(directory, "k-invalid-utf8.jsonl"), Buffer.concat([Buffer.from("{\"role\":\"user\",\"content\":\"bad "), Buffer.from([0xc3, 0x28, 0xe2, 0x82]), Buffer.from(" end\"}\n")]));
+  write(join(directory, "UPPER.JSONL"), line({ role: "user", content: "upper" }));
+  write(join(directory, ".jsonl"), line({ role: "user", content: "only extension" }));
+  write(join(directory, "sub", ".jsonl"), line({ role: "user", content: "only extension in sub" }));
+  write(join(directory, "sub", "x.jsonl.jsonl"), line({ role: "user", content: "double extension" }));
+  write(join(directory, "tie-b.jsonl"), line({ role: "user", content: "tie b" }), 1_700_009_000.75);
+  write(join(directory, "tie-a.jsonl"), line({ role: "user", content: "tie a" }), 1_700_009_000.75);
+  write(join(directory, "notes.txt"), "not jsonl");
+}
+
+function makeCodexTree(directory: string): void {
+  write(join(directory, "2026", "s.jsonl"), [
+    line({ type: "session_meta", payload: { id: "synthetic" } }),
+    line({ type: "response_item", payload: { type: "message", role: "user", content: [{ type: "input_text", text: "Choose." }] } }),
+    line({ type: "response_item", payload: { type: "message", role: "developer", content: "skipped role" } }),
+    line({ type: "response_item", payload: { type: "reasoning", content: "skipped type" } }),
+    line({ type: "event_msg", payload: { type: "user_message", message: "event user" } }),
+    line({ type: "event_msg", payload: { type: "agent_message", message: [{ text: "event agent" }] } }),
+    line({ type: "event_msg", payload: { type: "token_count" } }),
+    line({ type: "event_msg", payload: "not a record", role: "system", content: "falls through" }),
+    line({ role: "human", content: "top-level role" }),
+  ].join(""));
+}
+
 function makeBrokenReviewTree(directory: string, manifest: string): void {
   write(join(directory, "p", "latest.json"), manifest);
 }
@@ -118,6 +174,30 @@ function cursorJson(cursor: ReaderCursor | null): string | null {
   return cursor === null ? null : serializeReaderCursor(cursor);
 }
 
+async function collect(content: SourceDocumentContent): Promise<Record<string, unknown>> {
+  if (typeof content === "string") return { content };
+  let text = "";
+  try {
+    for await (const chunk of content) text += chunk;
+    return { content: text };
+  } catch (error) {
+    return { content: text, contentError: (error as Error).message };
+  }
+}
+
+// budget を付けて空になるまで読み進めた各回の locator と cursor (Tier 2 の追いつき・backfill の並び)
+async function sequence(reader: SourceReader, options: ListDocumentsOptions): Promise<unknown[]> {
+  const steps = [];
+  let cursor: ReaderCursor | null = null;
+  for (let i = 0; i < 30; i += 1) {
+    const batch = await reader.listDocuments(cursor, options);
+    steps.push({ locators: batch.documents.map((item) => item.locator), cursor: cursorJson(batch.nextCursor) });
+    if (batch.documents.length === 0) break;
+    cursor = batch.nextCursor;
+  }
+  return steps;
+}
+
 async function dump(name: string, reader: SourceReader): Promise<Record<string, unknown>> {
   try {
     const batch = await reader.listDocuments(null);
@@ -130,7 +210,7 @@ async function dump(name: string, reader: SourceReader): Promise<Record<string, 
           locator: descriptor.locator,
           sourceRef: document.sourceRef,
           title: document.title,
-          content: typeof document.content === "string" ? document.content : null,
+          ...await collect(document.content),
           metadata: document.metadata,
         });
       } catch (error) {
@@ -144,15 +224,228 @@ async function dump(name: string, reader: SourceReader): Promise<Record<string, 
       again: again.documents.map(descriptorJson),
       againCursor: cursorJson(again.nextCursor),
       documents,
+      ...(reader.tier === 2
+        ? { budget1: await sequence(reader, { budgetFiles: 1 }), budget3: await sequence(reader, { budgetFiles: 3 }) }
+        : {}),
     };
   } catch (error) {
     return { name, error: (error as Error).message };
   }
 }
 
+// --- Memoria: 応答を決めた偽の fetch で読む。シナリオは <root>/memoria-scenarios.json に書き、C++ 版も同じ応答で読む ---
+// body は 16 進のバイト列 (不正な UTF-8 も渡せるように)。載っていない endpoint は 404
+interface MemoriaScenario {
+  name: string;
+  startMonth: string;
+  nowMs: number;
+  responses: Record<string, { status: number; body: string }>;
+}
+
+function hex(text: string | Buffer): string {
+  return (typeof text === "string" ? Buffer.from(text, "utf8") : text).toString("hex");
+}
+
+function ok(value: unknown): { status: number; body: string } {
+  return { status: 200, body: hex(JSON.stringify(value)) };
+}
+
+const JULY_17_2026 = Date.UTC(2026, 6, 17, 12);
+const LOCAL_TABULA = { "/api/tabula": ok({ url: "https://tabula.invalid/", mode: "local" }) };
+const EMPTY_LISTS = {
+  ...LOCAL_TABULA,
+  "/api/tabula/pages?offset=0": ok({ items: [], nextOffset: null }),
+  "/api/tasks?limit=200&offset=0&kind=all": ok({ items: [] }),
+};
+
+function memoriaScenarios(): MemoriaScenario[] {
+  const firstTaskPage = Array.from({ length: 200 }, (_, index) => ({
+    id: index,
+    title: `Task ${index}`,
+    updated_at: 1_783_000_000_000 + (index % 7) * 1000.25,
+  }));
+  return [
+    {
+      name: "memoria",
+      startMonth: "2026-05",
+      nowMs: JULY_17_2026,
+      responses: {
+        "/api/diary?month=2026-05": ok({
+          month: "2026-05",
+          items: [
+            { date: "2026-05-03" },
+            { date: "2026-05-04", updated_at: "2026-05-04 10:00:00" },
+            { date: "2026-05-05", created_at: 1_746_000_000_000.5, updated_at: null },
+            { date: "2026-05-06", updated_at: "2026-03-08T02:30:00" },
+            { date: "2026-05-07", updated_at: "2026-11-01T01:30:00" },
+            { date: "2026-05-08", updated_at: "2026-05-08T09:00:00+09:00" },
+          ],
+        }),
+        "/api/diary?month=2026-06": ok({ month: "2026-06", items: [] }),
+        "/api/diary?month=2026-07": ok({
+          month: "2026-07",
+          items: [
+            { date: "2026-07-01", updated_at: "2026-07-01T00:00:00.000Z" },
+            { date: "2026-07-02", updated_at: "2026-07-01T00:00:00.000Z" },
+            { date: "2026-07-03", updated_at: 0 },
+          ],
+        }),
+        "/api/diary/2026-05-03": ok({ date: "2026-05-03", summary: "  diary summary  ", body: "x" }),
+        "/api/diary/2026-05-04": { status: 500, body: hex("boom") },
+        "/api/diary/2026-05-05": { status: 200, body: hex("{\"date\":") },
+        "/api/diary/2026-05-06": ok([1, 2]),
+        "/api/diary/2026-05-07": { status: 200, body: hex("\uFEFF{\"title\":\"bom\",\"2\":1,\"1\":0}") },
+        "/api/diary/2026-05-08": {
+          status: 200,
+          body: hex(Buffer.concat([Buffer.from("{\"title\":\"bad "), Buffer.from([0xff, 0xe3, 0x81]), Buffer.from("\"}")])),
+        },
+        "/api/diary/2026-07-01": ok({ title: "   ", summary: "", date: "2026-07-01", n: 1e21, f: 0.1 }),
+        "/api/diary/2026-07-02": ok({ title: 5 }),
+        "/api/diary/2026-07-03": ok({ text: "日本語\u0001\u2028" }),
+        ...LOCAL_TABULA,
+        "/api/tabula/pages?offset=0": ok({
+          items: [
+            { id: "page_1", title: "Page", ownerName: "me", updatedAt: "2026-07-04T00:00:00.000Z" },
+            { id: " spaced-2 ", updatedAt: "2026-07-05" },
+          ],
+          nextOffset: 2,
+        }),
+        "/api/tabula/pages?offset=2": ok({
+          items: [{ id: 30, updatedAt: 1_783_200_000_000.5 }],
+          nextOffset: null,
+        }),
+        "/api/tabula/pages/page_1": ok({ document: { title: "  Page title  ", html: "<p>本文\u2028</p>" } }),
+        "/api/tabula/pages/spaced-2": ok({ document: { html: "<p>no title</p>" } }),
+        "/api/tabula/pages/30": { status: 403, body: hex("{\"error\":\"local_only\"}") },
+        "/api/tasks?limit=200&offset=0&kind=all": ok({ items: firstTaskPage }),
+        "/api/tasks?limit=200&offset=200&kind=all": ok({
+          items: [
+            { id: 700, title: "Task", details: "read-only", updated_at: "2026-07-03T01:00:00.000Z", done: false },
+            { id: "x y", summary: "  summary task  ", created_at: 1_783_100_000_000 },
+            { id: " spaced id ", updated_at: "2026-07-04" },
+            { id: "a/b?c#d ü😀", created_at: "2026-07-05T10:00:00Z" },
+            { id: 1e21, updated_at: "+002026-07-06T00:00:00.000Z" },
+            { id: 1.5, updated_at: "2026-07-06T00:00:00.000-05:00" },
+          ],
+          total: 206,
+        }),
+      },
+    },
+    { name: "memoria-http-error", startMonth: "2026-07", nowMs: JULY_17_2026, responses: { "/api/diary?month=2026-07": { status: 503, body: hex("down") } } },
+    { name: "memoria-month-mismatch", startMonth: "2026-07", nowMs: JULY_17_2026, responses: { "/api/diary?month=2026-07": ok({ month: "2026-06", items: [] }) } },
+    { name: "memoria-items-missing", startMonth: "2026-07", nowMs: JULY_17_2026, responses: { "/api/diary?month=2026-07": ok({ month: "2026-07" }) } },
+    { name: "memoria-bad-date", startMonth: "2026-07", nowMs: JULY_17_2026, responses: { "/api/diary?month=2026-07": ok({ month: "2026-07", items: [{ date: "2026-7-1" }] }) } },
+    { name: "memoria-other-month", startMonth: "2026-07", nowMs: JULY_17_2026, responses: { "/api/diary?month=2026-07": ok({ month: "2026-07", items: [{ date: "2026-06-30" }] }) } },
+    { name: "memoria-item-not-object", startMonth: "2026-07", nowMs: JULY_17_2026, responses: { "/api/diary?month=2026-07": ok({ month: "2026-07", items: ["x"] }) } },
+    {
+      name: "memoria-duplicate",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: { ...EMPTY_LISTS, "/api/diary?month=2026-07": ok({ month: "2026-07", items: [{ date: "2026-07-01" }, { date: "2026-07-01" }] }) },
+    },
+    {
+      name: "memoria-no-timestamp",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: { "/api/diary?month=2026-07": ok({ month: "2026-07", items: [{ date: "2026-07-01", updated_at: "1969-12-31T23:59:59Z" }] }) },
+    },
+    {
+      name: "memoria-bad-id",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: {
+        ...LOCAL_TABULA,
+        "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }),
+        "/api/tabula/pages?offset=0": ok({ items: [{ id: true, updatedAt: 1 }], nextOffset: null }),
+      },
+    },
+    {
+      name: "memoria-tasks-not-array",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: {
+        ...EMPTY_LISTS,
+        "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }),
+        "/api/tasks?limit=200&offset=0&kind=all": ok({ items: {} }),
+      },
+    },
+    {
+      name: "memoria-repeated-id",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: {
+        ...LOCAL_TABULA,
+        "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }),
+        "/api/tabula/pages?offset=0": ok({ items: [{ id: "a", updatedAt: 1 }, { id: " a ", updatedAt: 2 }], nextOffset: null }),
+      },
+    },
+    {
+      name: "memoria-tabula-shared",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: {
+        "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }),
+        "/api/tabula": ok({ url: "https://tabula.invalid/", mode: "shared" }),
+        "/api/tasks?limit=200&offset=0&kind=all": ok({ items: [] }),
+      },
+    },
+    {
+      name: "memoria-tabula-no-mode",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: { "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }), "/api/tabula": ok({ mode: 1 }) },
+    },
+    {
+      name: "memoria-tabula-bad-id",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: {
+        ...LOCAL_TABULA,
+        "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }),
+        "/api/tabula/pages?offset=0": ok({ items: [{ id: "a b", updatedAt: 1 }], nextOffset: null }),
+      },
+    },
+    {
+      name: "memoria-tabula-bad-next-offset",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: {
+        ...LOCAL_TABULA,
+        "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }),
+        "/api/tabula/pages?offset=0": ok({ items: [], nextOffset: 1.5 }),
+      },
+    },
+    {
+      name: "memoria-tabula-no-timestamp",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: {
+        ...LOCAL_TABULA,
+        "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }),
+        "/api/tabula/pages?offset=0": ok({ items: [{ id: "a", updatedAt: null, updated_at: 1 }], nextOffset: null }),
+      },
+    },
+    { name: "memoria-malformed-list", startMonth: "2026-07", nowMs: JULY_17_2026, responses: { "/api/diary?month=2026-07": { status: 200, body: hex("") } } },
+    { name: "memoria-future-start", startMonth: "2026-08", nowMs: JULY_17_2026, responses: {} },
+    // ニューヨークでは 2026-08-01T02:00Z はまだ 7 月 31 日
+    { name: "memoria-local-month", startMonth: "2026-08", nowMs: Date.UTC(2026, 7, 1, 2), responses: {} },
+  ];
+}
+
+function memoriaFetch(scenario: MemoriaScenario): FetchImplementation {
+  return async (input) => {
+    const url = new URL(String(input));
+    const response = scenario.responses[`${url.pathname}${url.search}`];
+    if (response === undefined) return new Response("{}", { status: 404 });
+    return new Response(Buffer.from(response.body, "hex"), { status: response.status });
+  };
+}
+
 rmSync(root, { recursive: true, force: true });
 for (const name of ["memory", "session-logs", "channel-archives"]) makeMarkdownTree(join(root, name));
 makeReviewTree(join(root, "review"));
+makeClaudeTree(join(root, "claude"));
+makeCodexTree(join(root, "codex"));
 makeBrokenReviewTree(join(root, "review-malformed"), "not-json");
 makeBrokenReviewTree(join(root, "review-bad-date"), JSON.stringify({ date: "2026-7-1" }));
 makeBrokenReviewTree(join(root, "review-bom"), "﻿{\"date\":\"2026-07-01\"}");
@@ -165,6 +458,19 @@ const results = [
   await dump("review-malformed", new ReviewReader(join(root, "review-malformed"))),
   await dump("review-bad-date", new ReviewReader(join(root, "review-bad-date"))),
   await dump("review-bom", new ReviewReader(join(root, "review-bom"))),
+  await dump("claude", new ClaudeJsonlReader(join(root, "claude"))),
+  await dump("codex", new CodexJsonlReader(join(root, "codex"))),
   await dump("missing", new MemoryReader(join(root, "does-not-exist"))),
 ];
+const scenarios = memoriaScenarios();
+writeFileSync(join(root, "memoria-scenarios.json"), JSON.stringify(scenarios));
+for (const scenario of scenarios) {
+  const warnings: string[] = [];
+  const result = await dump(scenario.name, new MemoriaReader("http://127.0.0.1:5180", memoriaFetch(scenario), {
+    diaryHistoryStartMonth: scenario.startMonth,
+    now: () => new Date(scenario.nowMs),
+    warningSink: (message) => warnings.push(message),
+  }));
+  results.push({ ...result, warnings });
+}
 writeFileSync(output, JSON.stringify(results, null, 2));

@@ -1,7 +1,34 @@
-//test/readers/registry-cursor.test.ts の移植 (cursor の部分。registry は W2c で Memoria と一緒に移す)
+//test/readers/registry-cursor.test.ts の移植
 #include "../check.hpp"
 #include "readers/cursor.hpp"
 #include "readers/reader_error.hpp"
+#include "readers/registry.hpp"
+#include "reader_test_support.hpp"
+
+GN_TEST("constructs all seven readers only from explicit factory inputs") {
+	const std::string directory = gn::test::reader_fixture("");
+	gn::readers::ReaderFactoryInputs inputs;
+	inputs.memory_dir = directory;
+	inputs.session_logs_dir = directory;
+	inputs.channel_archives_dir = directory;
+	inputs.review_dir = directory;
+	inputs.memoria_base_url = "http://127.0.0.1:5180";
+	inputs.claude_projects_dir = directory;
+	inputs.codex_sessions_dir = directory;
+	inputs.fetch = [](const std::string&, const portus::FetchRequest&) {
+		portus::FetchResponse response;
+		response.status = 200;
+		response.body = R"({"items":[]})";
+		return response;
+	};
+	const auto registry = gn::readers::create_reader_registry(inputs);
+
+	std::vector<std::string> keys;
+	for (const auto& entry : registry.entries()) keys.push_back(entry.first);
+	GN_CHECK(keys == (std::vector<std::string>{"memory", "session-logs", "channel-archives", "review", "memoria", "claude-jsonl", "codex-jsonl"}));
+	GN_CHECK_THROWS_WITH(gn::readers::create_source_reader("memory", {}), gn::readers::SourceReaderError, "not configured");
+	GN_CHECK(gn::readers::is_source_name("claude-jsonl"));
+}
 
 GN_TEST("round-trips extended Tier 2 cursor state and accepts legacy position JSON") {
 	using gn::readers::CursorPosition;
@@ -19,6 +46,19 @@ GN_TEST("round-trips extended Tier 2 cursor state and accepts legacy position JS
 }
 
 //--- C++ 版で足したもの ---
+
+GN_TEST("skips unset sources and rejects blank ones and unregistered lookups") {
+	gn::readers::ReaderFactoryInputs inputs;
+	inputs.review_dir = gn::test::reader_fixture("");
+	const auto registry = gn::readers::create_reader_registry(inputs);
+	GN_CHECK_EQ(registry.size(), std::size_t{1});
+	GN_CHECK_EQ(gn::readers::require_registered_reader(registry, "review").source(), std::string("review"));
+	GN_CHECK_THROWS_WITH(gn::readers::require_registered_reader(registry, "memoria"), gn::readers::SourceReaderError,
+		"[memoria] source is not configured");
+
+	inputs.memory_dir = " \t";
+	GN_CHECK_THROWS_WITH(gn::readers::create_reader_registry(inputs), gn::readers::SourceReaderError, "[memory] source is not configured");
+}
 
 GN_TEST("serializes the cursor exactly as JSON.stringify does") {
 	gn::readers::ReaderCursor cursor;

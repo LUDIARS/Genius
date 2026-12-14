@@ -30,32 +30,40 @@ else()
 	endif()
 endif()
 
+#augur_runtime: `augur contracts runtime sync` が書く生成物 (Augur の template が正本)。手で直すと sha256 がずれるので
+#依存ライブラリと同じく SYSTEM include にして、こちらの -Werror を生成コードへ当てない
 function(gn_target target)
 	target_link_libraries(${target} PRIVATE gn_warnings Lorica::boundary)
+	target_include_directories(${target} SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/augur_runtime)
 	lorica_harden_target(${target})
 	lorica_deprecate_unsafe_apis(${target})
 endfunction()
 
 #text: JS の文字列操作 (trim・UTF-16 の長さ・比較・数値の変換・JSON.stringify の綴り・UTF-8 の復号) を UTF-8 で同じ結果にする
-add_library(gn_text STATIC src/text/code_points.cpp src/text/js_number.cpp src/text/js_string.cpp src/text/utf8_decode.cpp)
+add_library(gn_text STATIC src/text/code_points.cpp src/text/js_date.cpp src/text/js_number.cpp src/text/js_string.cpp src/text/js_uri.cpp src/text/utf8_decode.cpp)
 target_include_directories(gn_text PUBLIC src)
 gn_target(gn_text)
 
 #json: JS の値としての JSON (key の並び・JSON.parse・JSON.stringify を Node と同じに)
-add_library(gn_json STATIC src/json/parse.cpp src/json/stringify.cpp src/json/value.cpp)
+add_library(gn_json STATIC src/json/parse.cpp src/json/stringify.cpp src/json/v8_parse_error.cpp src/json/value.cpp)
 target_link_libraries(gn_json PUBLIC gn_text)
 gn_target(gn_json)
 
+#net: HTTP の 1 往復 (portus::fetch) の差し替え口・応答を Response#json と同じに読む・Ollama のモデル名
+add_library(gn_net STATIC src/net/fetch.cpp src/net/ollama_model.cpp src/net/response_json.cpp)
+target_link_libraries(gn_net PUBLIC gn_json portus::portus)
+gn_target(gn_net)
+
 #support: 時計 (Date.now) と ULID
-add_library(gn_support STATIC src/clock/now_ms.cpp src/ids/ulid.cpp)
+add_library(gn_support STATIC src/clock/now_ms.cpp src/ids/ulid.cpp src/log/warning_sink.cpp)
 target_include_directories(gn_support PUBLIC src)
 target_link_libraries(gn_support PUBLIC portus::portus)
 gn_target(gn_support)
 
 #domain: カード・カテゴリの型と検証 (src/domain/ の移植)
-add_library(gn_domain STATIC src/domain/card.cpp src/domain/card_schema.cpp src/domain/category_schema.cpp)
+add_library(gn_domain STATIC src/domain/card.cpp src/domain/card_schema.cpp src/domain/category_schema.cpp src/domain/distilled_card_json.cpp src/domain/outcome.cpp)
 target_include_directories(gn_domain PUBLIC src)
-target_link_libraries(gn_domain PUBLIC gn_text)
+target_link_libraries(gn_domain PUBLIC gn_json)
 gn_target(gn_domain)
 
 #db: DB を開く (src/db/database.ts の移植)・sqlite-vec の登録・マイグレーション (src/db/migrate.ts と migrations/)
@@ -104,40 +112,129 @@ add_library(gn_cards STATIC
 target_link_libraries(gn_cards PUBLIC gn_db gn_domain gn_support portus::portus)
 gn_target(gn_cards)
 
-#embedding: ベクトルの符号化・vec0・埋め込みの記憶・モデルの登録 (src/embedding/ のうち外部に繋がない部分)
+#embedding: ベクトルの符号化・vec0・埋め込みの記憶・モデルの登録・ローカルの Ollama のクライアント・モデルの入れ替え (src/embedding/)
 add_library(gn_embedding STATIC
 	src/embedding/cached_embedding_client.cpp
 	src/embedding/embedding_cache.cpp
 	src/embedding/model_registry.cpp
+	src/embedding/ollama_client.cpp
+	src/embedding/reembed.cpp
 	src/embedding/vector_codec.cpp
 	src/embedding/vector_store.cpp
 )
-target_link_libraries(gn_embedding PUBLIC gn_cards)
+target_link_libraries(gn_embedding PUBLIC gn_cards gn_config gn_net)
 gn_target(gn_embedding)
 
 #readers: 取り込み元を読むリーダ (src/readers/ の移植)
 add_library(gn_readers STATIC
 	src/readers/batch.cpp
 	src/readers/channel_archive_reader.cpp
+	src/readers/claude_jsonl_reader.cpp
+	src/readers/claude_session_origin.cpp
+	src/readers/codex_jsonl_reader.cpp
 	src/readers/cursor.cpp
 	src/readers/file_stat.cpp
 	src/readers/file_tree.cpp
+	src/readers/jsonl_transcript.cpp
+	src/readers/line_reader.cpp
 	src/readers/markdown.cpp
 	src/readers/markdown_directory_reader.cpp
+	src/readers/memoria_reader.cpp
 	src/readers/memory_reader.cpp
+	src/readers/registry.cpp
 	src/readers/review_reader.cpp
 	src/readers/session_log_reader.cpp
 	src/readers/source_reader.cpp
 	src/readers/text_file.cpp
+	src/readers/tier_two_jsonl_reader.cpp
 )
-target_link_libraries(gn_readers PUBLIC gn_json gn_config)
+target_link_libraries(gn_readers PUBLIC gn_json gn_config gn_net gn_support)
 gn_target(gn_readers)
 
-#commands: CLI のサブコマンド (W1b では migrate だけ)
+#distill: 蒸留の LLM の backend (claude-cli は lapilli::process で起動、ollama は portus::fetch)・JSON の取り出しと検証
+add_library(gn_distill STATIC
+	src/distill/card_output_schema.cpp
+	src/distill/category_vocabulary.cpp
+	src/distill/claude_cli_llm.cpp
+	src/distill/claude_model.cpp
+	src/distill/create_distill_llm.cpp
+	src/distill/distill_llm.cpp
+	src/distill/distillation_service.cpp
+	src/distill/json_completion.cpp
+	src/distill/ollama_llm.cpp
+	src/distill/output_check.cpp
+	src/distill/prompt_text.cpp
+	src/distill/public_card_gate.cpp
+)
+target_link_libraries(gn_distill PUBLIC gn_readers gn_domain gn_net gn_config gn_support Lapilli::core Lapilli::one_shot)
+gn_target(gn_distill)
+
+#classify: 判定 (src/classify/ の移植)。ローカルのテキスト LLM だけ (Jev は使わない)
+add_library(gn_classify STATIC src/classify/classifier.cpp src/classify/create_classifier.cpp src/classify/text_llm_classifier.cpp)
+target_include_directories(gn_classify PUBLIC src)
+target_link_libraries(gn_classify PUBLIC gn_distill gn_config)
+gn_target(gn_classify)
+#outcome / seats / feedback / elegantia: 判断の結果・席・評価・Elegantia への写しの規則 (DB を使わない部分、W4a)
+add_library(gn_outcome STATIC
+	src/outcome/followup_message.cpp
+	src/outcome/followup_window.cpp
+	src/outcome/outcome_reply.cpp
+	src/outcome/outcome_stats.cpp
+)
+target_link_libraries(gn_outcome PUBLIC gn_domain)
+gn_target(gn_outcome)
+add_library(gn_seats STATIC src/seats/seat_decision.cpp src/seats/seat_label.cpp)
+target_link_libraries(gn_seats PUBLIC gn_classify gn_domain)
+gn_target(gn_seats)
+add_library(gn_feedback STATIC src/feedback/archive_policy.cpp)
+target_link_libraries(gn_feedback PUBLIC gn_domain)
+gn_target(gn_feedback)
+add_library(gn_elegantia STATIC src/elegantia/antipattern_payload.cpp src/elegantia/quality_route_eligibility.cpp)
+target_link_libraries(gn_elegantia PUBLIC gn_domain)
+gn_target(gn_elegantia)
+#ingest: 取り込みの失敗の分類・終わったセッションの末尾の未回答の判断 (DB を使わない部分、W4a)
+add_library(gn_ingest STATIC src/ingest/failure_classification.cpp src/ingest/unanswered_tail.cpp)
+target_link_libraries(gn_ingest PUBLIC gn_readers gn_embedding gn_distill)
+gn_target(gn_ingest)
+
+#Augur の契約を注入したファイル (augur.contracts.json の file)。生成ランタイムの std::regex を GCC が -O2 で
+#インライン展開すると、libstdc++ の std::function に -Wmaybe-uninitialized の誤検知が出る (GCC 13 / 15 の ASan で再現)。
+#生成物は直せないので、注入したファイルに限ってこの警告だけをエラーにしない (警告としては出る)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/augur.contracts.json)
+file(READ ${CMAKE_CURRENT_SOURCE_DIR}/augur.contracts.json _gn_augur_manifest)
+string(JSON _gn_augur_count LENGTH "${_gn_augur_manifest}" contracts)
+math(EXPR _gn_augur_last "${_gn_augur_count} - 1")
+foreach(_gn_augur_index RANGE ${_gn_augur_last})
+	string(JSON _gn_augur_file GET "${_gn_augur_manifest}" contracts ${_gn_augur_index} file)
+	set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/${_gn_augur_file} APPEND PROPERTY COMPILE_OPTIONS
+		$<$<CXX_COMPILER_ID:GNU>:-Wno-error=maybe-uninitialized>)
+endforeach()
+
+#pg: PostgreSQL (libpq で portus::DbPool を実装する)・PostgreSQL 版のスキーマとマイグレーション。
+#接続先は GENIUS_DATABASE_URL (計画書 8 の 1)。PostgreSQL 16 以上と pgvector が要る
+find_package(PostgreSQL REQUIRED)
+add_library(gn_pg STATIC
+	src/pg/connection.cpp
+	src/pg/migrate.cpp
+	src/pg/migrations/baseline_v13.cpp
+	src/pg/migrations/migrations.cpp
+	src/pg/pool.cpp
+	src/pg/session.cpp
+	src/pg/wire.cpp
+)
+target_include_directories(gn_pg PUBLIC src)
+target_link_libraries(gn_pg PUBLIC portus::portus gn_config gn_support PostgreSQL::PostgreSQL)
+if(WIN32)
+	target_link_libraries(gn_pg PRIVATE ws2_32)
+endif()
+gn_target(gn_pg)
+
+#commands: CLI のサブコマンド (migrate と migrate --postgres)
 add_library(gn_commands STATIC
 	src/commands/migrate_command.cpp
+	src/commands/pg_migrate_command.cpp
 )
-target_link_libraries(gn_commands PUBLIC gn_config gn_db)
+target_link_libraries(gn_commands PUBLIC gn_config gn_db gn_pg)
 gn_target(gn_commands)
 
 #genius の実行ファイル

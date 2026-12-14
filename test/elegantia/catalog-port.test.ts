@@ -41,6 +41,12 @@ describe("catalogServicePort", () => {
       .toThrow(/out-of-range/);
   });
 
+  it("rejects a port with a leading zero because YAML 1.1 would read it as octal", () => {
+    expect(() => catalogServicePort("services:\n  - code: e\n    port: 017999\n", "e")).toThrow(/leading zero/);
+    expect(() => catalogServicePort("services:\n  - code: e\n    port: '04230'\n", "e")).toThrow(/leading zero/);
+    expect(() => catalogServicePort("services:\n  - code: e\n    port: 0\n", "e")).toThrow(/out-of-range/);
+  });
+
   it("stops at the next top-level key", () => {
     const text = "services:\n  - code: a\n    port: 10\nextra:\n  - code: elegantia\n    port: 20\n";
     expect(() => catalogServicePort(text, "elegantia")).toThrow(/no service/);
