@@ -39,7 +39,9 @@ T request_validated_json(DistillLlm& llm, const DistillCompletionRequest& reques
 	//関係の無くなった前回の指示を引きずらない
 	std::optional<std::string> hint;
 	for (int attempt = 0; attempt <= JSON_COMPLETION_MAX_RETRIES; ++attempt) {
-		const std::string raw = llm.complete(hint ? detail::with_correction_hint(request, *hint) : request);
+		//三項演算子だと訂正の指示が無い回も request を一時オブジェクトへ写してしまう (GCC 15 -O3 はその写しを
+		//maybe-uninitialized と誤検知する) ので、指示がある回だけ作る
+		const std::string raw = hint ? llm.complete(detail::with_correction_hint(request, *hint)) : llm.complete(request);
 		auto parsed = detail::parse_first_candidate(raw);
 		if (auto* syntax = std::get_if<std::string>(&parsed)) {
 			failures.push_back(*syntax);
