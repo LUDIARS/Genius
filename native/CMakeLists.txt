@@ -166,6 +166,12 @@ add_library(gn_distill STATIC
 target_link_libraries(gn_distill PUBLIC gn_readers gn_domain gn_net gn_config gn_support Lapilli::core Lapilli::one_shot)
 gn_target(gn_distill)
 
+#classify: 判定 (src/classify/ の移植)。ローカルのテキスト LLM だけ (Jev は使わない)
+add_library(gn_classify STATIC src/classify/classifier.cpp src/classify/create_classifier.cpp src/classify/text_llm_classifier.cpp)
+target_include_directories(gn_classify PUBLIC src)
+target_link_libraries(gn_classify PUBLIC gn_distill gn_config)
+gn_target(gn_classify)
+
 #commands: CLI のサブコマンド (W1b では migrate だけ)
 add_library(gn_commands STATIC
 	src/commands/migrate_command.cpp

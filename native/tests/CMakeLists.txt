@@ -31,6 +31,7 @@ gn_add_test(distill backend_readiness gn_distill)
 gn_add_test(distill distillation_service gn_distill)
 gn_add_test(distill public_card_gate_security gn_distill)
 gn_add_test(distill prompt_calibration gn_distill)
+gn_add_test(classify text_llm_classifier gn_classify)
 target_compile_definitions(gn_test_distill_prompt_calibration PRIVATE GN_DISTILL_PROMPT="${CMAKE_CURRENT_SOURCE_DIR}/../../prompts/distill.md")
 #偽の claude CLI (test/fixtures/fake-claude.mjs と同じ振る舞い)
 add_executable(gn_fake_claude distill/fake_claude.cpp)
@@ -155,6 +156,16 @@ if(GN_NODE_COMPAT_TESTS)
 	gn_add_test(distill distillation_compat gn_distill)
 	set_tests_properties(gn.distill.distillation_compat PROPERTIES FIXTURES_REQUIRED gn_distillation_compat
 		ENVIRONMENT "GN_DISTILLATION_COMPAT_JSON=${_gn_distillation_json}")
+
+	#TextLlmClassifier: 判定の LLM の出力を Node 版と C++ 版に渡し、依頼と判定・失敗の文面を比べる
+	set(_gn_classify_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/classify.json)
+	add_test(NAME gn.classify.classify_compat.setup
+		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/classify-compat.ts ${_gn_classify_json}
+		WORKING_DIRECTORY ${GN_REPO_ROOT})
+	set_tests_properties(gn.classify.classify_compat.setup PROPERTIES FIXTURES_SETUP gn_classify_compat)
+	gn_add_test(classify classify_compat gn_classify)
+	set_tests_properties(gn.classify.classify_compat PROPERTIES FIXTURES_REQUIRED gn_classify_compat
+		ENVIRONMENT "GN_CLASSIFY_COMPAT_JSON=${_gn_classify_json}")
 
 	#URL 検査の突き合わせ (Node 版の WHATWG URL と C++ 版)
 	set(_gn_url_cases_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/url-cases.json)

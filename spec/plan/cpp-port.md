@@ -208,6 +208,7 @@ Node 版と挙動を変えたところ。入力の扱いは「Node 版が受け�
 | W3a | 蒸留の prompt (Tier 2 の transcript) | 流したまま子プロセスの stdin / HTTP の本文へ書く (上限なし) | 渡す直前に 1 つの文字列にし、64 MiB を超えたら DistillationBackendError | `lapilli::process` と `portus::fetch` が文字列を受けるため。claude -p / Ollama の文脈に入る大きさよりずっと大きく、届くのは壊れた入力だけ。流している途中の失敗の文面 (`Failed to stream Claude CLI prompt` / `Ollama completion request failed`) は同じ |
 | W3a | claude CLI の readiness の失敗の文面に入れる stderr | 頭の 4 KiB | stderr が 1 MiB までなら頭の 4 KiB (同じ)、それより長いと末尾 1 MiB の頭の 4 KiB | `lapilli::process` は stderr の末尾を残す。`--version` が 1 MiB を超える stderr を出すことは無い |
 | W3a | Ollama (埋め込み) の応答が JSON の `null` のとき | `Cannot read properties of null` の TypeError | `Ollama /api/tags response is missing models[]` などの EmbeddingError | 壊れた応答の文面だけの差 (どちらも起動を止める) |
+| W3c | `classifier.backend` が `jev` | 公開してよい判定だけを TypeSafe AI (Jev) へ送る | 起動時に ConfigError (`classifier.backend "jev" is not available in the C++ build; ...`) | Jev は使わないと決めた (8 の 10)。無言でローカルへ切り替えると「Jev を使っているつもり」の状態ができるので止める |
 | W2c | Memoria の応答の大きさ | 上限なし | 16 MiB を超えたら「Memoria GET failed」 | Portus の fetch の上限 (外から増える入力に上限を置く)。一覧は 200 件ずつ、詳細は 1 件なので届かない |
 
 ---
@@ -262,7 +263,7 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | W2c (済) | Memoria (HTTP、`portus::fetch`) と registry、JS と同じ `Date.parse` とローカル時刻の年月 (`gn::text::js_date_parse`)・`encodeURIComponent` | `test/readers/memoria-reader.test.ts` と registry のケースを同名で移植、`gn.readers.node_compat` に Memoria を足す (同じ偽の応答を両方へ渡し、時刻の解釈・ページ送り・id の符号化・BOM・不正な UTF-8・エラー文まで比べる)、`gn.text.js_compat` に `Date.parse` を足して東京とニューヨークの 2 つの TZ で比べる |
 | W3a (済) | 蒸留の LLM の backend (claude-cli は `lapilli::process`、ollama は `portus::fetch`)・JSON の取り出しと検証と頼み直し (json-completion)・埋め込みの Ollama のクライアント・reembed、V8 の `JSON.parse` のエラーの位置 (`gn::json::v8_json_error_position`) | `test/distill/json-completion.test.ts`・`backend-readiness.test.ts`・`test/embedding-client.test.ts`・`test/reembed.test.ts` を同名で移植 (偽の claude CLI は C++ の実行ファイル)、`gn.distill.json_completion_compat` で LLM の出力の並びを Node 版と C++ 版に渡して取り出せた値・失敗の文面・頼み直しの指示を比べる、`gn.text.js_compat` に壊れた JSON の SyntaxError の位置を足す |
 | W3b (済) | distillation-service・public gate・カテゴリの語彙、LLM が返すカードの検証 (zod v4 と同じ issue を同じ順に出す `gn::distill::OutputCheck`) | `test/distill/distillation-service.test.ts`・`public-card-gate-security.test.ts`・`prompt-calibration.test.ts` を同名で移植、`gn.distill.distillation_compat` で本物の DistillationService を Node 版と C++ 版で動かし、LLM への依頼・保存したカード・置き換え・警告・失敗の文面を比べる |
-| W3c | classify (text-llm / Jev / 開示の振り分け)・TypeSafe API のクライアント (`POST /v1/systemone`) | 偽 LLM・偽サーバで同じ要求・同じ解釈 |
+| W3c (済) | classify はローカルのテキスト LLM (`TextLlmClassifier`) と `create_classifier` だけ。Jev (TypeSafe AI) と開示の振り分けは移さない (8 の 10) | TS に専用のテストが無いので C++ 版でテストを足し、`gn.classify.classify_compat` で本物の TextLlmClassifier を Node 版と C++ 版で動かして依頼と判定・失敗の文面を比べる。`test/classify/jev-classifier.test.ts`・`disclosure-routing.test.ts` は移さない (TS 版と一緒に W7 で消える) |
 | W4 | ingest・questions・outcome・seats・elegantia・feedback・stats・query | ingest run の状態遷移と失敗の隔離 |
 | W5 | HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP | golden 全件一致 (意図した差を除く) |
 | W6 | 切り替え: `excubitor.catalog.yaml` の `command` を C++ の実行ファイルに (他リポの慣行どおり `runtime: node` のまま)、`viewer` を外す、本社の Windows 確認、spec/README の更新 | 本社で起動スモークと 1 日分の ingest |
@@ -293,7 +294,9 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
    日記の後に `/api/notes` を読むので、今の Memoria に向けると毎回「Memoria GET /api/notes?limit=200&offset=0 returned HTTP 410」で
    memoria の取り込み全体が止まる (C++ 版も同じ挙動で移した)。(a) リーダから notes を外す、(b) notes を Tabula のリーダ (新しい source) に
    移す、(c) 当面そのまま (memoria を設定から外す) のどれにするか。挙動の変更なので移行の PR には混ぜず、決まったら Node 版と C++ 版の両方を直す。
-10. **TypeSafe API (Jev) へ名乗る名前 (W3c)。** Node 版は `@typesafe-ai/sdk` 0.6.0 を通すので、`User-Agent` と `X-TypeSafe-SDK` に
-   `typesafe-sdk/0.6.0`、`X-TypeSafe-Runtime` に Node の版を送り、408・429・5xx と接続の失敗を 2 回まで再送する (指数の待ちと `Retry-After`)。
-   C++ 版は SDK を使えないので、(a) SDK と同じ値を名乗る (SDK でないものが SDK を名乗ることになる)、(b) `genius-native/<版>` のように
-   自分の名前を名乗り、再送の規則だけ SDK と同じにする、のどちらにするか。**推奨は (b)**。
+   配線の経緯: 2026-07-17 の実現可能性の棚卸し (`spec/plan/2026-07-17-feasibility.md`) で Memoria の DB を「ライフログ・タスク・ノート・日記
+   (趣味/生活軸の素材)」と数え、四象限のうち趣味の側の素材として task-03 で diary・notes・tasks の 3 つを読むと決めた
+   (`spec/feature/clone-db.md` 4 の表)。今の Memoria は notes の読み口として `/api/tabula/pages` (offset のページ送り) と
+   `/api/tabula/pages/:id` (Tabula への読み取りの中継、同じマシンからだけ) を持つので、(b) は新しい source を作らずにリーダの読み先を変えるだけで済む。
+10. ~~TypeSafe API (Jev) へ名乗る名前~~ → **Jev は使わない** (2026-12-14)。C++ 版は判定をローカルのテキスト LLM だけで行い、
+   `classifier.backend` が `jev` の設定では黙ってローカルへ切り替えずに起動を止める (4.6)。TS 版の Jev の経路は W7 で TS 版と一緒に消える。
