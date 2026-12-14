@@ -3,41 +3,15 @@
 #include <cstdint>
 #include <cstdio>
 
+#include "text/code_points.hpp"
+
 namespace gn::text {
 namespace {
 
-//s[i] から 1 文字読む。戻り値は符号点 (不正なら 0xFFFD)、length にバイト数
 std::uint32_t decode(std::string_view s, std::size_t i, std::size_t& length) {
-	const auto b0 = static_cast<unsigned char>(s[i]);
-	length = 1;
-	if (b0 < 0x80) return b0;
-	std::size_t need = 0;
-	std::uint32_t cp = 0;
-	std::uint32_t min = 0;
-	if ((b0 & 0xE0) == 0xC0) { need = 1; cp = b0 & 0x1Fu; min = 0x80; }
-	else if ((b0 & 0xF0) == 0xE0) { need = 2; cp = b0 & 0x0Fu; min = 0x800; }
-	else if ((b0 & 0xF8) == 0xF0) { need = 3; cp = b0 & 0x07u; min = 0x10000; }
-	else return 0xFFFD;
-	if (i + need >= s.size()) return 0xFFFD;	//続きのバイトが足りない
-	for (std::size_t k = 1; k <= need; ++k) {
-		const auto b = static_cast<unsigned char>(s[i + k]);
-		if ((b & 0xC0) != 0x80) return 0xFFFD;
-		cp = (cp << 6) | (b & 0x3Fu);
-	}
-	if (cp < min || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) return 0xFFFD;
-	length = need + 1;
-	return cp;
-}
-
-//ECMAScript の WhiteSpace + LineTerminator
-bool is_js_space(std::uint32_t cp) {
-	switch (cp) {
-	case 0x09: case 0x0A: case 0x0B: case 0x0C: case 0x0D: case 0x20: case 0xA0: case 0x1680:
-	case 0x2028: case 0x2029: case 0x202F: case 0x205F: case 0x3000: case 0xFEFF:
-		return true;
-	default:
-		return cp >= 0x2000 && cp <= 0x200A;
-	}
+	const auto cp = next_code_point(s, i);
+	length = cp.length;
+	return cp.value;
 }
 
 std::size_t first_non_space(std::string_view s) {
@@ -83,6 +57,42 @@ std::size_t utf16_length(std::string_view s) {
 		i += length;
 	}
 	return units;
+}
+
+std::string js_slice_utf16(std::string_view s, std::size_t units) {
+	std::string out;
+	std::size_t taken = 0;
+	std::size_t i = 0;
+	while (i < s.size() && taken < units) {
+		std::size_t length = 0;
+		const bool astral = decode(s, i, length) >= 0x10000;
+		if (astral && taken + 2 > units) {
+			out += "\xEF\xBF\xBD";
+			return out;
+		}
+		out.append(s.substr(i, length));
+		taken += astral ? 2 : 1;
+		i += length;
+	}
+	return out;
+}
+
+std::string js_collapse_spaces(std::string_view s) {
+	std::string out;
+	bool in_space = false;
+	std::size_t i = 0;
+	while (i < s.size()) {
+		const CodePoint cp = next_code_point(s, i);
+		if (is_js_space(cp.value)) {
+			if (!in_space) out += ' ';
+			in_space = true;
+		} else {
+			out.append(s.substr(i, cp.length));
+			in_space = false;
+		}
+		i += cp.length;
+	}
+	return out;
 }
 
 std::string json_stringify_string(std::string_view s) {

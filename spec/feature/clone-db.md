@@ -54,7 +54,7 @@ Tier 2 は夜間バッチで段階投入 / 真の FT は見送り (カードは�
 | 1 | session-logs MD (`sources.sessionLogsDir`) | MD セクションパース |
 | 1 | Concordia channel-archives MD (`sources.channelArchivesDir`) | MD パース |
 | 1 | Review 成果物 (`sources.reviewDir`) | latest.json + MD |
-| 1 | Memoria API (`sources.memoriaBaseUrl`, 5180) — diary/notes/tasks | HTTP (読み取りのみ) |
+| 1 | Memoria API (`sources.memoriaBaseUrl`, 5180) — diary/notes/tasks。notes は Tabula へ移ったので Memoria の Tabula 中継 (`/api/tabula/pages`) を読み、Tabula が `local` モード (本人のメモだけ) のときに限る。`shared` では他人の共有記事が混ざるので警告を出して notes を飛ばす | HTTP (読み取りのみ) |
 | 2 | Claude transcripts JSONL (`sources.claudeProjectsDir`) | JSONL ストリームリーダ |
 | 2 | Codex sessions JSONL (`sources.codexSessionsDir`) | JSONL ストリームリーダ |
 
