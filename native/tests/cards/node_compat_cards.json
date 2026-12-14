@@ -1,0 +1,19 @@
+{
+  "comment": "Node 版と C++ 版が同じ入力からカードを書き、行が同じになることを見る (合成データ)。tests/cards/node_compat_test.cpp と tests/tools/card-roundtrip.ts が読む",
+  "clock": 1700000000000,
+  "model": "bge-m3",
+  "cards": [
+    {
+      "input": { "domain": "work", "visibility": "sensitive", "category": "review", "situation": "  レビューで命名が揺れている  ", "judgment": "用語集に寄せる", "rationale": "読み手が迷う", "tags": ["naming", " 用語 "], "confidence": 0.75, "sourceRef": "fixture:compat-1", "sourceTier": 1 },
+      "vector": [1, 0]
+    },
+    {
+      "input": { "domain": "hobby", "visibility": "public", "category": null, "situation": "　全角空白で始まる　", "judgment": "絵文字 😀 と結合文字 é を含む", "rationale": "制御文字 \u0001 \b \f \u007f と \"引用\" と \\ と  ", "tags": ["quote\"tag", "back\\slash", "ctl\u0001\b\f\u007f", "emoji😀"], "confidence": 0.1, "sourceRef": "fixture:compat-2", "sourceTier": 2, "decidedBy": "123456789012345678" },
+      "vector": [0, 1]
+    },
+    {
+      "input": { "domain": "work", "visibility": "public", "category": "impl-design", "situation": "捨てる前提のカード", "judgment": "j", "rationale": "r", "tags": [], "confidence": 1, "sourceRef": "fixture:compat-3", "sourceTier": 1, "discardReason": "ended-session" },
+      "vector": [0.9, 0.1]
+    }
+  ]
+}
