@@ -44,10 +44,21 @@ Memoria の loopback の API を GET だけで読む (読み手は既存の Memo
 | 出来事 | `/api/activity/events?date=YYYY-MM-DD&kind=…` (ページ送り) | `git_commit`・`claude_code_prompt`・`codex_prompt`・`gemini_prompt`・`task_created`・`task_done`・`task_updated` |
 | 作業時間 | `/api/activity/work-time?date=` | 期間中にどのリポジトリ・アプリへ時間を使ったか (要約の数値だけ) |
 | タスク | `/api/tasks` (既存のリーダが読むもの) | 判断に関係するタスクが閉じたか |
+| Discord の動き | `/api/activity/events?date=&kind=discord_message\|discord_presence\|discord_voice\|discord_reaction` | 期間中の発言・通話・反応の量と日付 (本文は読んでも案には出さない) |
+| アプリ・ゲーム | `/api/activity/apps`・`/api/activity/games` | 期間中に使ったアプリ・遊んだゲームと時間 |
+| ブラウジング | `/api/worklog/browsing`・`/api/worklog/server-events` | 期間中に見たサイトの種類・作業の出来事 |
+| 位置・訪問 | `/api/locations/days`・`/api/locations`・`/api/visits/*` | 期間中に行った場所 (訪問先の名前と日付) |
+| 食事 | `/api/meals?from=&to=` | 期間中の食事の記録 (生活の判断の結果を見る) |
+| 傾向 | `/api/trends/*` | 判断の前後で数値の傾向が変わったか |
 
 - 期間は判断日 (カードの `created_at`) から `followupDelayDays` 日後まで。日ごとに読む。
-- **既定では読まない**: 位置 (GPS)・訪問・食事・Discord のメッセージ本文・ブラウジング。仕事の判断の結果を
-  示すことは少なく、私生活の情報が多いため。カードの domain が `hobby` のときに広げるかは §9 で決める。
+- **読める行動ログは全部読む** (2026-12-14 決定: 「可能な限り読む」)。カードの domain を問わない。
+  ただし処理はいつもローカルだけ: 照合はローカルの埋め込み (Ollama)・判定はローカル LLM。行動ログの
+  内容は claude-cli・外部の API・Discord へ出さない (§10)。
+- Memoria にその API が無い・その日のデータが無いときは、その種類を飛ばし、飛ばした種類を案に書く
+  (黙って減らさない)。API がエラーを返したときは案づくり全体を失敗にする。
+- 位置は生の座標を案に残さない (訪問先の名前と日付だけ)。Discord はメッセージ本文を案に残さない
+  (種類と日付だけ)。
 - 集めた出来事は保存しない。案に残すのは出来事の種類・日付・Memoria 側の id だけ (§5.2)。
 
 ## 4. 絞り込み
@@ -119,7 +130,7 @@ Memoria の loopback の API を GET だけで読む (読み手は既存の Memo
 
 1. **どこに実装するか**: C++ 版だけ (PostgreSQL の版 14 として、W4b の後の段) を勧める。Node 版は W6 で止まるので、
    SQLite と Node に二重に作らない。急ぐなら Node 版に先に入れ、C++ へ移す。
-2. **hobby のカード**: 位置・訪問・食事も読むか (既定は読まない)。
+2. ~~**hobby のカード**: 位置・訪問・食事も読むか~~ → 決定 (2026-12-14): 全部のカードで、読める行動ログは全部読む (§3)。処理はローカルだけ。
 3. **Discord に出す根拠の粒度**: 種類と日付だけ (案) か、public カードならコミットの題も出すか。
 4. 既定値: 証拠は判断日から 14 日、上位 30 件、類似度 0.35、確からしさの下限なし (unknown 以外は全部案にする)。
 
