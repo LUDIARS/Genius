@@ -10,6 +10,7 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `cmake/GnDependencies.cmake` | 依存の組み立て (Lorica・Portus・Lapilli `cpp/sqlite` と `native/` は submodule、SQLite と sqlite-vec はハッシュ固定の取得物) |
 | `src/db/` | DB を開く (`src/db/database.ts` の移植)・sqlite-vec の静的登録・マイグレーションの実行 (`src/db/migrate.ts`) |
 | `src/db/migrations/` | マイグレーション 13 本 (1 本 = 1 ファイル)。SQL の文面は TS と同じ (`sqlite_master` に残る文面まで揃える) |
+| `src/pg/` `src/pg/migrations/` | PostgreSQL (計画書 8 の 1)。libpq で `portus::DbPool` を実装する接続とプール (Actio の方式)・`Session` (文ごとの期限と transaction)・SQLite 版 v13 と同じ形の基準スキーマ (版 13) とマイグレーションの実行 (advisory lock)。接続先は `GENIUS_DATABASE_URL` |
 | `src/domain/` | カード・カテゴリの型と検証 (`src/domain/card.ts`・`category.ts` の zod スキーマの移植)、マイグレーションの CHECK が使う統制語彙と上限 (TS の domain/ が正本の値) |
 | `src/text/` `src/clock/` `src/ids/` | JS と同じ挙動の文字列処理 (`trim` の空白・UTF-16 の長さと順・`Number(string)`・`String(number)`・UTF-8 の復号・`Date.parse`・`encodeURIComponent`)、時計、ULID |
 | `src/json/` | JS の値としての JSON。key の並び (配列 index の key が先) と `JSON.parse` / `JSON.stringify` を Node と同じにする |
@@ -25,7 +26,7 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/elegantia/` | Excubitor catalog から Elegantia の port を読む限定パーサ (`src/elegantia/catalog-port.ts`)・カードを Elegantia のアンチパターンへ写す規則と対象の判定・保存したカードの受け口 (`SavedCardSink`、実装は W4b 以降) |
 | `src/log/` | 運用者に見せる警告の受け口 (既定は stderr) |
 | `src/contracts/` `augur.contracts.json` `augur.inject.json` `augur_runtime/` | Augur の契約の C++ 版 (`native/` は別の Augur project、`augur ... --project native`)。`augur_runtime/` は `augur contracts runtime sync` の生成物なので手で直さない (SYSTEM include) |
-| `src/commands/` `src/main.cpp` | 実行ファイル `genius`。今は `genius migrate` だけ (`npm run migrate` = `src/db/migrate-cli.ts` と同じ出力) |
+| `src/commands/` `src/main.cpp` | 実行ファイル `genius`。今は `genius migrate` (SQLite、`npm run migrate` = `src/db/migrate-cli.ts` と同じ出力) と `genius migrate --postgres` (`GENIUS_DATABASE_URL` の PostgreSQL) |
 | `tests/` | `check.hpp` (最小のテストの枠)、TS のテストを同名で移したもの (DB・マイグレーション・設定・catalog・`genius migrate`・domain・cards・categories・embedding)、Portus のテスト、Node 版との互換テスト |
 
 `gn.db.node_compat` は Node 版で 2 つの DB (全マイグレーション済み / 版 8 まで + 旧版の行) を作り、
@@ -66,13 +67,21 @@ Node 版が書いたカード・ベクトル・埋め込みキャッシュを C+
 | SQLite 3.53.4 | `better-sqlite3-13.0.3.tgz` 同梱の amalgamation (SHA256 固定) | DB (Node 版と同じ実体・同じコンパイル定義) |
 | sqlite-vec 0.1.9 | GitHub release の amalgamation (SHA256 固定) | `vec0`・`vec_distance_cosine` |
 | OpenSSL 3 | システム | Portus の TLS・暗号 |
+| libpq (PostgreSQL 16) | システム (`libpq-dev`) | `gn::pg` |
 
 取得済みの SQLite / sqlite-vec を使うときは `-DFETCHCONTENT_SOURCE_DIR_SQLITE=<展開先>` /
 `-DFETCHCONTENT_SOURCE_DIR_SQLITE_VEC=<展開先>` を渡す。
 
 ## ビルドとテスト
 
-CMake 3.24 以上、C++23 のコンパイラ (Portus が要る。GCC 13 / Clang 18 / MSVC 19.4x)、OpenSSL 3 の開発パッケージ。
+CMake 3.24 以上、C++23 のコンパイラ (Portus が要る。GCC 13 / Clang 18 / MSVC 19.4x)、OpenSSL 3 と libpq の開発パッケージ。
+
+PostgreSQL に繋ぐテスト (`gn.pg.*`・`gn.commands.pg_migrate_command`) は `GN_TEST_DATABASE_URL` のサーバ (PostgreSQL 16 以上 + pgvector) に
+テストごとの使い捨てスキーマを作る。URL が無ければ「飛ばした」になる (`GN_REQUIRE_TEST_DATABASE=1` なら失敗)。
+
+```sh
+export GN_TEST_DATABASE_URL=postgres://genius:genius@127.0.0.1:5432/genius_test   # テスト専用の DB
+```
 
 ```sh
 git submodule update --init

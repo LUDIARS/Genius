@@ -34,6 +34,8 @@
     { "glob": "native/src/seats/*", "layer": "domain-logic" },
     { "glob": "native/src/feedback/*", "layer": "domain-logic" },
     { "glob": "native/src/log/*", "layer": "infrastructure" },
+    { "glob": "native/src/pg/*", "layer": "infrastructure" },
+    { "glob": "native/src/pg/migrations/*", "layer": "infrastructure" },
     { "glob": "native/src/contracts/*", "layer": "shared" },
     { "glob": "native/src/commands/*", "layer": "application" },
     { "glob": "native/src/main.cpp", "layer": "application" },

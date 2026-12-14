@@ -25,7 +25,11 @@ Node + TypeScript のサービス (`src/`) を C++ の実行ファイル (`nativ
 | 言語の版 | C++23 (Portus が要る) |
 | sqlite-vec | amalgamation をハッシュ固定で取得して静的リンク (W0 で実装・検証済み) |
 | 意図した差 (4.6) | 表のとおり全部受け入れる (2026-12-14) |
-| DB | **PostgreSQL に移す** (2026-12-14)。sqlite-vec は使わない方向。設計は 8 の 1 (W4 の前に決める) |
+| DB | **PostgreSQL に移す** (2026-12-14)。sqlite-vec は使わない方向。設計は 8 の 1 |
+| PostgreSQL の置き場所 | どこでもよい。MELPOT のものは MELPOT PC に置く (2026-12-14) |
+| 追加のライブラリ | libpq・pgvector などは入れてよい (2026-12-14) |
+| 蒸留の LLM の認証 | 個人で蒸留するならサブスク (claude CLI のログイン) でよい (2026-12-14)。Nexus PR #1 は main に入った (`5b3074e`) |
+| outcome の確かめ方 | 行動ログ (Memoria のライフログ) を元にする (2026-12-14)。設計は承認待ち |
 | LLM の呼び出し | **Nexus とつなぐ** (2026-12-14)。claude CLI の解決 (実行ファイルの探し方・`native_only` / `allow_node_entry`)・モデルの役割名の解決は Nexus (`Nexus::one_shot`) に任せる。Lapilli `native/` の one_shot は Nexus へ移ったので、Nexus の PR が main に入ったら付け替える |
 | harness hook | Node のまま残す (2026-12-14) |
 | Windows の確認 | 本人が後で実機で行う (2026-12-14) |
@@ -117,6 +121,8 @@ Node 組み込み: `node:child_process` (claude CLI の起動 → 自前の `gn:
 | OpenSSL 3 | システム (`find_package`) | TLS (Jev)、乱数、SHA-256 |
 | Lorica | submodule `lib/lorica`、`5e8281b` (Manus / Discutere と同じ) | 入力の課金・ハードニング |
 | SQLite 3.53.4 amalgamation | `better-sqlite3-13.0.3.tgz` SHA256 `77e0513d…68cb` (Discutere と同一物) | DB |
+| libpq (PostgreSQL 16 のクライアント) | システム (`find_package(PostgreSQL)`、Debian/Ubuntu は `libpq-dev`) | `gn::pg` (portus::DbPool の実装) |
+| pgvector 0.6 以上 | PostgreSQL のサーバ側の拡張 (`CREATE EXTENSION vector`) | `clone_vec` の `vector(1024)` |
 | **sqlite-vec 0.1.9 amalgamation** | GitHub release `sqlite-vec-0.1.9-amalgamation.tar.gz` SHA256 `3acd67cb4aff080c7050926fd3cf8227905fe5b7ee3829d8ee5024ab1283cf61` | `vec0` / `vec_distance_cosine` |
 
 npm の実行時依存は 0 になる。残る npm 依存は hook (8 章の判断次第) と golden 記録用の開発時依存だけ。
@@ -219,6 +225,8 @@ Node 版と挙動を変えたところ。入力の扱いは「Node 版が受け�
 | W4a | ingest の未知の例外の要約 (`classifyIngestError`) | `<Error の name> code=<errno の名前> cause=<cause の name の連鎖> at <ファイル名:行:列>` | `<型の名前 (demangle)> code=<category>:<値> cause=<std::nested_exception の型の名前の連鎖>`。スタックのフレームは無い。std::exception でない例外は `unknown exception`。ZodError に当たるのは `SchemaError` と `ValidationError` | C++ の例外はスタックも name も持たない。どちらも本文を転記しない点は同じ |
 | W4a | `followupDueWindow` の日数 | 安全な整数を超える積でも誤差のある数を返す | 日数 × 1 日のミリ秒が安全な整数を超えると `std::out_of_range` | int64 の桁あふれを避ける。設定の値 (14 日など) では届かない |
 | W4a | outcome の行・一致率の行の語彙の外の値のエラー文 | zod の `ZodError` | `card outcome verdict is outside the vocabulary` などの ValidationError (値は載せない) | DB の CHECK を迂回した値だけで起きる。投げる・投げないは同じ |
+| PG-a | カードのカテゴリの存在の検査 | トリガー (`RAISE(ABORT, 'clone_cards.category must exist in card_categories')`) | 本物の外部キー `clone_cards_category_fkey` (SQLSTATE 23503)。カテゴリの削除・改名も断る | SQLite は ALTER で外部キーを足せないのでトリガーにしていた。カテゴリを消す・改名する処理はどちらにも無い |
+| PG-a | DB のエラー文 | SQLite のエラー文 (値を含むことがある) | `PostgreSQL statement rejected (SQLSTATE …, constraint …)` だけ (サーバの文面は載せない) | 値 (カードの本文など) をログや応答へ漏らさない。repository は SQLSTATE と制約名で振り分ける |
 | W2c | Memoria の応答の大きさ | 上限なし | 16 MiB を超えたら「Memoria GET failed」 | Portus の fetch の上限 (外から増える入力に上限を置く)。一覧は 200 件ずつ、詳細は 1 件なので届かない |
 
 ---
@@ -275,7 +283,10 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | W3b (済) | distillation-service・public gate・カテゴリの語彙、LLM が返すカードの検証 (zod v4 と同じ issue を同じ順に出す `gn::distill::OutputCheck`) | `test/distill/distillation-service.test.ts`・`public-card-gate-security.test.ts`・`prompt-calibration.test.ts` を同名で移植、`gn.distill.distillation_compat` で本物の DistillationService を Node 版と C++ 版で動かし、LLM への依頼・保存したカード・置き換え・警告・失敗の文面を比べる |
 | W3c (済) | classify はローカルのテキスト LLM (`TextLlmClassifier`) と `create_classifier` だけ。Jev (TypeSafe AI) と開示の振り分けは移さない (8 の 10) | TS に専用のテストが無いので C++ 版でテストを足し、`gn.classify.classify_compat` で本物の TextLlmClassifier を Node 版と C++ 版で動かして依頼と判定・失敗の文面を比べる。`test/classify/jev-classifier.test.ts`・`disclosure-routing.test.ts` は移さない (TS 版と一緒に W7 で消える) |
 | W4a (済) | DB を使わない判断の規則: outcome の返信の読み方・期間・一致率・投稿文、席のラベルと確定、アーカイブの閾値、Elegantia への写しと対象の判定、ingest の失敗の分類と終わったセッションの末尾の未回答。Augur の契約 C-1〜C-7・C-9・C-10 を C++ へ付け替え (これで 11 本すべて) | 対応する TS のテストのうち DB を使わない describe を同名で移植、`gn.outcome.judgment_compat` で癖のある入力 (全角・サロゲートの切れ目・パスの形) を Node 版と C++ 版に渡して結果を綴りまで比べる |
-| W4b〜 | ingest・questions・outcome・seats・elegantia・feedback・stats・query の DB を使う部分 (repository・service)。PostgreSQL の設計 (8 の 1) が決まってから | ingest run の状態遷移と失敗の隔離 |
+| PG-a | `gn::pg` (libpq で `portus::DbPool` を実装、Actio の方式)・PostgreSQL 版の v13 の基準スキーマとマイグレーションの実行 (advisory lock)・`genius migrate --postgres`・CI に PostgreSQL 16 + pgvector | 本物の PostgreSQL で制約違反・期限切れ・プールの上限・同時の migrate・スキーマの CHECK と外部キー・正確な L2 の近傍を確かめる (`gn.pg.*`) |
+| PG-b | cards・categories・revisions の repository を PostgreSQL へ | W1c のテストを PostgreSQL で同名で通す |
+| PG-c | embedding (vector store・cache・model registry・reembed) を PostgreSQL へ | 同じベクトルから Node 版 (vec0) と同じ近傍・距離を返す |
+| W4b〜 | ingest・questions・outcome・seats・elegantia・feedback・stats・query の DB を使う部分 (repository・service) を PostgreSQL で | ingest run の状態遷移と失敗の隔離 |
 | W5 | HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP | golden 全件一致 (意図した差を除く) |
 | W6 | 切り替え: `excubitor.catalog.yaml` の `command` を C++ の実行ファイルに (他リポの慣行どおり `runtime: node` のまま)、`viewer` を外す、本社の Windows 確認、spec/README の更新 | 本社で起動スモークと 1 日分の ingest |
 | W7 | TS 版の撤去 (`src/`・`test/`・`ui/`・npm 依存)。golden の記録スクリプトだけ撤去時点の値で固定 | |
@@ -284,12 +295,27 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 
 ## 8. 人間の判断が要ること
 
-1. **PostgreSQL への移し方 (決定: PostgreSQL にする、2026-12-14)。** 残る判断: どこで動かすか (既存の LUDIARS の
-   インスタンスに相乗りするか、Genius 専用か)・pgvector を入れられるか・libpq をシステムの依存として許すか (Actio が `portus/db.hpp`
-   の port を libpq で実装した前例がある)・Excubitor catalog に DB の依存を書くか。案: `portus/db.hpp` の DbPool / DbConnection を
-   libpq で実装し、`vec0` は pgvector の `vector` 列と `<=>` (コサイン距離) に置き換える。migration と repository は C++ で書き直し、
-   SQLite → PostgreSQL のデータ移行は W6 の切り替えで 1 回だけ流す。Node 版は切り替えまで SQLite のまま。W1a〜W1c の SQLite の実装は
-   移行ツールの読み手として残す。
+1. **PostgreSQL への移し方 (決定: PostgreSQL にする、2026-12-14)。** 設計 (PG-a で実装した分を含む):
+   - **接続先**: 環境変数 `GENIUS_DATABASE_URL` (`postgres://` か `postgresql://` の URI)。`genius.config.json` は Node 版と共有で
+     zod の `.strict()` が知らない項目を断るうえ、パスワードを設定ファイルに書かないため。パスワードは URL か libpq の `~/.pgpass` で渡す。
+     無ければ ConfigError で止める (SQLite へ黙って戻らない)。URL の `options` (search_path など) は残し、プールの `statement_timeout` を後ろに足す。
+   - **置き場所**: どこでもよい。MELPOT の Genius は MELPOT PC の PostgreSQL に置く。Excubitor catalog に DB の依存を書くかは W6 で決める。
+   - **版**: PostgreSQL 16 以上 (`IS JSON ARRAY` の CHECK を使う。migrate が `server_version_num` を確かめて止める) と pgvector。
+   - **ドライバ**: `gn::pg` が `portus/db.hpp` の DbPool / DbConnection を libpq で実装する (Actio の `cpp/src/db/postgres_*` と同じ方式:
+     非同期の API と poll で絶対の期限、1 行ずつ受ける、遊んでいる接続は捨てて張り直す)。引数はすべて文字列 (Portus の約束)。
+     制約違反などは `StatementRejected` (SQLSTATE と制約名だけを持ち、サーバの文面は持たない)、期限切れは `DbTimeout`、
+     結果が読み切れなかった接続は捨てる。repository は `gn::pg::Session` (1 本借りて文ごとに期限を付ける・`transaction`) を通す。
+   - **スキーマ**: SQLite 版の v13 (001〜013) を 1 本の基準 (版 13、`baseline_from_sqlite_v13`) にまとめる。版の番号は SQLite 版と揃え、
+     v14 以降は両方に同じ番号で足す。型は時刻と件数が BIGINT、REAL が DOUBLE PRECISION、BLOB が BYTEA、JSON の配列は TEXT のまま
+     (Node 版と同じ綴りを持つ) で `IS JSON ARRAY` を CHECK。カテゴリの検査は外部キー (4.6)。1 本ずつトランザクションで当て、
+     各トランザクションの頭で `pg_advisory_xact_lock` を取る。
+   - **ベクトル**: `clone_vec` は `vector(1024)`。vec0 の既定と同じ L2 距離 (`<->`) で、索引を張らずに全件の正確な距離で探す
+     (Node 版と同じ近傍を返すため。HNSW などの近似索引は件数が増えてから判断する)。
+   - **データの移行**: W6 の切り替えで SQLite → PostgreSQL を 1 回だけ流す。Node 版は切り替えまで SQLite のまま。W1a〜W1c の SQLite の実装は
+     移行ツールの読み手として残し、既定の `genius migrate` も W6 までは SQLite (`--postgres` で PostgreSQL)。
+   - **段**: PG-a (ドライバ・スキーマ・migrate、済) → PG-b (cards・categories) → PG-c (embedding) → W4b〜 (7 章)。
+   - **テスト**: `GN_TEST_DATABASE_URL` のサーバにテストごとの使い捨てスキーマを作る。URL が無ければ ctest で「飛ばした」(77) になり、
+     CI は `GN_REQUIRE_TEST_DATABASE=1` で無いことを失敗にする (pgvector/pgvector:pg16 のサービス)。
 2. ~~MCP を手書きするか~~ → 手書き (4.6 の受け入れに含む)。
 3. ~~harness hook~~ → Node のまま残す。
 4. ~~claude CLI の解決方針~~ → Nexus に任せる (上の「決まったこと」)。
