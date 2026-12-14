@@ -197,6 +197,19 @@ add_library(gn_ingest STATIC src/ingest/failure_classification.cpp src/ingest/un
 target_link_libraries(gn_ingest PUBLIC gn_readers gn_embedding gn_distill)
 gn_target(gn_ingest)
 
+#Augur の契約を注入したファイル (augur.contracts.json の file)。生成ランタイムの std::regex を GCC が -O2 で
+#インライン展開すると、libstdc++ の std::function に -Wmaybe-uninitialized の誤検知が出る (GCC 13 / 15 の ASan で再現)。
+#生成物は直せないので、注入したファイルに限ってこの警告だけをエラーにしない (警告としては出る)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/augur.contracts.json)
+file(READ ${CMAKE_CURRENT_SOURCE_DIR}/augur.contracts.json _gn_augur_manifest)
+string(JSON _gn_augur_count LENGTH "${_gn_augur_manifest}" contracts)
+math(EXPR _gn_augur_last "${_gn_augur_count} - 1")
+foreach(_gn_augur_index RANGE ${_gn_augur_last})
+	string(JSON _gn_augur_file GET "${_gn_augur_manifest}" contracts ${_gn_augur_index} file)
+	set_property(SOURCE ${CMAKE_CURRENT_SOURCE_DIR}/${_gn_augur_file} APPEND PROPERTY COMPILE_OPTIONS
+		$<$<CXX_COMPILER_ID:GNU>:-Wno-error=maybe-uninitialized>)
+endforeach()
+
 #commands: CLI のサブコマンド (W1b では migrate だけ)
 add_library(gn_commands STATIC
 	src/commands/migrate_command.cpp
