@@ -15,17 +15,23 @@ const PAGE_SIZE = 200;
 const MAX_API_PAGES = 10_000;
 const DEFAULT_TIMEOUT_MS = 30_000;
 const DEFAULT_DIARY_HISTORY_START_MONTH = "1970-01";
+/** Memoria の `/api/tabula/pages/:id` が受ける id の形 (server/tabula/reader.ts)。 */
+const TABULA_PAGE_ID = /^[a-zA-Z0-9_-]{1,100}$/;
 
 export type FetchImplementation = (
   input: string | URL | globalThis.Request,
   init?: RequestInit,
 ) => Promise<Response>;
 
+export type MemoriaWarningSink = (message: string) => void;
+
 export interface MemoriaReaderOptions {
   /** Inclusive history boundary. Runtime uses the Unix epoch; tests may shorten it. */
   diaryHistoryStartMonth?: string;
   now?: () => Date;
   timeoutMs?: number;
+  /** notes を飛ばした理由など、運用者に見せる 1 行。既定は stderr。 */
+  warningSink?: MemoriaWarningSink;
 }
 
 export class MemoriaReader implements SourceReader {
@@ -36,6 +42,7 @@ export class MemoriaReader implements SourceReader {
   private readonly fetchImplementation: FetchImplementation;
   private readonly now: () => Date;
   private readonly timeoutMs: number;
+  private readonly warn: MemoriaWarningSink;
   private readonly listedPayloads = new Map<string, Readonly<Record<string, unknown>>>();
 
   public constructor(
@@ -55,6 +62,7 @@ export class MemoriaReader implements SourceReader {
     );
     this.now = options.now ?? (() => new Date());
     this.timeoutMs = timeoutMs;
+    this.warn = options.warningSink ?? ((message: string) => process.stderr.write(`${message}\n`));
   }
 
   public async listDocuments(
@@ -64,8 +72,8 @@ export class MemoriaReader implements SourceReader {
     this.listedPayloads.clear();
     const descriptors = [
       ...await this.listDiaryDescriptors(),
-      ...await this.listPaginatedDescriptors("notes"),
-      ...await this.listPaginatedDescriptors("tasks"),
+      ...await this.listNoteDescriptors(),
+      ...await this.listTaskDescriptors(),
     ];
     const seen = new Set<string>();
     for (const descriptor of descriptors) {
@@ -166,41 +174,97 @@ export class MemoriaReader implements SourceReader {
     return descriptors;
   }
 
-  private async listPaginatedDescriptors(
-    resource: "notes" | "tasks",
-  ): Promise<readonly SourceDocumentDescriptor[]> {
+  /**
+   * notes は Memoria から Tabula へ移った (Memoria は `/api/notes` に 410 を返す)。Memoria の
+   * `/api/tabula/pages` は Tabula への読み取りの中継で、Tabula が local モードならこの端末の本人の
+   * メモだけ、shared モードなら他の人の共有記事も返す。他人の文章を本人の判断として蒸留しないよう、
+   * local のときだけ読み、それ以外は理由を 1 行出して notes を飛ばす (無言にはしない)。
+   */
+  private async listNoteDescriptors(): Promise<readonly SourceDocumentDescriptor[]> {
+    const config = await this.getJson("/api/tabula");
+    if (!isRecord(config) || typeof config.mode !== "string") {
+      throw new SourceReaderError(this.source, "Memoria tabula response must contain a mode");
+    }
+    if (config.mode !== "local") {
+      this.warn(
+        `[memoria] notes are skipped: Memoria's Tabula is in "${config.mode}" mode, which can return other people's shared pages (only "local" is read)`,
+      );
+      return [];
+    }
+
+    const descriptors: SourceDocumentDescriptor[] = [];
+    const seenIds = new Set<string>();
+    let offset = 0;
+    for (let page = 0; page < MAX_API_PAGES; page += 1) {
+      const payload = await this.getJson(`/api/tabula/pages?offset=${offset}`);
+      if (!isRecord(payload) || !Array.isArray(payload.items)) {
+        throw new SourceReaderError(
+          this.source,
+          "Memoria tabula pages response must contain an items array",
+        );
+      }
+      for (let index = 0; index < payload.items.length; index += 1) {
+        const item = requireRecord(this.source, payload.items[index], `tabula page ${index}`);
+        const id = requireResourceId(this.source, item.id, `tabula page ${index}`);
+        if (!TABULA_PAGE_ID.test(id)) {
+          throw new SourceReaderError(this.source, `tabula page ${index} has an invalid id`);
+        }
+        if (seenIds.has(id)) {
+          throw new SourceReaderError(this.source, `Memoria tabula pagination repeated id ${id}`);
+        }
+        seenIds.add(id);
+        descriptors.push({
+          source: this.source,
+          tier: this.tier,
+          locator: `notes/${id}`,
+          mtimeMs: timestampFromValue(this.source, item.updatedAt),
+          nativeId: `/api/tabula/pages/${id}`,
+        });
+      }
+      const nextOffset = payload.nextOffset;
+      if (nextOffset === null || nextOffset === undefined) return descriptors;
+      if (!Number.isSafeInteger(nextOffset) || (nextOffset as number) <= offset) {
+        throw new SourceReaderError(
+          this.source,
+          "Memoria tabula pages response has an invalid nextOffset",
+        );
+      }
+      offset = nextOffset as number;
+    }
+    throw new SourceReaderError(
+      this.source,
+      `Memoria tabula pagination exceeded ${MAX_API_PAGES} pages`,
+    );
+  }
+
+  private async listTaskDescriptors(): Promise<readonly SourceDocumentDescriptor[]> {
     const descriptors: SourceDocumentDescriptor[] = [];
     const seenIds = new Set<string>();
     let offset = 0;
 
     for (let page = 0; page < MAX_API_PAGES; page += 1) {
-      const kind = resource === "tasks" ? "&kind=all" : "";
       const payload = await this.getJson(
-        `/api/${resource}?limit=${PAGE_SIZE}&offset=${offset}${kind}`,
+        `/api/tasks?limit=${PAGE_SIZE}&offset=${offset}&kind=all`,
       );
       if (!isRecord(payload) || !Array.isArray(payload.items)) {
         throw new SourceReaderError(
           this.source,
-          `Memoria ${resource} response must contain an items array`,
+          "Memoria tasks response must contain an items array",
         );
       }
       for (let index = 0; index < payload.items.length; index += 1) {
-        const item = requireRecord(this.source, payload.items[index], `${resource} item ${index}`);
-        const id = requireResourceId(this.source, item.id, `${resource} item ${index}`);
+        const item = requireRecord(this.source, payload.items[index], `tasks item ${index}`);
+        const id = requireResourceId(this.source, item.id, `tasks item ${index}`);
         if (seenIds.has(id)) {
           throw new SourceReaderError(
             this.source,
-            `Memoria ${resource} pagination repeated id ${id}`,
+            `Memoria tasks pagination repeated id ${id}`,
           );
         }
         seenIds.add(id);
-        const locator = `${resource}/${encodeURIComponent(id)}`;
-        const nativeId = resource === "tasks"
-          ? `cache:${locator}`
-          : `/api/${resource}/${encodeURIComponent(id)}`;
-        if (resource === "tasks") {
-          this.listedPayloads.set(nativeId, item);
-        }
+        const locator = `tasks/${encodeURIComponent(id)}`;
+        const nativeId = `cache:${locator}`;
+        this.listedPayloads.set(nativeId, item);
         descriptors.push({
           source: this.source,
           tier: this.tier,
@@ -222,7 +286,7 @@ export class MemoriaReader implements SourceReader {
 
     throw new SourceReaderError(
       this.source,
-      `Memoria ${resource} pagination exceeded ${MAX_API_PAGES} pages`,
+      `Memoria tasks pagination exceeded ${MAX_API_PAGES} pages`,
     );
   }
 
@@ -296,7 +360,10 @@ function timestampFromRecord(
   record: Readonly<Record<string, unknown>>,
   fallbackDate?: string,
 ): number {
-  const value = record.updated_at ?? record.created_at ?? fallbackDate;
+  return timestampFromValue(source, record.updated_at ?? record.created_at ?? fallbackDate);
+}
+
+function timestampFromValue(source: "memoria", value: unknown): number {
   if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
     return value;
   }
@@ -373,17 +440,22 @@ function requireRecord(
 }
 
 function isAllowedDetailEndpoint(endpoint: string): boolean {
-  return /^\/api\/(?:diary|notes|tasks)\/[^/?#]+$/.test(endpoint);
+  return /^\/api\/diary\/[^/?#]+$/.test(endpoint)
+    || /^\/api\/tabula\/pages\/[a-zA-Z0-9_-]{1,100}$/.test(endpoint);
 }
 
 function documentTitle(
   payload: Readonly<Record<string, unknown>>,
   locator: string,
 ): string {
-  for (const key of ["title", "summary", "date"] as const) {
-    const value = payload[key];
-    if (typeof value === "string" && value.trim().length > 0) {
-      return value.trim();
+  // Tabula の詳細は { document: { html, ... } } で、題は document の中にある
+  const nested = isRecord(payload.document) ? [payload, payload.document] : [payload];
+  for (const record of nested) {
+    for (const key of ["title", "summary", "date"] as const) {
+      const value = record[key];
+      if (typeof value === "string" && value.trim().length > 0) {
+        return value.trim();
+      }
     }
   }
   return locator;
