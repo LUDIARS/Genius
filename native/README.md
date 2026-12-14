@@ -22,6 +22,7 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/config/` | `genius.config.json` の読み込み・環境変数の上書き・検証・解決 (`src/config/` の移植)。port 4230 などはここから引く |
 | `src/elegantia/` | Excubitor catalog から Elegantia の port を読む限定パーサ (`src/elegantia/catalog-port.ts`)・保存したカードの受け口 (`SavedCardSink`、実装は W4) |
 | `src/log/` | 運用者に見せる警告の受け口 (既定は stderr) |
+| `src/contracts/` `augur.contracts.json` `augur.inject.json` `augur_runtime/` | Augur の契約の C++ 版 (`native/` は別の Augur project、`augur ... --project native`)。`augur_runtime/` は `augur contracts runtime sync` の生成物なので手で直さない (SYSTEM include) |
 | `src/commands/` `src/main.cpp` | 実行ファイル `genius`。今は `genius migrate` だけ (`npm run migrate` = `src/db/migrate-cli.ts` と同じ出力) |
 | `tests/` | `check.hpp` (最小のテストの枠)、TS のテストを同名で移したもの (DB・マイグレーション・設定・catalog・`genius migrate`・domain・cards・categories・embedding)、Portus のテスト、Node 版との互換テスト |
 
@@ -56,7 +57,7 @@ Node 版が書いたカード・ベクトル・埋め込みキャッシュを C+
 
 | 依存 | 取得 | 用途 |
 |---|---|---|
-| [Portus](https://github.com/LUDIARS/Portus) `cpp/` | submodule `lib/portus` | HTTP サーバ / ルータ・HTTP(S) クライアント・ログ・JSON |
+| [Portus](https://github.com/LUDIARS/Portus) `cpp/` | submodule `lib/portus` (`0c68522`) | HTTP サーバ / ルータ・HTTP(S) クライアント・ログ・JSON |
 | [Lorica](https://github.com/LUDIARS/Lorica) | submodule `lib/lorica` (commit `5e8281b` に固定、configure で照合) | 入力の課金・ハードニング |
 | [Lapilli](https://github.com/LUDIARS/Lapilli) `cpp/sqlite` | submodule `lib/lapilli` | SQLite の薄いラッパー |
 | Lapilli `native/` (core・one_shot) | submodule `lib/lapilli` | 子プロセスの起動 (claude CLI)・モデルの役割名の解決。nlohmann_json 3.11.3 をハッシュ固定で取る (crypto と net は作らない) |

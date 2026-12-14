@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "importFrom": "augur/contract_runtime.hpp",
+  "runtimeFile": "augur_runtime/augur/contract_runtime.hpp",
+  "contracts": [
+    {
+      "id": "C-8",
+      "criterion": "C-8 catalog_service_port(catalog_text, code): Excubitor catalog 断片から指定 code のサービスの port (1〜65535) を返し、エントリ・port が無い/重複する catalog は ConfigError で落とす",
+      "symbol": "catalog_service_port",
+      "file": "src/elegantia/catalog_port.cpp",
+      "module": "src/contracts/catalog_port.contract.hpp"
+    },
+    {
+      "id": "C-11",
+      "criterion": "C-11 resolve_claude_model(configured_model, env): Claude の役割名は起動時に Concordia の対応モデルへ解決し、明示されたモデル ID は保持する",
+      "symbol": "resolve_claude_model",
+      "file": "src/distill/claude_model.cpp",
+      "module": "src/contracts/claude_model.contract.hpp"
+    }
+  ]
+}

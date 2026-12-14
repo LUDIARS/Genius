@@ -24,6 +24,13 @@ Node + TypeScript のサービス (`src/`) を C++ の実行ファイル (`nativ
 | Lorica の commit | `5e8281b` (Manus / Discutere と同じ、job cpp-lorica-20261111)。configure で照合する |
 | 言語の版 | C++23 (Portus が要る) |
 | sqlite-vec | amalgamation をハッシュ固定で取得して静的リンク (W0 で実装・検証済み) |
+| 意図した差 (4.6) | 表のとおり全部受け入れる (2026-12-14) |
+| DB | **PostgreSQL に移す** (2026-12-14)。sqlite-vec は使わない方向。設計は 8 の 1 (W4 の前に決める) |
+| LLM の呼び出し | **Nexus とつなぐ** (2026-12-14)。claude CLI の解決 (実行ファイルの探し方・`native_only` / `allow_node_entry`)・モデルの役割名の解決は Nexus (`Nexus::one_shot`) に任せる。Lapilli `native/` の one_shot は Nexus へ移ったので、Nexus の PR が main に入ったら付け替える |
+| harness hook | Node のまま残す (2026-12-14) |
+| Windows の確認 | 本人が後で実機で行う (2026-12-14) |
+| Portus の commit | `0c68522` (Portus PR #6 で Linux のビルドが直った main、2026-12-14) |
+| Augur の契約 | **C++ に付け替える** (2026-12-14)。`native/` を別の Augur project にする (8 の 5) |
 
 ---
 
@@ -103,7 +110,7 @@ Node 組み込み: `node:child_process` (claude CLI の起動 → 自前の `gn:
 | 依存 | 版・取得 | 用途 |
 |---|---|---|
 | C++20 標準ライブラリ / OS API | — | |
-| Portus `cpp/` | submodule `lib/portus` | HTTP サーバ / ルータ・HTTP(S) クライアント・ログ・JSON |
+| Portus `cpp/` | submodule `lib/portus`、`0c68522` | HTTP サーバ / ルータ・HTTP(S) クライアント・ログ・JSON |
 | Lapilli `cpp/sqlite` | submodule `lib/lapilli` (既存) | SQLite の薄いラッパー |
 | Lapilli `native/` (core・one_shot) | submodule `lib/lapilli` (W3a から) | 子プロセスの起動 (`lapilli::process`、シェルなし・時間切れ・出力の上限・プロセス木ごと止める)・`claude -p` のモデルの役割名の解決 (`lapilli::one_shot::resolve_model`)。crypto と net は作らない |
 | nlohmann_json 3.11.3 | Lapilli `native/` がハッシュ固定で取る (許可表の依存) | Lapilli `native/` の内部 |
@@ -273,22 +280,23 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 
 ## 8. 人間の判断が要ること
 
-1. **sqlite-vec を許可表に足すか。** LUDIARS の C++ の許可表 (Boost・nlohmann_json・OpenSSL・Lorica、Discutere で SQLite amalgamation)
-   に sqlite-vec は無い。代案は (a) sqlite-vec の amalgamation をハッシュ固定で足す (4.1 で検証済み、DB はそのまま引き継げる)、
-   (b) `vec0` をやめて埋め込みを普通の BLOB 列に移す migration 014 を入れ、C++ で全件のコサイン距離を計算する
-   (依存は増えないが DB の形が変わり、一方向の移行になる。カード数が数万までなら速度は問題にならない見込み)。**推奨は (a)**。
-2. **MCP を手書きするか。** 前例が無い。面は小さい (4.2) ので手書きを推奨するが、MCP の仕様改訂に追随する保守が Genius に残る。
-3. **harness hook (`hooks/*.mjs`) をどうするか。** Claude Code が起動する短命のスクリプトで、Claude Code 自体が Node なので
-   Node を残しても受け口は増えない。(a) Node のまま残す (推奨、hook は Genius の HTTP API の利用者に過ぎない)、(b) `genius hook` サブコマンドにする。
-4. **claude CLI の解決方針。** ネイティブの `claude` 実行ファイルだけを起動するか、npm 版の JS 入口も `[node, entry]` で起動するか (Lapilli の one_shot の `native_only` / `allow_node_entry` と同じ区別)。
-5. **Augur の契約 (`augur.contracts.json` / `src/contracts/*` / `.augur/tests.jsonl`) と Anatomia の層宣言 (`.anatomia/layers.json`)。**
-   どちらも TS のファイルを指している。C++ への付け替え (Discutere は層宣言を `native/src/*` に付け替えた) か、撤去までは TS のまま残すか。
+1. **PostgreSQL への移し方 (決定: PostgreSQL にする、2026-12-14)。** 残る判断: どこで動かすか (既存の LUDIARS の
+   インスタンスに相乗りするか、Genius 専用か)・pgvector を入れられるか・libpq をシステムの依存として許すか (Actio が `portus/db.hpp`
+   の port を libpq で実装した前例がある)・Excubitor catalog に DB の依存を書くか。案: `portus/db.hpp` の DbPool / DbConnection を
+   libpq で実装し、`vec0` は pgvector の `vector` 列と `<=>` (コサイン距離) に置き換える。migration と repository は C++ で書き直し、
+   SQLite → PostgreSQL のデータ移行は W6 の切り替えで 1 回だけ流す。Node 版は切り替えまで SQLite のまま。W1a〜W1c の SQLite の実装は
+   移行ツールの読み手として残す。
+2. ~~MCP を手書きするか~~ → 手書き (4.6 の受け入れに含む)。
+3. ~~harness hook~~ → Node のまま残す。
+4. ~~claude CLI の解決方針~~ → Nexus に任せる (上の「決まったこと」)。
+5. ~~Augur の契約~~ → C++ に付け替える。`augur.contracts.json` は `importFrom` が 1 つなので TS と C++ を 1 つの manifest に
+   同居させられない。`native/` を別の Augur project にして (`augur ... --project native`)、関数を移した段で契約を C++ 側へ足す。
+   W3 までに移した C-8 (`catalog_service_port`)・C-11 (`resolve_claude_model`) は付け替え済み、残り (C-1〜C-7・C-9・C-10) は W4〜W5。
+   ランタイム (`native/augur_runtime/augur/contract_runtime.hpp`) は `augur contracts runtime sync` の生成物で、手で直すと
+   sha256 がずれるので SYSTEM include にしてこちらの `-Werror` を当てない。ルートの TS 用の manifest は W7 で消す。
 6. ~~Lorica のコミット~~ → `5e8281b` に決めた (上の「決まったこと」)。
-8. **Portus の上流の不具合。** Portus `05db79e` 以降 (main の `a3cf046` も) は Linux でビルドできない
-   (`cpp/src/log/sink.cpp` の Augur が注入した `#include` が `#ifdef _WIN32` の中にあり、Linux では `::augur` が未宣言)。
-   Genius は直前の `6eacf37` に固定した (失うのは MSVC の警告の修正と HTTP / WebSocket の共有待ち受けで、Genius は使わない)。
-   Portus 側で直ったら上げる。MSVC の警告の修正は本社の Windows ビルド (W6) の前に要る。
-7. **Windows の確認の担当。** クラウドでは Linux でしか確かめられない (4.5)。
+8. ~~Portus の上流の不具合~~ → Portus PR #6 で直ったので `0c68522` に上げた (2026-12-14)。
+7. ~~Windows の確認の担当~~ → 本人が後で実機で行う (クラウドでは Linux でしか確かめられない、4.5)。
 9. **Memoria の notes が Tabula へ移った件 (移行とは別の既存の不具合)。** Memoria `90f85f7` (2026-11-27) の
    `server/tabula/routes.ts` は `/api/notes` と `/api/notes/*` に 410 (`notes_moved_to_tabula`) を返す。Node 版のリーダは
    日記の後に `/api/notes` を読むので、今の Memoria に向けると毎回「Memoria GET /api/notes?limit=200&offset=0 returned HTTP 410」で

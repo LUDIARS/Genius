@@ -30,6 +30,7 @@
     { "glob": "native/src/distill/*", "layer": "domain-logic" },
     { "glob": "native/src/classify/*", "layer": "domain-logic" },
     { "glob": "native/src/log/*", "layer": "infrastructure" },
+    { "glob": "native/src/contracts/*", "layer": "shared" },
     { "glob": "native/src/commands/*", "layer": "application" },
     { "glob": "native/src/main.cpp", "layer": "application" },
     { "glob": "src/embedding/*", "layer": "domain-logic" },
