@@ -30,6 +30,7 @@ Node + TypeScript のサービス (`src/`) を C++ の実行ファイル (`nativ
 | 追加のライブラリ | libpq・pgvector などは入れてよい (2026-12-14) |
 | 蒸留の LLM の認証 | 個人で蒸留するならサブスク (claude CLI のログイン) でよい (2026-12-14)。Nexus PR #1 は main に入った (`5b3074e`) |
 | outcome の確かめ方 | 行動ログ (Memoria のライフログ) を元にする (2026-12-14)。設計は `spec/feature/outcome-lifelog.md` |
+| 行動ログの読む範囲 | 読める行動ログは全部読む (位置・訪問・食事・Discord の動き・ブラウジング・アプリ・傾向も)。カードの domain を問わない。処理はローカルだけ (2026-12-14) |
 | Memoria の notes | Tabula が local モードのときだけ読み、それ以外は警告して飛ばす (2026-12-14、8 の 9) |
 | catalog の port の先頭 0 | ConfigError で断る (2026-12-14)。YAML 1.1 は 8 進数として読むため。Node 版と C++ 版の両方 |
 | Augur のランタイムの std::regex | Augur へ置き換えの PR を出す (2026-12-14)。入ったら Genius の `-Wno-error=maybe-uninitialized` を外す |
