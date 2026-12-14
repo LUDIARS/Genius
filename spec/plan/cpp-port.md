@@ -189,6 +189,17 @@ SQLite は 1 接続 1 スレッド (Lapilli `cpp/sqlite` と同じ制約) なの
 Manus の `honsha-check.ps1` と同じく、本社で MSVC の警告ゼロビルド・ctest・起動スモーク (`/healthz` `/readyz`) を行う手順を用意する。
 `claude` CLI の実行ファイルをどう探すか (ネイティブだけか、npm 版の JS 入口も許すか) を決める (8 章)。
 
+### 4.6 意図した差 (実装済みの段の分)
+
+Node 版と挙動を変えたところ。どれも「Node 版が受けるものを C++ 版が断る」向きだけで、受けたものの結果は同じ。
+
+| 段 | 場所 | Node 版 | C++ 版 | 理由 |
+|---|---|---|---|---|
+| W1b | 設定の URL 検査 (`embedding.baseUrl`・`sources.memoriaBaseUrl`・`notify.concordiaBaseUrl`・`server.allowedOrigins`) | WHATWG URL が `127.1`・`0x7f.0.0.1`・`2130706433`・`127.0.0.1.`・非圧縮の IPv6・`\`・`/../` `/%2e`・空の `?` `#`・空の userinfo・`http:127.0.0.1`・`http:///…`・IDN を書き換えて受ける | 普通の形 (`scheme://host[:port][/path]`、ASCII) だけを受け、それ以外は「plain absolute URL でない」の ConfigError | WHATWG の書き換えを全部まねると検査の正しさが追えない。設定に普通に書く値は同じに受ける。`gn.config.url_compat` が「C++ が受けたものは Node と同じ正規化」「Node が断ったものは C++ も断る」を確かめる |
+| W1b | 文字列の長さの上限 (`questions.deciderDiscordUserId` の 64 文字) | UTF-16 の符号単位で数える | バイトで数える | Discord の user id は ASCII の数字だけなので同じ。非 ASCII の値は C++ 版の方が早く上限に当たる |
+| W1b | 設定のエラー文 | zod の `prettifyError` の文面 | 同じ形 (`✖ … → at <path>`) だが文言は同一ではない | 文言を比べるテストは TS にも無い (どれも `Invalid config` と項目名だけを見る) |
+| W1b | `genius migrate` の出力 | `JSON.stringify` | Portus の `Json::dump` | パスに制御文字 (0x7F・\b・\f) を含むときだけ escape の綴りが違う (どちらも正しい JSON) |
+
 ---
 
 ## 5. 安全の対応表 (同じ挙動で移すもの)
@@ -234,7 +245,7 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 |---|---|---|
 | W0 (済) | `native/` の骨組み: CMake (Portus・Lorica・Lapilli `cpp/sqlite`・SQLite + sqlite-vec の amalgamation)、`gn::db` (DB を開く)、テストの枠、CI (Release / ASan+UBSan / TSan) | 4.1 の検証をテストとして持つ (`gn.db.node_compat`: Node 版が作った DB を開いて KNN) |
 | W1a (済) | db のマイグレーション (実行の仕組み + 13 本)・migration が使う domain の統制語彙 | Node 版と同じスキーマを SQL の文面まで同じに作る・Node 版の版 8 の DB を C++ で 13 まで上げる (`gn.db.node_compat`) |
-| W1b | config (`genius.config.json` の検証・port 4230・origin) と `genius migrate` | |
+| W1b (済) | config (`genius.config.json` の読み込み・環境変数の上書き・検証・解決、Excubitor catalog からの Elegantia の port) と `genius migrate` | `test/config-loader.test.ts`・`config-missing-cli.test.ts`・`elegantia/catalog-port.test.ts` を同名で移植、URL 検査を Node 版と突き合わせる (`gn.config.url_compat`)、`genius migrate` を別プロセスで起こして config 無しで非 0 |
 | W1c | domain (カードの型と検証) / cards / categories / embedding (codec・vector store・cache・model registry) | Node 版で作った DB を C++ で読み書きできる |
 | W2 | readers 9 種 + cursor | fixtures で TS と同じ文書列 |
 | W3 | distill (claude-cli / ollama)・classify (text-llm / Jev)・public gate | 偽 CLI・偽サーバで同じ要求・同じ解釈 |

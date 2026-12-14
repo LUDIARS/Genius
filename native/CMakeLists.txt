@@ -48,6 +48,37 @@ target_include_directories(gn_db PUBLIC src)
 target_link_libraries(gn_db PUBLIC lapilli::sqlite PRIVATE gn_sqlite)
 gn_target(gn_db)
 
+#config: genius.config.json の読み込み・検証・解決 (src/config/ の移植)。Elegantia の port は
+#Excubitor catalog から読むので catalog の限定パーサ (src/elegantia/catalog-port.ts) も含める
+add_library(gn_config STATIC
+	src/config/allowed_origin.cpp
+	src/config/config_schema.cpp
+	src/config/elegantia_resolution.cpp
+	src/config/environment.cpp
+	src/config/environment_overrides.cpp
+	src/config/http_url.cpp
+	src/config/load_config.cpp
+	src/config/loopback_url.cpp
+	src/config/paths.cpp
+	src/config/source_resolution.cpp
+	src/elegantia/catalog_port.cpp
+)
+target_include_directories(gn_config PUBLIC src)
+target_link_libraries(gn_config PUBLIC portus::portus)
+gn_target(gn_config)
+
+#commands: CLI のサブコマンド (W1b では migrate だけ)
+add_library(gn_commands STATIC
+	src/commands/migrate_command.cpp
+)
+target_link_libraries(gn_commands PUBLIC gn_config gn_db)
+gn_target(gn_commands)
+
+#genius の実行ファイル
+add_executable(genius src/main.cpp)
+target_link_libraries(genius PRIVATE gn_commands)
+gn_target(genius)
+
 if(GN_BUILD_TESTS)
 	enable_testing()
 	add_subdirectory(tests)

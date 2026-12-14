@@ -3,7 +3,7 @@
 Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの。計画・依存の方針・段取りは
 [`spec/plan/cpp-port.md`](../spec/plan/cpp-port.md)。切り替え (W6) までは Node 版が本番で、ここはまだ起動しない。
 
-## 今あるもの (W0・W1a)
+## 今あるもの (W0・W1a・W1b)
 
 | 場所 | 内容 |
 |---|---|
@@ -11,11 +11,19 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/db/` | DB を開く (`src/db/database.ts` の移植)・sqlite-vec の静的登録・マイグレーションの実行 (`src/db/migrate.ts`) |
 | `src/db/migrations/` | マイグレーション 13 本 (1 本 = 1 ファイル)。SQL の文面は TS と同じ (`sqlite_master` に残る文面まで揃える) |
 | `src/domain/` `src/elegantia/` | マイグレーションの CHECK が使う統制語彙と上限 (TS の domain/ が正本の値) |
-| `tests/` | `check.hpp` (最小のテストの枠)、DB・vec0・マイグレーション・Portus のテスト、Node 版が作った DB との互換テスト |
+| `src/config/` | `genius.config.json` の読み込み・環境変数の上書き・検証・解決 (`src/config/` の移植)。port 4230 などはここから引く |
+| `src/elegantia/catalog_port.*` | Excubitor catalog から Elegantia の port を読む限定パーサ (`src/elegantia/catalog-port.ts`) |
+| `src/commands/` `src/main.cpp` | 実行ファイル `genius`。今は `genius migrate` だけ (`npm run migrate` = `src/db/migrate-cli.ts` と同じ出力) |
+| `tests/` | `check.hpp` (最小のテストの枠)、DB・vec0・マイグレーション・設定・catalog・`genius migrate`・Portus のテスト、Node 版との互換テスト |
 
 `gn.db.node_compat` は Node 版で 2 つの DB (全マイグレーション済み / 版 8 まで + 旧版の行) を作り、
 C++ 版が作るスキーマが Node 版と `sqlite_master` の SQL の文面まで同じであること、Node 版の版 8 の DB を
 C++ 版が行を失わずに 13 まで上げられることを確かめる。
+
+`gn.config.url_compat` は `tests/config/url_cases.txt` の URL を Node 版 (WHATWG URL) と C++ 版の両方の検査に通し、
+C++ 版が受けたものは Node 版と同じ文字列に正規化していること、Node 版が断ったものは C++ 版も断ることを確かめる。
+C++ 版は設定に普通に書かれる形 (`scheme://host[:port][/path]`) だけを受け、WHATWG が書き換えて受ける形
+(`127.1`・`0x7f.0.0.1`・`\`・`/../`・空の `?` など) は断る (`src/config/http_url.hpp`)。
 
 ## 依存
 
@@ -37,7 +45,7 @@ CMake 3.24 以上、C++23 のコンパイラ (Portus が要る。GCC 13 / Clang 
 
 ```sh
 git submodule update --init
-npm ci --include=dev            # 互換テスト (gn.db.node_compat) に要る。無ければそのテストは作らない (configure がそう言う)
+npm ci --include=dev            # 互換テスト (gn.db.node_compat・gn.config.url_compat) に要る。無ければそのテストは作らない (configure がそう言う)
 cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGN_WARNINGS_AS_ERRORS=ON
 cmake --build native/build
 ctest --test-dir native/build --output-on-failure
