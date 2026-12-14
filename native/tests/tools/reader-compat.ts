@@ -251,15 +251,17 @@ function ok(value: unknown): { status: number; body: string } {
 }
 
 const JULY_17_2026 = Date.UTC(2026, 6, 17, 12);
+const LOCAL_TABULA = { "/api/tabula": ok({ url: "https://tabula.invalid/", mode: "local" }) };
 const EMPTY_LISTS = {
-  "/api/notes?limit=200&offset=0": ok({ items: [], total: 0 }),
+  ...LOCAL_TABULA,
+  "/api/tabula/pages?offset=0": ok({ items: [], nextOffset: null }),
   "/api/tasks?limit=200&offset=0&kind=all": ok({ items: [] }),
 };
 
 function memoriaScenarios(): MemoriaScenario[] {
-  const firstNotePage = Array.from({ length: 200 }, (_, index) => ({
+  const firstTaskPage = Array.from({ length: 200 }, (_, index) => ({
     id: index,
-    title: `Note ${index}`,
+    title: `Task ${index}`,
     updated_at: 1_783_000_000_000 + (index % 7) * 1000.25,
   }));
   return [
@@ -300,25 +302,32 @@ function memoriaScenarios(): MemoriaScenario[] {
         "/api/diary/2026-07-01": ok({ title: "   ", summary: "", date: "2026-07-01", n: 1e21, f: 0.1 }),
         "/api/diary/2026-07-02": ok({ title: 5 }),
         "/api/diary/2026-07-03": ok({ text: "日本語\u0001\u2028" }),
-        "/api/notes?limit=200&offset=0": ok({ items: firstNotePage }),
-        "/api/notes?limit=200&offset=200": ok({
+        ...LOCAL_TABULA,
+        "/api/tabula/pages?offset=0": ok({
           items: [
+            { id: "page_1", title: "Page", ownerName: "me", updatedAt: "2026-07-04T00:00:00.000Z" },
+            { id: " spaced-2 ", updatedAt: "2026-07-05" },
+          ],
+          nextOffset: 2,
+        }),
+        "/api/tabula/pages?offset=2": ok({
+          items: [{ id: 30, updatedAt: 1_783_200_000_000.5 }],
+          nextOffset: null,
+        }),
+        "/api/tabula/pages/page_1": ok({ document: { title: "  Page title  ", html: "<p>本文\u2028</p>" } }),
+        "/api/tabula/pages/spaced-2": ok({ document: { html: "<p>no title</p>" } }),
+        "/api/tabula/pages/30": { status: 403, body: hex("{\"error\":\"local_only\"}") },
+        "/api/tasks?limit=200&offset=0&kind=all": ok({ items: firstTaskPage }),
+        "/api/tasks?limit=200&offset=200&kind=all": ok({
+          items: [
+            { id: 700, title: "Task", details: "read-only", updated_at: "2026-07-03T01:00:00.000Z", done: false },
+            { id: "x y", summary: "  summary task  ", created_at: 1_783_100_000_000 },
             { id: " spaced id ", updated_at: "2026-07-04" },
             { id: "a/b?c#d ü😀", created_at: "2026-07-05T10:00:00Z" },
             { id: 1e21, updated_at: "+002026-07-06T00:00:00.000Z" },
             { id: 1.5, updated_at: "2026-07-06T00:00:00.000-05:00" },
           ],
-          total: 204,
-        }),
-        "/api/notes/0": ok({ id: 0, title: "Note 0", blocks: [{ text: "first" }] }),
-        "/api/notes/spaced%20id": ok({ id: "spaced id", title: "Spaced" }),
-        "/api/notes/a%2Fb%3Fc%23d%20%C3%BC%F0%9F%98%80": ok({ title: "Encoded" }),
-        "/api/notes/1e%2B21": ok({ title: "Big" }),
-        "/api/tasks?limit=200&offset=0&kind=all": ok({
-          items: [
-            { id: 7, title: "Task", details: "read-only", updated_at: "2026-07-03T01:00:00.000Z", done: false },
-            { id: "x y", summary: "  summary task  ", created_at: 1_783_100_000_000 },
-          ],
+          total: 206,
         }),
       },
     },
@@ -345,8 +354,9 @@ function memoriaScenarios(): MemoriaScenario[] {
       startMonth: "2026-07",
       nowMs: JULY_17_2026,
       responses: {
+        ...LOCAL_TABULA,
         "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }),
-        "/api/notes?limit=200&offset=0": ok({ items: [{ id: true, updated_at: 1 }] }),
+        "/api/tabula/pages?offset=0": ok({ items: [{ id: true, updatedAt: 1 }], nextOffset: null }),
       },
     },
     {
@@ -364,8 +374,55 @@ function memoriaScenarios(): MemoriaScenario[] {
       startMonth: "2026-07",
       nowMs: JULY_17_2026,
       responses: {
+        ...LOCAL_TABULA,
         "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }),
-        "/api/notes?limit=200&offset=0": ok({ items: [{ id: "a", updated_at: 1 }, { id: " a ", updated_at: 2 }] }),
+        "/api/tabula/pages?offset=0": ok({ items: [{ id: "a", updatedAt: 1 }, { id: " a ", updatedAt: 2 }], nextOffset: null }),
+      },
+    },
+    {
+      name: "memoria-tabula-shared",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: {
+        "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }),
+        "/api/tabula": ok({ url: "https://tabula.invalid/", mode: "shared" }),
+        "/api/tasks?limit=200&offset=0&kind=all": ok({ items: [] }),
+      },
+    },
+    {
+      name: "memoria-tabula-no-mode",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: { "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }), "/api/tabula": ok({ mode: 1 }) },
+    },
+    {
+      name: "memoria-tabula-bad-id",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: {
+        ...LOCAL_TABULA,
+        "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }),
+        "/api/tabula/pages?offset=0": ok({ items: [{ id: "a b", updatedAt: 1 }], nextOffset: null }),
+      },
+    },
+    {
+      name: "memoria-tabula-bad-next-offset",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: {
+        ...LOCAL_TABULA,
+        "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }),
+        "/api/tabula/pages?offset=0": ok({ items: [], nextOffset: 1.5 }),
+      },
+    },
+    {
+      name: "memoria-tabula-no-timestamp",
+      startMonth: "2026-07",
+      nowMs: JULY_17_2026,
+      responses: {
+        ...LOCAL_TABULA,
+        "/api/diary?month=2026-07": ok({ month: "2026-07", items: [] }),
+        "/api/tabula/pages?offset=0": ok({ items: [{ id: "a", updatedAt: null, updated_at: 1 }], nextOffset: null }),
       },
     },
     { name: "memoria-malformed-list", startMonth: "2026-07", nowMs: JULY_17_2026, responses: { "/api/diary?month=2026-07": { status: 200, body: hex("") } } },
@@ -408,9 +465,12 @@ const results = [
 const scenarios = memoriaScenarios();
 writeFileSync(join(root, "memoria-scenarios.json"), JSON.stringify(scenarios));
 for (const scenario of scenarios) {
-  results.push(await dump(scenario.name, new MemoriaReader("http://127.0.0.1:5180", memoriaFetch(scenario), {
+  const warnings: string[] = [];
+  const result = await dump(scenario.name, new MemoriaReader("http://127.0.0.1:5180", memoriaFetch(scenario), {
     diaryHistoryStartMonth: scenario.startMonth,
     now: () => new Date(scenario.nowMs),
-  })));
+    warningSink: (message) => warnings.push(message),
+  }));
+  results.push({ ...result, warnings });
 }
 writeFileSync(output, JSON.stringify(results, null, 2));

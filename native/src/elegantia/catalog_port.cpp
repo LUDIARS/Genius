@@ -131,9 +131,12 @@ int catalog_service_port(std::string_view catalog_text, std::string_view code) {
 	for (const char c : raw->second) {
 		if (c < '0' || c > '9') throw ConfigError("Excubitor catalog service \"" + name + "\" has a non-numeric port");
 	}
-	//Node 版は Number() で読むので先頭の 0 は値に影響しない。0 を落としてから桁数で範囲外を見る (stol の桁あふれを避ける)
-	std::string_view digits = raw->second;
-	while (digits.size() > 1 && digits.front() == '0') digits.remove_prefix(1);
+	//YAML 1.1 は先頭 0 の数を 8 進数として読むので、10 進に読むと食い違う。推測せず断る (Node 版も同じ)
+	const std::string_view digits = raw->second;
+	if (digits.size() > 1 && digits.front() == '0') {
+		throw ConfigError("Excubitor catalog service \"" + name + "\" has a port with a leading zero (ambiguous: YAML 1.1 reads it as octal)");
+	}
+	//桁数で先に範囲外を見る (stol の桁あふれを避ける)
 	const long port = digits.size() > 5 ? 0 : std::stol(std::string(digits));
 	if (port < 1 || port > 65535) throw ConfigError("Excubitor catalog service \"" + name + "\" has an out-of-range port");
 	return static_cast<int>(port);
