@@ -8,24 +8,18 @@
 #include <utility>
 
 #include "config/errors.hpp"
+#include "text/js_string.hpp"
 
 namespace gn::config {
 namespace {
 
 using portus::Json;
 
-std::string trim(std::string_view s) {
-	const auto is_space = [](char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v'; };
-	while (!s.empty() && is_space(s.front())) s.remove_prefix(1);
-	while (!s.empty() && is_space(s.back())) s.remove_suffix(1);
-	return std::string(s);
-}
-
 //無ければ nullopt。空白だけなら ConfigError。値は前後の空白を落として返す
 std::optional<std::string> environment_value(const EnvironmentLookup& environment, std::string_view name) {
 	const auto value = environment(std::string(name));
 	if (!value) return std::nullopt;
-	std::string trimmed = trim(*value);
+	std::string trimmed = text::js_trim(*value);
 	if (trimmed.empty()) throw ConfigError(std::string(name) + " must not be empty");
 	return trimmed;
 }
@@ -116,7 +110,7 @@ Json apply_environment_overrides(const Json& raw, const EnvironmentLookup& envir
 		std::size_t start = 0;
 		for (;;) {
 			const std::size_t comma = origins->find(',', start);
-			list.push_back(Json(trim(std::string_view(*origins).substr(start, comma == std::string::npos ? std::string::npos : comma - start))));
+			list.push_back(Json(text::js_trim(std::string_view(*origins).substr(start, comma == std::string::npos ? std::string::npos : comma - start))));
 			if (comma == std::string::npos) break;
 			start = comma + 1;
 		}

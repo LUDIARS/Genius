@@ -9,6 +9,7 @@
 
 #include "config/allowed_origin.hpp"
 #include "config/errors.hpp"
+#include "text/js_string.hpp"
 
 namespace gn::config {
 namespace {
@@ -17,13 +18,6 @@ using portus::Json;
 
 //既定値 (TS の .default(...) と同じ値)
 constexpr std::string_view DEFAULT_BIND_HOST = "127.0.0.1";	//server 節が無ければ loopback 限定
-
-std::string trim(std::string_view s) {
-	const auto is_space = [](char c) { return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v'; };
-	while (!s.empty() && is_space(s.front())) s.remove_prefix(1);
-	while (!s.empty() && is_space(s.back())) s.remove_suffix(1);
-	return std::string(s);
-}
 
 //数の範囲。gt / lt は端を含まない、ge / le は含む
 struct Bounds {
@@ -192,7 +186,7 @@ private:
 			issue(key, "Invalid input: expected string");
 			return std::nullopt;
 		}
-		std::string s = trim(v.as_string());
+		std::string s = text::js_trim(v.as_string());
 		if (s.empty()) {
 			issue(key, "Too small: expected string to have >=1 characters");
 			return std::nullopt;
@@ -239,12 +233,12 @@ ServerConfig parse_server(const Json* section, std::vector<std::string>& issues)
 	std::size_t index = 0;
 	for (const auto& item : origins->items()) {
 		const std::string label = "server.allowedOrigins[" + std::to_string(index) + "]";
-		if (!item.is_string() || trim(item.as_string()).empty()) {
+		if (!item.is_string() || text::js_trim(item.as_string()).empty()) {
 			r.issue("allowedOrigins", label + " must be a non-empty string");
 		} else {
 			//@implements SPEC-GENIUS-HTTP-ORIGIN-BOUNDARY
 			try {
-				server.allowed_origins.push_back(normalize_allowed_origin(trim(item.as_string()), label));
+				server.allowed_origins.push_back(normalize_allowed_origin(text::js_trim(item.as_string()), label));
 			} catch (const ConfigError& error) {
 				r.issue("allowedOrigins", error.what());
 			}
