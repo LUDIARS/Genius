@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "importFrom": "augur/contract_runtime.hpp",
+  "runtimeFile": "augur_runtime/augur/contract_runtime.hpp",
+  "contracts": [
+    {
+      "id": "C-1",
+      "criterion": "C-1 to_card_outcome(row): outcome 行が無い既存カードは null で読め、行があればカード id と統制語彙 (match / mismatch) の verdict を返す",
+      "symbol": "to_card_outcome",
+      "file": "src/domain/outcome.cpp",
+      "module": "src/contracts/card_outcome.contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-2",
+      "criterion": "C-2 parse_outcome_reply(text, cardJudgment): 1 行目が「不一致」なら mismatch、「一致」なら match として結果と採用した判断を返し、どちらでもない返信は outcome にしない",
+      "symbol": "parse_outcome_reply",
+      "file": "src/outcome/outcome_reply.cpp",
+      "module": "src/contracts/outcome_reply.contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-3",
+      "criterion": "C-3 followup_due_window(now, delayDays, windowDays): 判断から delay 日 (既定 14 日) 経ち、delay + window 日より新しい判断だけを「結果は?」の配信対象にする",
+      "symbol": "followup_due_window",
+      "file": "src/outcome/followup_window.cpp",
+      "module": "src/contracts/followup_window.contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-4",
+      "criterion": "C-4 summarize_outcome_stats(rows, query): 席別と全体の件数が一致し、一致率は match / total (記入 0 件は null)、seat 指定時はその席だけを返す",
+      "symbol": "summarize_outcome_stats",
+      "file": "src/outcome/outcome_stats.cpp",
+      "module": "src/contracts/outcome_stats.contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-5",
+      "criterion": "C-5 to_proposed_seat(label): none は席なしの提案、9 席のラベルはその席の提案にし、語彙外のラベルは提案にしない",
+      "symbol": "to_proposed_seat",
+      "file": "src/seats/seat_label.cpp",
+      "module": "src/contracts/seat_label.contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-6",
+      "criterion": "C-6 plan_seat_decision(proposal, decision): 確定待ちの提案だけを人間が確定 / 却下でき、却下は席を付けず、確定は指定席か提案どおりの席を付ける",
+      "symbol": "plan_seat_decision",
+      "file": "src/seats/seat_decision.cpp",
+      "module": "src/contracts/seat_decision.contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-7",
+      "criterion": "C-7 format_outcome_followup_text(card, delayDays): 「結果は?」の投稿はカード id を含み、situation / rationale / sourceRef を載せず、sensitive カードは judgment も載せない",
+      "symbol": "format_outcome_followup_text",
+      "file": "src/outcome/followup_message.cpp",
+      "module": "src/contracts/followup_message.contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-8",
+      "criterion": "C-8 catalog_service_port(catalog_text, code): Excubitor catalog 断片から指定 code のサービスの port (1〜65535) を返し、エントリ・port が無い/重複する catalog は ConfigError で落とす",
+      "symbol": "catalog_service_port",
+      "file": "src/elegantia/catalog_port.cpp",
+      "module": "src/contracts/catalog_port.contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-9",
+      "criterion": "C-9 to_elegantia_antipattern(card): 登録ペイロードの sourceRef は genius:card:<カード id> で、カードの取り込み元 sourceRef (文書の場所) を載せず、augur は null にする",
+      "symbol": "to_elegantia_antipattern",
+      "file": "src/elegantia/antipattern_payload.cpp",
+      "module": "src/contracts/antipattern_payload.contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-10",
+      "criterion": "C-10 quality_route_eligible(card): public かつ active (supersede・retire されていない) カードだけを Elegantia 判定・送信の対象にし、sensitive カードは対象にしない",
+      "symbol": "quality_route_eligible",
+      "file": "src/elegantia/quality_route_eligibility.cpp",
+      "module": "src/contracts/quality_route_eligibility.contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    },
+    {
+      "id": "C-11",
+      "criterion": "C-11 resolve_claude_model(configured_model, env): Claude の役割名は起動時に Concordia の対応モデルへ解決し、明示されたモデル ID は保持する",
+      "symbol": "resolve_claude_model",
+      "file": "src/distill/claude_model.cpp",
+      "module": "src/contracts/claude_model.contract.hpp",
+      "mode": "observe",
+      "sample": 1
+    }
+  ]
+}

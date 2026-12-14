@@ -16,6 +16,11 @@ std::string js_trim_end(std::string_view s);
 
 //String.prototype.length (UTF-16 の符号単位の数。BMP 外の文字は 2)
 std::size_t utf16_length(std::string_view s);
+//String.prototype.slice(0, units) を UTF-8 に戻したもの。BMP 外の文字の途中で切れると JS では片割れの
+//サロゲートが残り、Node はそれを UTF-8 にするとき U+FFFD にするので、ここでも U+FFFD を置く
+std::string js_slice_utf16(std::string_view s, std::size_t units);
+//正規表現の /\s+/g を " " に置き換えたもの (text.replace(/\s+/g, " "))
+std::string js_collapse_spaces(std::string_view s);
 
 //JSON.stringify(<string>) と同じ綴り (" \ と制御文字だけを escape、\b \f \n \r \t は短い形、
 //ほかの制御文字は \u00xx (小文字)、0x7F と非 ASCII はそのまま)
