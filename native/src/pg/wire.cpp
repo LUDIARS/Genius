@@ -107,18 +107,28 @@ PgHandle connect(const std::string& url, const PoolPolicy& policy, portus::DbDea
 }
 
 void send_query(PGconn& connection, const portus::DbQuery& query, portus::DbDeadline deadline) {
-	//libpq は終端のある文字列と、SQL の NULL には nullptr を要る。ポインタを取る前に確保しておく
+	//libpq は終端のある文字列と、SQL の NULL には nullptr を要る。値を NUL 区切りで 1 本の buffer に詰め、
+	//詰め終えてからポインタを取る (途中で buffer が伸びてもずれない)。std::vector<std::optional<std::string>> は
+	//GCC 15 の -O2 + ASan で -Wmaybe-uninitialized の誤検知が出るので使わない
 	const std::string sql(query.sql);
-	std::vector<std::optional<std::string>> owned;
-	std::vector<const char*> values;
-	owned.reserve(query.params.size());
-	values.reserve(query.params.size());
+	constexpr std::size_t null_offset = std::numeric_limits<std::size_t>::max();
+	std::string buffer;
+	std::vector<std::size_t> offsets;
+	offsets.reserve(query.params.size());
 	lorica::input_budget budget({ portus::db_max_result_bytes, portus::db_max_params, portus::db_max_params, 1 });
 	for (const auto& parameter : query.params) {
 		if (!budget.consume(parameter ? parameter->size() : 0, 1, parameter ? 1 : 0)) throw std::length_error("PostgreSQL parameter budget exceeded");
-		owned.emplace_back(parameter);
-		values.push_back(owned.back() ? owned.back()->c_str() : nullptr);
+		if (!parameter) {
+			offsets.push_back(null_offset);
+			continue;
+		}
+		offsets.push_back(buffer.size());
+		buffer.append(*parameter);
+		buffer.push_back('\0');
 	}
+	std::vector<const char*> values;
+	values.reserve(offsets.size());
+	for (const std::size_t offset : offsets) values.push_back(offset == null_offset ? nullptr : buffer.data() + offset);
 	require_time(deadline);
 	if (PQsendQueryParams(&connection, sql.c_str(), static_cast<int>(values.size()), nullptr, values.data(), nullptr, nullptr, 0) != 1
 		|| PQsetSingleRowMode(&connection) != 1) {
