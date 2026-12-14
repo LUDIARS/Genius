@@ -61,7 +61,7 @@ target_link_libraries(gn_support PUBLIC portus::portus)
 gn_target(gn_support)
 
 #domain: カード・カテゴリの型と検証 (src/domain/ の移植)
-add_library(gn_domain STATIC src/domain/card.cpp src/domain/card_schema.cpp src/domain/category_schema.cpp src/domain/distilled_card_json.cpp)
+add_library(gn_domain STATIC src/domain/card.cpp src/domain/card_schema.cpp src/domain/category_schema.cpp src/domain/distilled_card_json.cpp src/domain/outcome.cpp)
 target_include_directories(gn_domain PUBLIC src)
 target_link_libraries(gn_domain PUBLIC gn_json)
 gn_target(gn_domain)
@@ -174,6 +174,28 @@ add_library(gn_classify STATIC src/classify/classifier.cpp src/classify/create_c
 target_include_directories(gn_classify PUBLIC src)
 target_link_libraries(gn_classify PUBLIC gn_distill gn_config)
 gn_target(gn_classify)
+#outcome / seats / feedback / elegantia: 判断の結果・席・評価・Elegantia への写しの規則 (DB を使わない部分、W4a)
+add_library(gn_outcome STATIC
+	src/outcome/followup_message.cpp
+	src/outcome/followup_window.cpp
+	src/outcome/outcome_reply.cpp
+	src/outcome/outcome_stats.cpp
+)
+target_link_libraries(gn_outcome PUBLIC gn_domain)
+gn_target(gn_outcome)
+add_library(gn_seats STATIC src/seats/seat_decision.cpp src/seats/seat_label.cpp)
+target_link_libraries(gn_seats PUBLIC gn_classify gn_domain)
+gn_target(gn_seats)
+add_library(gn_feedback STATIC src/feedback/archive_policy.cpp)
+target_link_libraries(gn_feedback PUBLIC gn_domain)
+gn_target(gn_feedback)
+add_library(gn_elegantia STATIC src/elegantia/antipattern_payload.cpp src/elegantia/quality_route_eligibility.cpp)
+target_link_libraries(gn_elegantia PUBLIC gn_domain)
+gn_target(gn_elegantia)
+#ingest: 取り込みの失敗の分類・終わったセッションの末尾の未回答の判断 (DB を使わない部分、W4a)
+add_library(gn_ingest STATIC src/ingest/failure_classification.cpp src/ingest/unanswered_tail.cpp)
+target_link_libraries(gn_ingest PUBLIC gn_readers gn_embedding gn_distill)
+gn_target(gn_ingest)
 
 #Augur の契約を注入したファイル (augur.contracts.json の file)。生成ランタイムの std::regex を GCC が -O2 で
 #インライン展開すると、libstdc++ の std::function に -Wmaybe-uninitialized の誤検知が出る (GCC 13 / 15 の ASan で再現)。
@@ -188,11 +210,31 @@ foreach(_gn_augur_index RANGE ${_gn_augur_last})
 		$<$<CXX_COMPILER_ID:GNU>:-Wno-error=maybe-uninitialized>)
 endforeach()
 
-#commands: CLI のサブコマンド (W1b では migrate だけ)
+#pg: PostgreSQL (libpq で portus::DbPool を実装する)・PostgreSQL 版のスキーマとマイグレーション。
+#接続先は GENIUS_DATABASE_URL (計画書 8 の 1)。PostgreSQL 16 以上と pgvector が要る
+find_package(PostgreSQL REQUIRED)
+add_library(gn_pg STATIC
+	src/pg/connection.cpp
+	src/pg/migrate.cpp
+	src/pg/migrations/baseline_v13.cpp
+	src/pg/migrations/migrations.cpp
+	src/pg/pool.cpp
+	src/pg/session.cpp
+	src/pg/wire.cpp
+)
+target_include_directories(gn_pg PUBLIC src)
+target_link_libraries(gn_pg PUBLIC portus::portus gn_config gn_support PostgreSQL::PostgreSQL)
+if(WIN32)
+	target_link_libraries(gn_pg PRIVATE ws2_32)
+endif()
+gn_target(gn_pg)
+
+#commands: CLI のサブコマンド (migrate と migrate --postgres)
 add_library(gn_commands STATIC
 	src/commands/migrate_command.cpp
+	src/commands/pg_migrate_command.cpp
 )
-target_link_libraries(gn_commands PUBLIC gn_config gn_db)
+target_link_libraries(gn_commands PUBLIC gn_config gn_db gn_pg)
 gn_target(gn_commands)
 
 #genius の実行ファイル

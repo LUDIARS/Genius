@@ -59,6 +59,42 @@ std::size_t utf16_length(std::string_view s) {
 	return units;
 }
 
+std::string js_slice_utf16(std::string_view s, std::size_t units) {
+	std::string out;
+	std::size_t taken = 0;
+	std::size_t i = 0;
+	while (i < s.size() && taken < units) {
+		std::size_t length = 0;
+		const bool astral = decode(s, i, length) >= 0x10000;
+		if (astral && taken + 2 > units) {
+			out += "\xEF\xBF\xBD";
+			return out;
+		}
+		out.append(s.substr(i, length));
+		taken += astral ? 2 : 1;
+		i += length;
+	}
+	return out;
+}
+
+std::string js_collapse_spaces(std::string_view s) {
+	std::string out;
+	bool in_space = false;
+	std::size_t i = 0;
+	while (i < s.size()) {
+		const CodePoint cp = next_code_point(s, i);
+		if (is_js_space(cp.value)) {
+			if (!in_space) out += ' ';
+			in_space = true;
+		} else {
+			out.append(s.substr(i, cp.length));
+			in_space = false;
+		}
+		i += cp.length;
+	}
+	return out;
+}
+
 std::string json_stringify_string(std::string_view s) {
 	std::string out;
 	out.reserve(s.size() + 2);
