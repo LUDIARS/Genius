@@ -21,6 +21,8 @@
     { "glob": "src/config/*", "layer": "domain-logic" },
     { "glob": "src/distill/*", "layer": "domain-logic" },
     { "glob": "src/domain/*", "layer": "domain-logic" },
+    { "glob": "native/src/domain/*", "layer": "domain-logic" },
+    { "glob": "native/src/elegantia/*", "layer": "domain-logic" },
     { "glob": "src/embedding/*", "layer": "domain-logic" },
     { "glob": "src/eval/*", "layer": "domain-logic" },
     { "glob": "src/feedback/*", "layer": "domain-logic" },
@@ -37,6 +39,7 @@
     { "glob": "src/db/migrations/*", "layer": "infrastructure" },
     { "glob": "src/readers/*", "layer": "infrastructure" },
     { "glob": "native/src/db/*", "layer": "infrastructure" },
+    { "glob": "native/src/db/migrations/*", "layer": "infrastructure" },
 
     { "glob": "vitest.config.ts", "layer": "shared" },
     { "glob": "test/*", "layer": "shared" },

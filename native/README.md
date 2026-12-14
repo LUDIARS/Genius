@@ -3,13 +3,19 @@
 Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの。計画・依存の方針・段取りは
 [`spec/plan/cpp-port.md`](../spec/plan/cpp-port.md)。切り替え (W6) までは Node 版が本番で、ここはまだ起動しない。
 
-## 今あるもの (W0)
+## 今あるもの (W0・W1a)
 
 | 場所 | 内容 |
 |---|---|
 | `cmake/GnDependencies.cmake` | 依存の組み立て (Lorica・Portus・Lapilli `cpp/sqlite` は submodule、SQLite と sqlite-vec はハッシュ固定の取得物) |
-| `src/db/` | DB を開く (`src/db/database.ts` の移植) と sqlite-vec の静的登録 |
-| `tests/` | `check.hpp` (最小のテストの枠)、DB・vec0・Portus のテスト、Node 版が作った DB を開く互換テスト |
+| `src/db/` | DB を開く (`src/db/database.ts` の移植)・sqlite-vec の静的登録・マイグレーションの実行 (`src/db/migrate.ts`) |
+| `src/db/migrations/` | マイグレーション 13 本 (1 本 = 1 ファイル)。SQL の文面は TS と同じ (`sqlite_master` に残る文面まで揃える) |
+| `src/domain/` `src/elegantia/` | マイグレーションの CHECK が使う統制語彙と上限 (TS の domain/ が正本の値) |
+| `tests/` | `check.hpp` (最小のテストの枠)、DB・vec0・マイグレーション・Portus のテスト、Node 版が作った DB との互換テスト |
+
+`gn.db.node_compat` は Node 版で 2 つの DB (全マイグレーション済み / 版 8 まで + 旧版の行) を作り、
+C++ 版が作るスキーマが Node 版と `sqlite_master` の SQL の文面まで同じであること、Node 版の版 8 の DB を
+C++ 版が行を失わずに 13 まで上げられることを確かめる。
 
 ## 依存
 

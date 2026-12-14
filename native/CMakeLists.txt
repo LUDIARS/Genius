@@ -36,10 +36,13 @@ function(gn_target target)
 	lorica_deprecate_unsafe_apis(${target})
 endfunction()
 
-#db: DB を開く (src/db/database.ts の移植) と sqlite-vec の登録
+#db: DB を開く (src/db/database.ts の移植)・sqlite-vec の登録・マイグレーション (src/db/migrate.ts と migrations/)
+file(GLOB GN_MIGRATION_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/db/migrations/*.cpp)
 add_library(gn_db STATIC
 	src/db/database.cpp
 	src/db/sqlite_vec.cpp
+	src/db/migrate.cpp
+	${GN_MIGRATION_SOURCES}
 )
 target_include_directories(gn_db PUBLIC src)
 target_link_libraries(gn_db PUBLIC lapilli::sqlite PRIVATE gn_sqlite)

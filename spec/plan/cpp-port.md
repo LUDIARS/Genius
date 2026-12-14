@@ -233,7 +233,9 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | 段 | 内容 | 終わりの条件 |
 |---|---|---|
 | W0 (済) | `native/` の骨組み: CMake (Portus・Lorica・Lapilli `cpp/sqlite`・SQLite + sqlite-vec の amalgamation)、`gn::db` (DB を開く)、テストの枠、CI (Release / ASan+UBSan / TSan) | 4.1 の検証をテストとして持つ (`gn.db.node_compat`: Node 版が作った DB を開いて KNN) |
-| W1 | domain / config / db (migrations) / cards / categories / embedding (codec・vector store) | Node 版で作った DB を C++ で migrate・読み書きできる |
+| W1a (済) | db のマイグレーション (実行の仕組み + 13 本)・migration が使う domain の統制語彙 | Node 版と同じスキーマを SQL の文面まで同じに作る・Node 版の版 8 の DB を C++ で 13 まで上げる (`gn.db.node_compat`) |
+| W1b | config (`genius.config.json` の検証・port 4230・origin) と `genius migrate` | |
+| W1c | domain (カードの型と検証) / cards / categories / embedding (codec・vector store・cache・model registry) | Node 版で作った DB を C++ で読み書きできる |
 | W2 | readers 9 種 + cursor | fixtures で TS と同じ文書列 |
 | W3 | distill (claude-cli / ollama)・classify (text-llm / Jev)・public gate | 偽 CLI・偽サーバで同じ要求・同じ解釈 |
 | W4 | ingest・questions・outcome・seats・elegantia・feedback・stats・query | ingest run の状態遷移と失敗の隔離 |
