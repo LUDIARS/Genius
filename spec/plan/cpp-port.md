@@ -261,7 +261,8 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | W2b (済) | JSONL の 2 種 (claude・codex)・transcript の流し読み (readline と同じ行の区切り)・Concordia session id の取り出し | `test/readers/jsonl-readers.test.ts` を同名で移植、`gn.readers.node_compat` に JSONL を足す (流し読みの本文と途中のエラー・budget を付けて読み進めた各回の cursor・session id) |
 | W2c (済) | Memoria (HTTP、`portus::fetch`) と registry、JS と同じ `Date.parse` とローカル時刻の年月 (`gn::text::js_date_parse`)・`encodeURIComponent` | `test/readers/memoria-reader.test.ts` と registry のケースを同名で移植、`gn.readers.node_compat` に Memoria を足す (同じ偽の応答を両方へ渡し、時刻の解釈・ページ送り・id の符号化・BOM・不正な UTF-8・エラー文まで比べる)、`gn.text.js_compat` に `Date.parse` を足して東京とニューヨークの 2 つの TZ で比べる |
 | W3a (済) | 蒸留の LLM の backend (claude-cli は `lapilli::process`、ollama は `portus::fetch`)・JSON の取り出しと検証と頼み直し (json-completion)・埋め込みの Ollama のクライアント・reembed、V8 の `JSON.parse` のエラーの位置 (`gn::json::v8_json_error_position`) | `test/distill/json-completion.test.ts`・`backend-readiness.test.ts`・`test/embedding-client.test.ts`・`test/reembed.test.ts` を同名で移植 (偽の claude CLI は C++ の実行ファイル)、`gn.distill.json_completion_compat` で LLM の出力の並びを Node 版と C++ 版に渡して取り出せた値・失敗の文面・頼み直しの指示を比べる、`gn.text.js_compat` に壊れた JSON の SyntaxError の位置を足す |
-| W3b | distillation-service・public gate・classify (text-llm / Jev / 開示の振り分け)・カテゴリの語彙 | 偽 LLM・偽サーバで同じ要求・同じ解釈 |
+| W3b (済) | distillation-service・public gate・カテゴリの語彙、LLM が返すカードの検証 (zod v4 と同じ issue を同じ順に出す `gn::distill::OutputCheck`) | `test/distill/distillation-service.test.ts`・`public-card-gate-security.test.ts`・`prompt-calibration.test.ts` を同名で移植、`gn.distill.distillation_compat` で本物の DistillationService を Node 版と C++ 版で動かし、LLM への依頼・保存したカード・置き換え・警告・失敗の文面を比べる |
+| W3c | classify (text-llm / Jev / 開示の振り分け)・TypeSafe API のクライアント (`POST /v1/systemone`) | 偽 LLM・偽サーバで同じ要求・同じ解釈 |
 | W4 | ingest・questions・outcome・seats・elegantia・feedback・stats・query | ingest run の状態遷移と失敗の隔離 |
 | W5 | HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP | golden 全件一致 (意図した差を除く) |
 | W6 | 切り替え: `excubitor.catalog.yaml` の `command` を C++ の実行ファイルに (他リポの慣行どおり `runtime: node` のまま)、`viewer` を外す、本社の Windows 確認、spec/README の更新 | 本社で起動スモークと 1 日分の ingest |
@@ -292,3 +293,7 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
    日記の後に `/api/notes` を読むので、今の Memoria に向けると毎回「Memoria GET /api/notes?limit=200&offset=0 returned HTTP 410」で
    memoria の取り込み全体が止まる (C++ 版も同じ挙動で移した)。(a) リーダから notes を外す、(b) notes を Tabula のリーダ (新しい source) に
    移す、(c) 当面そのまま (memoria を設定から外す) のどれにするか。挙動の変更なので移行の PR には混ぜず、決まったら Node 版と C++ 版の両方を直す。
+10. **TypeSafe API (Jev) へ名乗る名前 (W3c)。** Node 版は `@typesafe-ai/sdk` 0.6.0 を通すので、`User-Agent` と `X-TypeSafe-SDK` に
+   `typesafe-sdk/0.6.0`、`X-TypeSafe-Runtime` に Node の版を送り、408・429・5xx と接続の失敗を 2 回まで再送する (指数の待ちと `Retry-After`)。
+   C++ 版は SDK を使えないので、(a) SDK と同じ値を名乗る (SDK でないものが SDK を名乗ることになる)、(b) `genius-native/<版>` のように
+   自分の名前を名乗り、再送の規則だけ SDK と同じにする、のどちらにするか。**推奨は (b)**。

@@ -3,7 +3,7 @@
 Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの。計画・依存の方針・段取りは
 [`spec/plan/cpp-port.md`](../spec/plan/cpp-port.md)。切り替え (W6) までは Node 版が本番で、ここはまだ起動しない。
 
-## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b・W2c・W3a)
+## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b・W2c・W3a・W3b)
 
 | 場所 | 内容 |
 |---|---|
@@ -16,10 +16,11 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/readers/` | 取り込み元のリーダ (`src/readers/` の移植)。cursor・batch・Markdown の 3 種・review・JSONL の 2 種 (transcript は全文を持たずに流す)・Memoria (loopback の HTTP を `portus::fetch` で GET だけ)・registry。7 種すべて |
 | `src/cards/` `src/categories/` | カードの保存・版 (revision)・置き換えの鎖・グループのキャッシュ、カテゴリの統制語彙 (`src/cards/`・`src/categories/` の移植) |
 | `src/embedding/` | ベクトルの codec・vec0 の保存と KNN・埋め込みキャッシュ・モデルの記録・ローカルの Ollama のクライアント・モデルの入れ替え (reembed) (`src/embedding/` の移植) |
-| `src/distill/` | 蒸留の LLM の backend (claude-cli は `lapilli::process` でシェルなしに起動、ollama は `portus::fetch`)・LLM の出力から JSON を取り出して検証し頼み直す (json-completion)。distillation-service と public gate は W3b |
+| `src/distill/` | 蒸留の LLM の backend (claude-cli は `lapilli::process` でシェルなしに起動、ollama は `portus::fetch`)・LLM の出力から JSON を取り出して検証し頼み直す (json-completion)・LLM が返すカードの検証 (zod と同じ issue を同じ順に出す)・カテゴリの語彙・公開の確認 (public gate)・蒸留のサービス (distillation-service)。classify は W3c |
 | `src/net/` | HTTP の 1 往復の差し替え口・応答を `Response#json` と同じに読む・Ollama のモデル名の比べ方 |
 | `src/config/` | `genius.config.json` の読み込み・環境変数の上書き・検証・解決 (`src/config/` の移植)。port 4230 などはここから引く |
-| `src/elegantia/catalog_port.*` | Excubitor catalog から Elegantia の port を読む限定パーサ (`src/elegantia/catalog-port.ts`) |
+| `src/elegantia/` | Excubitor catalog から Elegantia の port を読む限定パーサ (`src/elegantia/catalog-port.ts`)・保存したカードの受け口 (`SavedCardSink`、実装は W4) |
+| `src/log/` | 運用者に見せる警告の受け口 (既定は stderr) |
 | `src/commands/` `src/main.cpp` | 実行ファイル `genius`。今は `genius migrate` だけ (`npm run migrate` = `src/db/migrate-cli.ts` と同じ出力) |
 | `tests/` | `check.hpp` (最小のテストの枠)、TS のテストを同名で移したもの (DB・マイグレーション・設定・catalog・`genius migrate`・domain・cards・categories・embedding)、Portus のテスト、Node 版との互換テスト |
 
@@ -41,6 +42,9 @@ Node と突き合わせる (ローカル時刻があるので東京とニュー�
 
 `gn.distill.json_completion_compat` は LLM の出力の並び (囲みの前後の説明・括弧を含む説明・BOM・全角空白・壊れた JSON・スキーマの違反) を
 Node 版と C++ 版の json-completion に渡し、取り出せた値・失敗の文面 (`SyntaxError(position N)` の位置まで)・頼み直しの system prompt を比べる。
+`gn.distill.distillation_compat` は本物の DistillationService と LlmPublicCardGate を Node 版と C++ 版で動かし、用途ごとに決めた LLM の出力
+(カードの検証の違反 30 通り余り・統合の判断・公開の確認) に対する LLM への依頼 (system prompt と本文のバイト列)・保存したカード (内容の digest の
+source_ref まで)・置き換え・警告・結果か失敗の文面を比べる。
 
 `gn.cards.node_compat` は `tests/cards/node_compat_cards.json` の入力 (全角空白・絵文字・制御文字・引用符を含む) から
 Node 版が書いたカード・ベクトル・埋め込みキャッシュを C++ 版が読めること、同じ入力から C++ 版が書いた DB を

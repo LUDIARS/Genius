@@ -52,15 +52,15 @@ target_link_libraries(gn_net PUBLIC gn_json portus::portus)
 gn_target(gn_net)
 
 #support: 時計 (Date.now) と ULID
-add_library(gn_support STATIC src/clock/now_ms.cpp src/ids/ulid.cpp)
+add_library(gn_support STATIC src/clock/now_ms.cpp src/ids/ulid.cpp src/log/warning_sink.cpp)
 target_include_directories(gn_support PUBLIC src)
 target_link_libraries(gn_support PUBLIC portus::portus)
 gn_target(gn_support)
 
 #domain: カード・カテゴリの型と検証 (src/domain/ の移植)
-add_library(gn_domain STATIC src/domain/card.cpp src/domain/card_schema.cpp src/domain/category_schema.cpp)
+add_library(gn_domain STATIC src/domain/card.cpp src/domain/card_schema.cpp src/domain/category_schema.cpp src/domain/distilled_card_json.cpp)
 target_include_directories(gn_domain PUBLIC src)
-target_link_libraries(gn_domain PUBLIC gn_text)
+target_link_libraries(gn_domain PUBLIC gn_json)
 gn_target(gn_domain)
 
 #db: DB を開く (src/db/database.ts の移植)・sqlite-vec の登録・マイグレーション (src/db/migrate.ts と migrations/)
@@ -150,15 +150,20 @@ gn_target(gn_readers)
 
 #distill: 蒸留の LLM の backend (claude-cli は lapilli::process で起動、ollama は portus::fetch)・JSON の取り出しと検証
 add_library(gn_distill STATIC
+	src/distill/card_output_schema.cpp
+	src/distill/category_vocabulary.cpp
 	src/distill/claude_cli_llm.cpp
 	src/distill/claude_model.cpp
 	src/distill/create_distill_llm.cpp
 	src/distill/distill_llm.cpp
+	src/distill/distillation_service.cpp
 	src/distill/json_completion.cpp
 	src/distill/ollama_llm.cpp
+	src/distill/output_check.cpp
 	src/distill/prompt_text.cpp
+	src/distill/public_card_gate.cpp
 )
-target_link_libraries(gn_distill PUBLIC gn_readers gn_net gn_config Lapilli::core Lapilli::one_shot)
+target_link_libraries(gn_distill PUBLIC gn_readers gn_domain gn_net gn_config gn_support Lapilli::core Lapilli::one_shot)
 gn_target(gn_distill)
 
 #commands: CLI のサブコマンド (W1b では migrate だけ)

@@ -28,6 +28,10 @@ gn_add_test(embedding ollama_client gn_embedding)
 gn_add_test(embedding reembed gn_embedding)
 gn_add_test(distill json_completion gn_distill)
 gn_add_test(distill backend_readiness gn_distill)
+gn_add_test(distill distillation_service gn_distill)
+gn_add_test(distill public_card_gate_security gn_distill)
+gn_add_test(distill prompt_calibration gn_distill)
+target_compile_definitions(gn_test_distill_prompt_calibration PRIVATE GN_DISTILL_PROMPT="${CMAKE_CURRENT_SOURCE_DIR}/../../prompts/distill.md")
 #偽の claude CLI (test/fixtures/fake-claude.mjs と同じ振る舞い)
 add_executable(gn_fake_claude distill/fake_claude.cpp)
 target_link_libraries(gn_fake_claude PRIVATE gn_json)
@@ -141,6 +145,16 @@ if(GN_NODE_COMPAT_TESTS)
 	gn_add_test(distill json_completion_compat gn_distill)
 	set_tests_properties(gn.distill.json_completion_compat PROPERTIES FIXTURES_REQUIRED gn_json_completion_compat
 		ENVIRONMENT "GN_JSON_COMPLETION_COMPAT_JSON=${_gn_json_completion_json}")
+
+	#DistillationService: 用途ごとの LLM の出力を Node 版と C++ 版に渡し、依頼・保存・置き換え・警告・結果を比べる
+	set(_gn_distillation_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/distillation.json)
+	add_test(NAME gn.distill.distillation_compat.setup
+		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/distillation-compat.ts ${_gn_distillation_json}
+		WORKING_DIRECTORY ${GN_REPO_ROOT})
+	set_tests_properties(gn.distill.distillation_compat.setup PROPERTIES FIXTURES_SETUP gn_distillation_compat)
+	gn_add_test(distill distillation_compat gn_distill)
+	set_tests_properties(gn.distill.distillation_compat PROPERTIES FIXTURES_REQUIRED gn_distillation_compat
+		ENVIRONMENT "GN_DISTILLATION_COMPAT_JSON=${_gn_distillation_json}")
 
 	#URL 検査の突き合わせ (Node 版の WHATWG URL と C++ 版)
 	set(_gn_url_cases_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/url-cases.json)
