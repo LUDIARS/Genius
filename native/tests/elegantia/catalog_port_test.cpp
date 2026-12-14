@@ -50,11 +50,15 @@ GN_TEST("stops at the next top-level key") {
 	GN_CHECK_THROWS_WITH(catalog_service_port(text, "elegantia"), ConfigError, "no service");
 }
 
+GN_TEST("rejects a port with a leading zero because YAML 1.1 would read it as octal") {
+	GN_CHECK_THROWS_WITH(catalog_service_port("services:\n  - code: e\n    port: 017999\n", "e"), ConfigError, "leading zero");
+	GN_CHECK_THROWS_WITH(catalog_service_port("services:\n  - code: e\n    port: '04230'\n", "e"), ConfigError, "leading zero");
+	GN_CHECK_THROWS_WITH(catalog_service_port("services:\n  - code: e\n    port: 0\n", "e"), ConfigError, "out-of-range");
+}
+
 //--- C++ 版で足したケース ---
 
-GN_TEST("reads leading-zero ports like Number() and rejects huge ones") {
-	GN_CHECK_EQ(catalog_service_port("services:\n  - code: e\n    port: 017999\n", "e"), 17999);
-	GN_CHECK_THROWS_WITH(catalog_service_port("services:\n  - code: e\n    port: 0\n", "e"), ConfigError, "out-of-range");
+GN_TEST("rejects huge ports") {
 	GN_CHECK_THROWS_WITH(catalog_service_port("services:\n  - code: e\n    port: 123456789012345678901234\n", "e"), ConfigError, "out-of-range");
 }
 

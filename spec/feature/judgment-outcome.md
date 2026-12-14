@@ -3,7 +3,7 @@
 status: implemented (MUSA バックログ S1-1〜S1-4、2026-10-16)
 親: `E:/Document/Ars/spec/plan/2026-09-15-musa-backlog.md` S1 /
 `E:/Document/Ars/spec/plan/2026-09-15-musa-processing-design.md` §7 (判断軸・9 席)
-関連: `card-feedback.md` (カード評価)・`active-questioning.md` §3.2 (genius チャンネル)
+関連: `card-feedback.md` (カード評価)・`active-questioning.md` §3.2 (genius チャンネル)・`outcome-lifelog.md` (行動ログから outcome の案を作る、設計)
 Actio: `actio:101806d1-6a45-4454-9f50-f39fbfc3c800`
 
 ## 1. 目的
