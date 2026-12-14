@@ -1,0 +1,54 @@
+#pragma once
+//プールから 1 本借りて、決まった時間の予算で文を流す道具。repository はこれを通して DB に触る
+//  - 1 回の query / execute ごとに「今 + budget」を期限にする
+//  - transaction は begin → 関数 → commit。例外なら rollback して投げ直す (rollback の失敗は元の例外を隠さない)
+#include <chrono>
+#include <cstddef>
+#include <memory>
+#include <type_traits>
+#include <string_view>
+#include <vector>
+
+#include <portus/db.hpp>
+
+namespace gn::pg {
+
+class Session {
+public:
+	explicit Session(portus::DbPool& pool, std::chrono::milliseconds budget = std::chrono::seconds{ 30 });
+
+	//行を返す文。max_rows を超える行が返れば std::length_error (portus::DbResult の上限)
+	std::vector<portus::DbRow> query(std::string_view sql, std::vector<portus::DbText> params = {}, std::size_t max_rows = portus::db_max_rows);
+	//行を返さない文 (返っても捨てずに上限で落とす)
+	void execute(std::string_view sql, std::vector<portus::DbText> params = {});
+
+	template <class Body>
+	auto transaction(Body&& body) -> decltype(body()) {
+		connection_->begin(deadline());
+		try {
+			if constexpr (std::is_void_v<decltype(body())>) {
+				body();
+				connection_->commit(deadline());
+			} else {
+				auto result = body();
+				connection_->commit(deadline());
+				return result;
+			}
+		} catch (...) {
+			try {
+				connection_->rollback(deadline());
+			} catch (...) {
+				//接続が壊れていれば Lease が捨てる。元の例外を投げ直す
+			}
+			throw;
+		}
+	}
+
+private:
+	portus::DbDeadline deadline() const { return std::chrono::steady_clock::now() + budget_; }
+
+	std::unique_ptr<portus::DbConnection> connection_;
+	std::chrono::milliseconds budget_;
+};
+
+}
