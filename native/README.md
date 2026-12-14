@@ -3,41 +3,89 @@
 Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの。計画・依存の方針・段取りは
 [`spec/plan/cpp-port.md`](../spec/plan/cpp-port.md)。切り替え (W6) までは Node 版が本番で、ここはまだ起動しない。
 
-## 今あるもの (W0・W1a)
+## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b・W2c・W3a・W3b・W3c・W4a)
 
 | 場所 | 内容 |
 |---|---|
-| `cmake/GnDependencies.cmake` | 依存の組み立て (Lorica・Portus・Lapilli `cpp/sqlite` は submodule、SQLite と sqlite-vec はハッシュ固定の取得物) |
+| `cmake/GnDependencies.cmake` | 依存の組み立て (Lorica・Portus・Lapilli `cpp/sqlite` と `native/` は submodule、SQLite と sqlite-vec はハッシュ固定の取得物) |
 | `src/db/` | DB を開く (`src/db/database.ts` の移植)・sqlite-vec の静的登録・マイグレーションの実行 (`src/db/migrate.ts`) |
 | `src/db/migrations/` | マイグレーション 13 本 (1 本 = 1 ファイル)。SQL の文面は TS と同じ (`sqlite_master` に残る文面まで揃える) |
-| `src/domain/` `src/elegantia/` | マイグレーションの CHECK が使う統制語彙と上限 (TS の domain/ が正本の値) |
-| `tests/` | `check.hpp` (最小のテストの枠)、DB・vec0・マイグレーション・Portus のテスト、Node 版が作った DB との互換テスト |
+| `src/pg/` `src/pg/migrations/` | PostgreSQL (計画書 8 の 1)。libpq で `portus::DbPool` を実装する接続とプール (Actio の方式)・`Session` (文ごとの期限と transaction)・SQLite 版 v13 と同じ形の基準スキーマ (版 13) とマイグレーションの実行 (advisory lock)。接続先は `GENIUS_DATABASE_URL` |
+| `src/domain/` | カード・カテゴリの型と検証 (`src/domain/card.ts`・`category.ts` の zod スキーマの移植)、マイグレーションの CHECK が使う統制語彙と上限 (TS の domain/ が正本の値) |
+| `src/text/` `src/clock/` `src/ids/` | JS と同じ挙動の文字列処理 (`trim` の空白・UTF-16 の長さと順・`Number(string)`・`String(number)`・UTF-8 の復号・`Date.parse`・`encodeURIComponent`)、時計、ULID |
+| `src/json/` | JS の値としての JSON。key の並び (配列 index の key が先) と `JSON.parse` / `JSON.stringify` を Node と同じにする |
+| `src/readers/` | 取り込み元のリーダ (`src/readers/` の移植)。cursor・batch・Markdown の 3 種・review・JSONL の 2 種 (transcript は全文を持たずに流す)・Memoria (loopback の HTTP を `portus::fetch` で GET だけ)・registry。7 種すべて |
+| `src/cards/` `src/categories/` | カードの保存・版 (revision)・置き換えの鎖・グループのキャッシュ、カテゴリの統制語彙 (`src/cards/`・`src/categories/` の移植) |
+| `src/embedding/` | ベクトルの codec・vec0 の保存と KNN・埋め込みキャッシュ・モデルの記録・ローカルの Ollama のクライアント・モデルの入れ替え (reembed) (`src/embedding/` の移植) |
+| `src/distill/` | 蒸留の LLM の backend (claude-cli は `lapilli::process` でシェルなしに起動、ollama は `portus::fetch`)・LLM の出力から JSON を取り出して検証し頼み直す (json-completion)・LLM が返すカードの検証 (zod と同じ issue を同じ順に出す)・カテゴリの語彙・公開の確認 (public gate)・蒸留のサービス (distillation-service) |
+| `src/classify/` | 判定 (yes/no とラベル選び)。ローカルのテキスト LLM だけ (Jev は使わない。設定が jev なら起動を止める) |
+| `src/outcome/` `src/seats/` `src/feedback/` | 判断の結果 (返信の読み方・訊く期間・一致率・「結果は?」の投稿文)・席 (判定のラベル・人間の確定)・評価のアーカイブの閾値。DB を使う部分は W4b 以降 |
+| `src/ingest/` | 取り込みの失敗の分類 (本文を転記しない要約・絶対パスを伏せる)・終わったセッションの末尾の未回答の判断。取り込みのサービスは W4b 以降 |
+| `src/net/` | HTTP の 1 往復の差し替え口・応答を `Response#json` と同じに読む・Ollama のモデル名の比べ方 |
+| `src/config/` | `genius.config.json` の読み込み・環境変数の上書き・検証・解決 (`src/config/` の移植)。port 4230 などはここから引く |
+| `src/elegantia/` | Excubitor catalog から Elegantia の port を読む限定パーサ (`src/elegantia/catalog-port.ts`)・カードを Elegantia のアンチパターンへ写す規則と対象の判定・保存したカードの受け口 (`SavedCardSink`、実装は W4b 以降) |
+| `src/log/` | 運用者に見せる警告の受け口 (既定は stderr) |
+| `src/contracts/` `augur.contracts.json` `augur.inject.json` `augur_runtime/` | Augur の契約の C++ 版 (`native/` は別の Augur project、`augur ... --project native`)。`augur_runtime/` は `augur contracts runtime sync` の生成物なので手で直さない (SYSTEM include) |
+| `src/commands/` `src/main.cpp` | 実行ファイル `genius`。今は `genius migrate` (SQLite、`npm run migrate` = `src/db/migrate-cli.ts` と同じ出力) と `genius migrate --postgres` (`GENIUS_DATABASE_URL` の PostgreSQL) |
+| `tests/` | `check.hpp` (最小のテストの枠)、TS のテストを同名で移したもの (DB・マイグレーション・設定・catalog・`genius migrate`・domain・cards・categories・embedding)、Portus のテスト、Node 版との互換テスト |
 
 `gn.db.node_compat` は Node 版で 2 つの DB (全マイグレーション済み / 版 8 まで + 旧版の行) を作り、
 C++ 版が作るスキーマが Node 版と `sqlite_master` の SQL の文面まで同じであること、Node 版の版 8 の DB を
 C++ 版が行を失わずに 13 まで上げられることを確かめる。
 
+`gn.config.url_compat` は `tests/config/url_cases.txt` の URL を Node 版 (WHATWG URL) と C++ 版の両方の検査に通し、
+C++ 版が受けたものは Node 版と同じ文字列に正規化していること、Node 版が断ったものは C++ 版も断ることを確かめる。
+C++ 版は設定に普通に書かれる形 (`scheme://host[:port][/path]`) だけを受け、WHATWG が書き換えて受ける形
+(`127.1`・`0x7f.0.0.1`・`\`・`/../`・空の `?` など) は断る (`src/config/http_url.hpp`)。
+
+`gn.readers.node_compat` は BOM・CRLF・改行文字・不正な UTF-8・見出しの正規表現の後戻り・frontmatter の数値と key の順・
+UTF-16 とバイトで順の変わる名前・シンボリックリンク・同じ mtime、JSONL の癖 (BOM・\r だけの改行・壊れた行・Lictor の environment 記録) を含むディレクトリと、Memoria の偽の応答
+(時差の無い時刻・夏時間の切り替わり・ページ送り・符号化の要る id・BOM・不正な UTF-8・HTTP エラー) を Node 版と C++ 版のリーダで読み、
+文書の並び・mtimeMs・cursor (Tier 2 は budget を付けて読み進めた各回も)・タイトル・本文・metadata・エラー文を `JSON.stringify` の綴りまで比べる。
+`gn.text.js_compat` は `Number(string)`・`String(number)` (乱数の double 2 万件を含む)・`JSON.parse` / `JSON.stringify`・`Date.parse` とローカル時刻の年月を
+Node と突き合わせる (ローカル時刻があるので東京とニューヨークの 2 つの TZ で。`gn.readers.node_compat` はニューヨーク)。
+
+`gn.distill.json_completion_compat` は LLM の出力の並び (囲みの前後の説明・括弧を含む説明・BOM・全角空白・壊れた JSON・スキーマの違反) を
+Node 版と C++ 版の json-completion に渡し、取り出せた値・失敗の文面 (`SyntaxError(position N)` の位置まで)・頼み直しの system prompt を比べる。
+`gn.distill.distillation_compat` は本物の DistillationService と LlmPublicCardGate を Node 版と C++ 版で動かし、用途ごとに決めた LLM の出力
+(カードの検証の違反 30 通り余り・統合の判断・公開の確認) に対する LLM への依頼 (system prompt と本文のバイト列)・保存したカード (内容の digest の
+source_ref まで)・置き換え・警告・結果か失敗の文面を比べる。
+`gn.classify.classify_compat` は本物の TextLlmClassifier を Node 版と C++ 版で動かし、yes/no とラベル選びの依頼 (ラベルの並びは JS のオブジェクトの key の順)・判定・失敗の文面を比べる。
+
+`gn.cards.node_compat` は `tests/cards/node_compat_cards.json` の入力 (全角空白・絵文字・制御文字・引用符を含む) から
+Node 版が書いたカード・ベクトル・埋め込みキャッシュを C++ 版が読めること、同じ入力から C++ 版が書いた DB を
+`gn.cards.node_compat.compare` が Node 版の DB と列の値 (BLOB はバイト) まで比べて同じであることを確かめる。
+
 ## 依存
 
 | 依存 | 取得 | 用途 |
 |---|---|---|
-| [Portus](https://github.com/LUDIARS/Portus) `cpp/` | submodule `lib/portus` | HTTP サーバ / ルータ・HTTP(S) クライアント・ログ・JSON |
+| [Portus](https://github.com/LUDIARS/Portus) `cpp/` | submodule `lib/portus` (`0c68522`) | HTTP サーバ / ルータ・HTTP(S) クライアント・ログ・JSON |
 | [Lorica](https://github.com/LUDIARS/Lorica) | submodule `lib/lorica` (commit `5e8281b` に固定、configure で照合) | 入力の課金・ハードニング |
 | [Lapilli](https://github.com/LUDIARS/Lapilli) `cpp/sqlite` | submodule `lib/lapilli` | SQLite の薄いラッパー |
+| Lapilli `native/` (core・one_shot) | submodule `lib/lapilli` | 子プロセスの起動 (claude CLI)・モデルの役割名の解決。nlohmann_json 3.11.3 をハッシュ固定で取る (crypto と net は作らない) |
 | SQLite 3.53.4 | `better-sqlite3-13.0.3.tgz` 同梱の amalgamation (SHA256 固定) | DB (Node 版と同じ実体・同じコンパイル定義) |
 | sqlite-vec 0.1.9 | GitHub release の amalgamation (SHA256 固定) | `vec0`・`vec_distance_cosine` |
 | OpenSSL 3 | システム | Portus の TLS・暗号 |
+| libpq (PostgreSQL 16) | システム (`libpq-dev`) | `gn::pg` |
 
 取得済みの SQLite / sqlite-vec を使うときは `-DFETCHCONTENT_SOURCE_DIR_SQLITE=<展開先>` /
 `-DFETCHCONTENT_SOURCE_DIR_SQLITE_VEC=<展開先>` を渡す。
 
 ## ビルドとテスト
 
-CMake 3.24 以上、C++23 のコンパイラ (Portus が要る。GCC 13 / Clang 18 / MSVC 19.4x)、OpenSSL 3 の開発パッケージ。
+CMake 3.24 以上、C++23 のコンパイラ (Portus が要る。GCC 13 / Clang 18 / MSVC 19.4x)、OpenSSL 3 と libpq の開発パッケージ。
+
+PostgreSQL に繋ぐテスト (`gn.pg.*`・`gn.commands.pg_migrate_command`) は `GN_TEST_DATABASE_URL` のサーバ (PostgreSQL 16 以上 + pgvector) に
+テストごとの使い捨てスキーマを作る。URL が無ければ「飛ばした」になる (`GN_REQUIRE_TEST_DATABASE=1` なら失敗)。
+
+```sh
+export GN_TEST_DATABASE_URL=postgres://genius:genius@127.0.0.1:5432/genius_test   # テスト専用の DB
+```
 
 ```sh
 git submodule update --init
-npm ci --include=dev            # 互換テスト (gn.db.node_compat) に要る。無ければそのテストは作らない (configure がそう言う)
+npm ci --include=dev            # 互換テスト (gn.*.node_compat・gn.config.url_compat・gn.text.js_compat) に要る。無ければそのテストは作らない (configure がそう言う)
 cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGN_WARNINGS_AS_ERRORS=ON
 cmake --build native/build
 ctest --test-dir native/build --output-on-failure

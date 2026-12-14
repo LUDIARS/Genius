@@ -102,3 +102,13 @@ find_package(OpenSSL 3.0 REQUIRED)
 set(PORTUS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(PORTUS_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 add_subdirectory(${GN_LIB_DIR}/portus/cpp ${CMAKE_BINARY_DIR}/_portus EXCLUDE_FROM_ALL)
+
+#--- Lapilli native (子プロセスの起動・claude -p の起動の境界) ------------------------------------------
+#distill の claude-cli backend が使う。lapilli::process (シェルを通さない起動・時間切れ・出力の上限・プロセス木ごと止める) と
+#lapilli::one_shot::resolve_model (Node 版の @ludiars/one-shot の resolveModel と同じ)。
+#OpenSSL / Boost を使う crypto と net は要らないので作らない。nlohmann_json は Lapilli がハッシュ固定で取る (許可表の依存)
+set(LAPILLI_NATIVE_CRYPTO OFF CACHE BOOL "" FORCE)
+set(LAPILLI_NATIVE_NET OFF CACHE BOOL "" FORCE)
+set(LAPILLI_NATIVE_ONE_SHOT ON CACHE BOOL "" FORCE)
+set(LAPILLI_NATIVE_TESTS OFF CACHE BOOL "" FORCE)
+add_subdirectory(${GN_LIB_DIR}/lapilli/native ${CMAKE_BINARY_DIR}/_lapilli_native EXCLUDE_FROM_ALL)

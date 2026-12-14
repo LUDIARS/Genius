@@ -1,6 +1,6 @@
 #pragma once
 //最小のテストの枠。1 ファイル = 1 実行ファイル = 1 ctest。外部サービスやネットワークに繋がない
-//  GN_TEST("名前") { ... }   GN_CHECK(式)   GN_CHECK_EQ(a, b)   GN_CHECK_THROWS(式)
+//  GN_TEST("名前") { ... }   GN_CHECK(式)   GN_CHECK_EQ(a, b)   GN_CHECK_THROWS(式)   GN_CHECK_THROWS_WITH(式, 型, "文言")
 //名前は移植元の TS テストの it('…') と同じ文言にする (spec/plan/cpp-port.md の 6 章)
 #include <exception>
 #include <functional>
@@ -106,6 +106,22 @@ inline int run_all(int argc, char** argv) {
 			gn_threw_ = true;                                                                          \
 		}                                                                                              \
 		if (!gn_threw_) throw ::gn::test::Failure(::gn::test::where(__FILE__, __LINE__) + ": expected a throw: " #expr); \
+	} while (false)
+
+//型 Type の例外が投げられ、what() が needle を含むこと (TS の toThrowError(/…/) に当たる)
+#define GN_CHECK_THROWS_WITH(expr, Type, needle)                                                       \
+	do {                                                                                               \
+		bool gn_threw_ = false;                                                                        \
+		try {                                                                                          \
+			(void)(expr);                                                                              \
+		} catch (const Type& gn_error_) {                                                              \
+			gn_threw_ = true;                                                                          \
+			if (std::string(gn_error_.what()).find(needle) == std::string::npos) {                     \
+				throw ::gn::test::Failure(::gn::test::where(__FILE__, __LINE__) + ": message of " #expr \
+					" lacks \"" + std::string(needle) + "\": " + gn_error_.what());                   \
+			}                                                                                          \
+		}                                                                                              \
+		if (!gn_threw_) throw ::gn::test::Failure(::gn::test::where(__FILE__, __LINE__) + ": expected " #Type ": " #expr); \
 	} while (false)
 
 #define GN_TEST_MAIN()                                                                                 \
