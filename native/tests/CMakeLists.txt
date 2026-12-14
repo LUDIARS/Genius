@@ -24,6 +24,12 @@ gn_add_test(categories category_repository gn_cards)
 gn_add_test(embedding vector_store gn_embedding)
 gn_add_test(embedding embedding_cache gn_embedding)
 gn_add_test(embedding model_registry gn_embedding)
+gn_add_test(readers markdown_readers gn_readers)
+gn_add_test(readers review_reader gn_readers)
+gn_add_test(readers registry_cursor gn_readers)
+foreach(_gn_reader_test markdown_readers review_reader)
+	target_compile_definitions(gn_test_readers_${_gn_reader_test} PRIVATE GN_READER_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/../../test/fixtures/readers")
+endforeach()
 
 #genius migrate を別プロセスで起こす (test/config-missing-cli.test.ts の移植)
 add_test(NAME gn.commands.migrate_cli_missing_config
@@ -79,6 +85,27 @@ if(GN_NODE_COMPAT_TESTS)
 		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/card-roundtrip.ts compare ${_gn_node_cards_db} ${_gn_cpp_cards_db}
 		WORKING_DIRECTORY ${GN_REPO_ROOT})
 	set_tests_properties(gn.cards.node_compat.compare PROPERTIES FIXTURES_REQUIRED "gn_node_cards;gn_cpp_cards")
+
+	#JS の数値・JSON の扱い (Number・String・JSON.parse・JSON.stringify) の突き合わせ
+	set(_gn_js_compat_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/js-compat.json)
+	add_test(NAME gn.text.js_compat.setup
+		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/js-compat.ts ${_gn_js_compat_json}
+		WORKING_DIRECTORY ${GN_REPO_ROOT})
+	set_tests_properties(gn.text.js_compat.setup PROPERTIES FIXTURES_SETUP gn_js_compat)
+	gn_add_test(text js_compat gn_json)
+	set_tests_properties(gn.text.js_compat PROPERTIES FIXTURES_REQUIRED gn_js_compat
+		ENVIRONMENT "GN_JS_COMPAT_JSON=${_gn_js_compat_json}")
+
+	#リーダ: 癖のあるファイルのディレクトリを Node 版と C++ 版で読み、結果を綴りまで比べる
+	set(_gn_reader_compat_dir ${CMAKE_CURRENT_BINARY_DIR}/node-compat/readers)
+	set(_gn_reader_compat_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/readers.json)
+	add_test(NAME gn.readers.node_compat.setup
+		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/reader-compat.ts ${_gn_reader_compat_dir} ${_gn_reader_compat_json}
+		WORKING_DIRECTORY ${GN_REPO_ROOT})
+	set_tests_properties(gn.readers.node_compat.setup PROPERTIES FIXTURES_SETUP gn_reader_compat)
+	gn_add_test(readers node_compat gn_readers)
+	set_tests_properties(gn.readers.node_compat PROPERTIES FIXTURES_REQUIRED gn_reader_compat
+		ENVIRONMENT "GN_READER_COMPAT_DIR=${_gn_reader_compat_dir};GN_READER_COMPAT_JSON=${_gn_reader_compat_json}")
 
 	#URL 検査の突き合わせ (Node 版の WHATWG URL と C++ 版)
 	set(_gn_url_cases_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/url-cases.json)

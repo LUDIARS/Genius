@@ -45,6 +45,7 @@
     { "glob": "src/db/migrations/*", "layer": "infrastructure" },
     { "glob": "src/readers/*", "layer": "infrastructure" },
     { "glob": "native/src/db/*", "layer": "infrastructure" },
+    { "glob": "native/src/readers/*", "layer": "infrastructure" },
     { "glob": "native/src/db/migrations/*", "layer": "infrastructure" },
 
     { "glob": "vitest.config.ts", "layer": "shared" },
@@ -67,6 +68,7 @@
     { "glob": "native/tests/elegantia/*", "layer": "shared" },
     { "glob": "native/tests/commands/*", "layer": "shared" },
     { "glob": "native/src/text/*", "layer": "shared" },
+    { "glob": "native/src/json/*", "layer": "shared" },
     { "glob": "native/src/clock/*", "layer": "shared" },
     { "glob": "native/src/ids/*", "layer": "shared" },
     { "glob": "native/tests/text/*", "layer": "shared" },
@@ -74,6 +76,7 @@
     { "glob": "native/tests/cards/*", "layer": "shared" },
     { "glob": "native/tests/categories/*", "layer": "shared" },
     { "glob": "native/tests/embedding/*", "layer": "shared" },
+    { "glob": "native/tests/readers/*", "layer": "shared" },
     { "glob": "native/tests/tools/*", "layer": "shared" }
   ],
 

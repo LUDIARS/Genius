@@ -36,10 +36,15 @@ function(gn_target target)
 	lorica_deprecate_unsafe_apis(${target})
 endfunction()
 
-#text: JS の文字列操作 (trim・UTF-16 の長さ・JSON.stringify の綴り) を UTF-8 で同じ結果にする
-add_library(gn_text STATIC src/text/js_string.cpp)
+#text: JS の文字列操作 (trim・UTF-16 の長さ・比較・数値の変換・JSON.stringify の綴り・UTF-8 の復号) を UTF-8 で同じ結果にする
+add_library(gn_text STATIC src/text/code_points.cpp src/text/js_number.cpp src/text/js_string.cpp src/text/utf8_decode.cpp)
 target_include_directories(gn_text PUBLIC src)
 gn_target(gn_text)
+
+#json: JS の値としての JSON (key の並び・JSON.parse・JSON.stringify を Node と同じに)
+add_library(gn_json STATIC src/json/parse.cpp src/json/stringify.cpp src/json/value.cpp)
+target_link_libraries(gn_json PUBLIC gn_text)
+gn_target(gn_json)
 
 #support: 時計 (Date.now) と ULID
 add_library(gn_support STATIC src/clock/now_ms.cpp src/ids/ulid.cpp)
@@ -109,6 +114,24 @@ add_library(gn_embedding STATIC
 )
 target_link_libraries(gn_embedding PUBLIC gn_cards)
 gn_target(gn_embedding)
+
+#readers: 取り込み元を読むリーダ (src/readers/ の移植)
+add_library(gn_readers STATIC
+	src/readers/batch.cpp
+	src/readers/channel_archive_reader.cpp
+	src/readers/cursor.cpp
+	src/readers/file_stat.cpp
+	src/readers/file_tree.cpp
+	src/readers/markdown.cpp
+	src/readers/markdown_directory_reader.cpp
+	src/readers/memory_reader.cpp
+	src/readers/review_reader.cpp
+	src/readers/session_log_reader.cpp
+	src/readers/source_reader.cpp
+	src/readers/text_file.cpp
+)
+target_link_libraries(gn_readers PUBLIC gn_json gn_config)
+gn_target(gn_readers)
 
 #commands: CLI のサブコマンド (W1b では migrate だけ)
 add_library(gn_commands STATIC

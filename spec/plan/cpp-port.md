@@ -191,7 +191,7 @@ Manus の `honsha-check.ps1` と同じく、本社で MSVC の警告ゼロビル
 
 ### 4.6 意図した差 (実装済みの段の分)
 
-Node 版と挙動を変えたところ。どれも「Node 版が受けるものを C++ 版が断る」向きだけで、受けたものの結果は同じ。
+Node 版と挙動を変えたところ。入力の扱いは「Node 版が受けるものを C++ 版が断る」向きだけで、受けたものの結果は同じ。残りは文面・綴りの差。
 
 | 段 | 場所 | Node 版 | C++ 版 | 理由 |
 |---|---|---|---|---|
@@ -200,6 +200,8 @@ Node 版と挙動を変えたところ。どれも「Node 版が受けるもの�
 | W1b | 設定のエラー文 | zod の `prettifyError` の文面 | 同じ形 (`✖ … → at <path>`) だが文言は同一ではない | 文言を比べるテストは TS にも無い (どれも `Invalid config` と項目名だけを見る) |
 | W1b | `genius migrate` の出力 | `JSON.stringify` | Portus の `Json::dump` | パスに制御文字 (0x7F・\b・\f) を含むときだけ escape の綴りが違う (どちらも正しい JSON) |
 | W1c | カードの入力検証のエラー文 (`ValidationError`) | zod の `ZodError` (問題を全部並べる) | 最初の問題 1 つを `<項目>: …` の文で投げる | 断る入力・受ける入力は同じ (`gn.domain.card_schema` が境界を見る)。W5 で HTTP 400 の本文に出るので、golden ではエラー文を意図した差として扱う |
+| W2a | JSON の対になっていないサロゲートの escape (`"\ud800"`) | JS の文字列に孤立サロゲートとして入る | U+FFFD にする (UTF-8 の std::string に入れられない) | 取り込み元の JSON (latest.json・JSONL・Memoria の応答) にしか現れず、Node 版も DB へ書くときに U+FFFD になる。違うのは review の本文に埋める `JSON.stringify` の綴りだけ (`"\ud800"` と `"�"`) |
+| W2a | JSON の入れ子の深さ | 上限なし (メモリまで) | 10000 段で「malformed」 | 再帰で読むための上限。取り込み元の JSON にこの深さは無い |
 
 ---
 
@@ -248,7 +250,9 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | W1a (済) | db のマイグレーション (実行の仕組み + 13 本)・migration が使う domain の統制語彙 | Node 版と同じスキーマを SQL の文面まで同じに作る・Node 版の版 8 の DB を C++ で 13 まで上げる (`gn.db.node_compat`) |
 | W1b (済) | config (`genius.config.json` の読み込み・環境変数の上書き・検証・解決、Excubitor catalog からの Elegantia の port) と `genius migrate` | `test/config-loader.test.ts`・`config-missing-cli.test.ts`・`elegantia/catalog-port.test.ts` を同名で移植、URL 検査を Node 版と突き合わせる (`gn.config.url_compat`)、`genius migrate` を別プロセスで起こして config 無しで非 0 |
 | W1c (済) | domain (カードの型と検証) / cards / categories / embedding (codec・vector store・cache・model registry) | TS のテストを同名で移植、Node 版で作ったカード・ベクトル・キャッシュを C++ で読み、同じ入力から C++ が書いた行が Node 版と列の値まで同じ (`gn.cards.node_compat`) |
-| W2 | readers 9 種 + cursor | fixtures で TS と同じ文書列 |
+| W2a (済) | readers の共通部分 (cursor・batch・ファイルの列挙と mtime・Markdown と frontmatter)・Markdown の 3 種 (memory・session-logs・channel-archives)・review、JS と同じ数値と JSON (`gn::text` `gn::json`) | TS のテストを同名で移植、癖のあるファイルのディレクトリを Node 版と C++ 版で読んで結果を綴りまで比べる (`gn.readers.node_compat`、mtimeMs・並び・cursor・本文・metadata・エラー文)、数値と JSON を Node と突き合わせる (`gn.text.js_compat`) |
+| W2b | JSONL の 2 種 (claude・codex) と Tier 2 の batch・Concordia session id の取り出し | 同上 (transcript の流し読みを含む) |
+| W2c | Memoria (HTTP、`portus::fetch`) と registry | 偽の Memoria で同じ要求・同じ文書列 |
 | W3 | distill (claude-cli / ollama)・classify (text-llm / Jev)・public gate | 偽 CLI・偽サーバで同じ要求・同じ解釈 |
 | W4 | ingest・questions・outcome・seats・elegantia・feedback・stats・query | ingest run の状態遷移と失敗の隔離 |
 | W5 | HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP | golden 全件一致 (意図した差を除く) |
