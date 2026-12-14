@@ -1,6 +1,5 @@
 #include "readers/memoria_reader.hpp"
 
-#include <climits>
 #include <cmath>
 #include <exception>
 #include <set>
@@ -8,6 +7,7 @@
 
 #include "config/loopback_url.hpp"
 #include "json/parse.hpp"
+#include "net/response_json.hpp"
 #include "json/stringify.hpp"
 #include "readers/batch.hpp"
 #include "readers/reader_error.hpp"
@@ -15,7 +15,6 @@
 #include "text/js_number.hpp"
 #include "text/js_string.hpp"
 #include "text/js_uri.hpp"
-#include "text/utf8_decode.hpp"
 
 namespace gn::readers {
 namespace {
@@ -162,23 +161,17 @@ std::string document_title(const json::Value& payload, const std::string& locato
 	return locator;
 }
 
-std::string strip_bom(std::string text) {
-	if (text.starts_with("\xEF\xBB\xBF")) text.erase(0, 3);
-	return text;
-}
-
 }
 
 MemoriaReader::MemoriaReader(const std::string& base_url, MemoriaFetch fetch, MemoriaReaderOptions options)
 	: base_url_(config::normalize_loopback_http_url(base_url, "Memoria baseUrl")),
-	  fetch_(fetch ? std::move(fetch) : MemoriaFetch(&portus::fetch)),
+	  fetch_(net::or_default(std::move(fetch))),
 	  now_(options.now ? std::move(options.now) : clock::Clock(&clock::now_ms)) {
 	const std::int64_t timeout_ms = options.timeout_ms.value_or(DEFAULT_TIMEOUT_MS);
 	if (timeout_ms <= 0 || timeout_ms > MAX_SAFE_INTEGER) {
 		throw std::invalid_argument("Memoria timeoutMs must be a positive integer");
 	}
-	//Portus の上限は int。それより長い待ちは事実上無期限なので丸めてよい
-	timeout_ms_ = timeout_ms > INT_MAX ? INT_MAX : static_cast<int>(timeout_ms);
+	timeout_ms_ = net::clamp_timeout_ms(timeout_ms);
 	diary_history_start_month_ = require_month(
 		options.diary_history_start_month.value_or(DEFAULT_DIARY_HISTORY_START_MONTH), "Memoria diaryHistoryStartMonth");
 }
@@ -328,9 +321,8 @@ json::Value MemoriaReader::get_json(const std::string& endpoint) {
 	if (!response.ok()) {
 		throw SourceReaderError(SOURCE, "Memoria GET " + endpoint + " returned HTTP " + std::to_string(response.status));
 	}
-	//Response#json と同じく UTF-8 として読み、BOM を落としてから JSON.parse
 	try {
-		return json::parse(strip_bom(text::decode_utf8_lossy(response.body)));
+		return net::parse_response_json(response.body);
 	} catch (const json::ParseError& error) {
 		throw SourceReaderError(SOURCE, "Memoria GET " + endpoint + " returned malformed JSON", {.cause_message = error.what()});
 	}

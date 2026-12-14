@@ -24,6 +24,16 @@ gn_add_test(categories category_repository gn_cards)
 gn_add_test(embedding vector_store gn_embedding)
 gn_add_test(embedding embedding_cache gn_embedding)
 gn_add_test(embedding model_registry gn_embedding)
+gn_add_test(embedding ollama_client gn_embedding)
+gn_add_test(embedding reembed gn_embedding)
+gn_add_test(distill json_completion gn_distill)
+gn_add_test(distill backend_readiness gn_distill)
+#偽の claude CLI (test/fixtures/fake-claude.mjs と同じ振る舞い)
+add_executable(gn_fake_claude distill/fake_claude.cpp)
+target_link_libraries(gn_fake_claude PRIVATE gn_json)
+gn_target(gn_fake_claude)
+target_compile_definitions(gn_test_distill_backend_readiness PRIVATE GN_FAKE_CLAUDE="$<TARGET_FILE:gn_fake_claude>")
+add_dependencies(gn_test_distill_backend_readiness gn_fake_claude)
 gn_add_test(readers markdown_readers gn_readers)
 gn_add_test(readers review_reader gn_readers)
 gn_add_test(readers registry_cursor gn_readers)
@@ -121,6 +131,16 @@ if(GN_NODE_COMPAT_TESTS)
 	gn_add_test(readers node_compat gn_readers)
 	set_tests_properties(gn.readers.node_compat PROPERTIES FIXTURES_REQUIRED gn_reader_compat
 		ENVIRONMENT "TZ=America/New_York;GN_READER_COMPAT_DIR=${_gn_reader_compat_dir};GN_READER_COMPAT_JSON=${_gn_reader_compat_json}")
+
+	#json-completion: LLM の出力の並びを Node 版と C++ 版に渡し、取り出せた値・失敗の文面・頼み直しの指示を比べる
+	set(_gn_json_completion_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/json-completion.json)
+	add_test(NAME gn.distill.json_completion_compat.setup
+		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/json-completion-compat.ts ${_gn_json_completion_json}
+		WORKING_DIRECTORY ${GN_REPO_ROOT})
+	set_tests_properties(gn.distill.json_completion_compat.setup PROPERTIES FIXTURES_SETUP gn_json_completion_compat)
+	gn_add_test(distill json_completion_compat gn_distill)
+	set_tests_properties(gn.distill.json_completion_compat PROPERTIES FIXTURES_REQUIRED gn_json_completion_compat
+		ENVIRONMENT "GN_JSON_COMPLETION_COMPAT_JSON=${_gn_json_completion_json}")
 
 	#URL 検査の突き合わせ (Node 版の WHATWG URL と C++ 版)
 	set(_gn_url_cases_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/url-cases.json)

@@ -10,15 +10,14 @@
 #include <string>
 #include <vector>
 
-#include <portus/net.hpp>
-
 #include "clock/now_ms.hpp"
 #include "json/value.hpp"
+#include "net/fetch.hpp"
 #include "readers/source_reader.hpp"
 
 namespace gn::readers {
 
-using MemoriaFetch = std::function<portus::FetchResponse(const std::string& url, const portus::FetchRequest& request)>;
+using MemoriaFetch = net::Fetch;
 
 struct MemoriaReaderOptions {
 	//日記を遡る最初の月 (含む)。本番は Unix epoch の月、テストは短くしてよい

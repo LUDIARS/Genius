@@ -3,11 +3,11 @@
 Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの。計画・依存の方針・段取りは
 [`spec/plan/cpp-port.md`](../spec/plan/cpp-port.md)。切り替え (W6) までは Node 版が本番で、ここはまだ起動しない。
 
-## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b・W2c)
+## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b・W2c・W3a)
 
 | 場所 | 内容 |
 |---|---|
-| `cmake/GnDependencies.cmake` | 依存の組み立て (Lorica・Portus・Lapilli `cpp/sqlite` は submodule、SQLite と sqlite-vec はハッシュ固定の取得物) |
+| `cmake/GnDependencies.cmake` | 依存の組み立て (Lorica・Portus・Lapilli `cpp/sqlite` と `native/` は submodule、SQLite と sqlite-vec はハッシュ固定の取得物) |
 | `src/db/` | DB を開く (`src/db/database.ts` の移植)・sqlite-vec の静的登録・マイグレーションの実行 (`src/db/migrate.ts`) |
 | `src/db/migrations/` | マイグレーション 13 本 (1 本 = 1 ファイル)。SQL の文面は TS と同じ (`sqlite_master` に残る文面まで揃える) |
 | `src/domain/` | カード・カテゴリの型と検証 (`src/domain/card.ts`・`category.ts` の zod スキーマの移植)、マイグレーションの CHECK が使う統制語彙と上限 (TS の domain/ が正本の値) |
@@ -15,7 +15,9 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/json/` | JS の値としての JSON。key の並び (配列 index の key が先) と `JSON.parse` / `JSON.stringify` を Node と同じにする |
 | `src/readers/` | 取り込み元のリーダ (`src/readers/` の移植)。cursor・batch・Markdown の 3 種・review・JSONL の 2 種 (transcript は全文を持たずに流す)・Memoria (loopback の HTTP を `portus::fetch` で GET だけ)・registry。7 種すべて |
 | `src/cards/` `src/categories/` | カードの保存・版 (revision)・置き換えの鎖・グループのキャッシュ、カテゴリの統制語彙 (`src/cards/`・`src/categories/` の移植) |
-| `src/embedding/` | ベクトルの codec・vec0 の保存と KNN・埋め込みキャッシュ・モデルの記録 (`src/embedding/` の移植。Ollama の client と reembed は W3) |
+| `src/embedding/` | ベクトルの codec・vec0 の保存と KNN・埋め込みキャッシュ・モデルの記録・ローカルの Ollama のクライアント・モデルの入れ替え (reembed) (`src/embedding/` の移植) |
+| `src/distill/` | 蒸留の LLM の backend (claude-cli は `lapilli::process` でシェルなしに起動、ollama は `portus::fetch`)・LLM の出力から JSON を取り出して検証し頼み直す (json-completion)。distillation-service と public gate は W3b |
+| `src/net/` | HTTP の 1 往復の差し替え口・応答を `Response#json` と同じに読む・Ollama のモデル名の比べ方 |
 | `src/config/` | `genius.config.json` の読み込み・環境変数の上書き・検証・解決 (`src/config/` の移植)。port 4230 などはここから引く |
 | `src/elegantia/catalog_port.*` | Excubitor catalog から Elegantia の port を読む限定パーサ (`src/elegantia/catalog-port.ts`) |
 | `src/commands/` `src/main.cpp` | 実行ファイル `genius`。今は `genius migrate` だけ (`npm run migrate` = `src/db/migrate-cli.ts` と同じ出力) |
@@ -37,6 +39,9 @@ UTF-16 とバイトで順の変わる名前・シンボリックリンク・同�
 `gn.text.js_compat` は `Number(string)`・`String(number)` (乱数の double 2 万件を含む)・`JSON.parse` / `JSON.stringify`・`Date.parse` とローカル時刻の年月を
 Node と突き合わせる (ローカル時刻があるので東京とニューヨークの 2 つの TZ で。`gn.readers.node_compat` はニューヨーク)。
 
+`gn.distill.json_completion_compat` は LLM の出力の並び (囲みの前後の説明・括弧を含む説明・BOM・全角空白・壊れた JSON・スキーマの違反) を
+Node 版と C++ 版の json-completion に渡し、取り出せた値・失敗の文面 (`SyntaxError(position N)` の位置まで)・頼み直しの system prompt を比べる。
+
 `gn.cards.node_compat` は `tests/cards/node_compat_cards.json` の入力 (全角空白・絵文字・制御文字・引用符を含む) から
 Node 版が書いたカード・ベクトル・埋め込みキャッシュを C++ 版が読めること、同じ入力から C++ 版が書いた DB を
 `gn.cards.node_compat.compare` が Node 版の DB と列の値 (BLOB はバイト) まで比べて同じであることを確かめる。
@@ -48,6 +53,7 @@ Node 版が書いたカード・ベクトル・埋め込みキャッシュを C+
 | [Portus](https://github.com/LUDIARS/Portus) `cpp/` | submodule `lib/portus` | HTTP サーバ / ルータ・HTTP(S) クライアント・ログ・JSON |
 | [Lorica](https://github.com/LUDIARS/Lorica) | submodule `lib/lorica` (commit `5e8281b` に固定、configure で照合) | 入力の課金・ハードニング |
 | [Lapilli](https://github.com/LUDIARS/Lapilli) `cpp/sqlite` | submodule `lib/lapilli` | SQLite の薄いラッパー |
+| Lapilli `native/` (core・one_shot) | submodule `lib/lapilli` | 子プロセスの起動 (claude CLI)・モデルの役割名の解決。nlohmann_json 3.11.3 をハッシュ固定で取る (crypto と net は作らない) |
 | SQLite 3.53.4 | `better-sqlite3-13.0.3.tgz` 同梱の amalgamation (SHA256 固定) | DB (Node 版と同じ実体・同じコンパイル定義) |
 | sqlite-vec 0.1.9 | GitHub release の amalgamation (SHA256 固定) | `vec0`・`vec_distance_cosine` |
 | OpenSSL 3 | システム | Portus の TLS・暗号 |

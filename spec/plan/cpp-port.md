@@ -105,6 +105,8 @@ Node 組み込み: `node:child_process` (claude CLI の起動 → 自前の `gn:
 | C++20 標準ライブラリ / OS API | — | |
 | Portus `cpp/` | submodule `lib/portus` | HTTP サーバ / ルータ・HTTP(S) クライアント・ログ・JSON |
 | Lapilli `cpp/sqlite` | submodule `lib/lapilli` (既存) | SQLite の薄いラッパー |
+| Lapilli `native/` (core・one_shot) | submodule `lib/lapilli` (W3a から) | 子プロセスの起動 (`lapilli::process`、シェルなし・時間切れ・出力の上限・プロセス木ごと止める)・`claude -p` のモデルの役割名の解決 (`lapilli::one_shot::resolve_model`)。crypto と net は作らない |
+| nlohmann_json 3.11.3 | Lapilli `native/` がハッシュ固定で取る (許可表の依存) | Lapilli `native/` の内部 |
 | OpenSSL 3 | システム (`find_package`) | TLS (Jev)、乱数、SHA-256 |
 | Lorica | submodule `lib/lorica`、`5e8281b` (Manus / Discutere と同じ) | 入力の課金・ハードニング |
 | SQLite 3.53.4 amalgamation | `better-sqlite3-13.0.3.tgz` SHA256 `77e0513d…68cb` (Discutere と同一物) | DB |
@@ -203,6 +205,9 @@ Node 版と挙動を変えたところ。入力の扱いは「Node 版が受け�
 | W2a | JSON の対になっていないサロゲートの escape (`"\ud800"`) | JS の文字列に孤立サロゲートとして入る | U+FFFD にする (UTF-8 の std::string に入れられない) | 取り込み元の JSON (latest.json・JSONL・Memoria の応答) にしか現れず、Node 版も DB へ書くときに U+FFFD になる。違うのは review の本文に埋める `JSON.stringify` の綴りだけ (`"\ud800"` と `"�"`) |
 | W2a | JSON の入れ子の深さ | 上限なし (メモリまで) | 10000 段で「malformed」 | 再帰で読むための上限。取り込み元の JSON にこの深さは無い |
 | W2c | Memoria の時刻 (`updated_at` などの文字列) の `Date.parse` | ES の ISO 形に加えて V8 の古い書式の解釈 (`Jul 1 2026`・`2026/07/01`・RFC 2822 など) も受ける | ES の ISO 形と SQLite の `datetime('now')` の形 (`YYYY-MM-DD HH:MM:SS`、時差が無ければローカル時刻) だけ。ほかは「no valid update timestamp」 | Memoria が書くのはこの 2 つだけ (tasks は SQLite の `datetime('now')`、diary は UTC の ISO)。受けた形の値は夏時間の切り替わりまで V8 と同じ (`gn.text.js_compat` を東京とニューヨークで、`gn.readers.node_compat` をニューヨークで比べる) |
+| W3a | 蒸留の prompt (Tier 2 の transcript) | 流したまま子プロセスの stdin / HTTP の本文へ書く (上限なし) | 渡す直前に 1 つの文字列にし、64 MiB を超えたら DistillationBackendError | `lapilli::process` と `portus::fetch` が文字列を受けるため。claude -p / Ollama の文脈に入る大きさよりずっと大きく、届くのは壊れた入力だけ。流している途中の失敗の文面 (`Failed to stream Claude CLI prompt` / `Ollama completion request failed`) は同じ |
+| W3a | claude CLI の readiness の失敗の文面に入れる stderr | 頭の 4 KiB | stderr が 1 MiB までなら頭の 4 KiB (同じ)、それより長いと末尾 1 MiB の頭の 4 KiB | `lapilli::process` は stderr の末尾を残す。`--version` が 1 MiB を超える stderr を出すことは無い |
+| W3a | Ollama (埋め込み) の応答が JSON の `null` のとき | `Cannot read properties of null` の TypeError | `Ollama /api/tags response is missing models[]` などの EmbeddingError | 壊れた応答の文面だけの差 (どちらも起動を止める) |
 | W2c | Memoria の応答の大きさ | 上限なし | 16 MiB を超えたら「Memoria GET failed」 | Portus の fetch の上限 (外から増える入力に上限を置く)。一覧は 200 件ずつ、詳細は 1 件なので届かない |
 
 ---
@@ -255,7 +260,8 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | W2a (済) | readers の共通部分 (cursor・batch・ファイルの列挙と mtime・Markdown と frontmatter)・Markdown の 3 種 (memory・session-logs・channel-archives)・review、JS と同じ数値と JSON (`gn::text` `gn::json`) | TS のテストを同名で移植、癖のあるファイルのディレクトリを Node 版と C++ 版で読んで結果を綴りまで比べる (`gn.readers.node_compat`、mtimeMs・並び・cursor・本文・metadata・エラー文)、数値と JSON を Node と突き合わせる (`gn.text.js_compat`) |
 | W2b (済) | JSONL の 2 種 (claude・codex)・transcript の流し読み (readline と同じ行の区切り)・Concordia session id の取り出し | `test/readers/jsonl-readers.test.ts` を同名で移植、`gn.readers.node_compat` に JSONL を足す (流し読みの本文と途中のエラー・budget を付けて読み進めた各回の cursor・session id) |
 | W2c (済) | Memoria (HTTP、`portus::fetch`) と registry、JS と同じ `Date.parse` とローカル時刻の年月 (`gn::text::js_date_parse`)・`encodeURIComponent` | `test/readers/memoria-reader.test.ts` と registry のケースを同名で移植、`gn.readers.node_compat` に Memoria を足す (同じ偽の応答を両方へ渡し、時刻の解釈・ページ送り・id の符号化・BOM・不正な UTF-8・エラー文まで比べる)、`gn.text.js_compat` に `Date.parse` を足して東京とニューヨークの 2 つの TZ で比べる |
-| W3 | distill (claude-cli / ollama)・classify (text-llm / Jev)・public gate | 偽 CLI・偽サーバで同じ要求・同じ解釈 |
+| W3a (済) | 蒸留の LLM の backend (claude-cli は `lapilli::process`、ollama は `portus::fetch`)・JSON の取り出しと検証と頼み直し (json-completion)・埋め込みの Ollama のクライアント・reembed、V8 の `JSON.parse` のエラーの位置 (`gn::json::v8_json_error_position`) | `test/distill/json-completion.test.ts`・`backend-readiness.test.ts`・`test/embedding-client.test.ts`・`test/reembed.test.ts` を同名で移植 (偽の claude CLI は C++ の実行ファイル)、`gn.distill.json_completion_compat` で LLM の出力の並びを Node 版と C++ 版に渡して取り出せた値・失敗の文面・頼み直しの指示を比べる、`gn.text.js_compat` に壊れた JSON の SyntaxError の位置を足す |
+| W3b | distillation-service・public gate・classify (text-llm / Jev / 開示の振り分け)・カテゴリの語彙 | 偽 LLM・偽サーバで同じ要求・同じ解釈 |
 | W4 | ingest・questions・outcome・seats・elegantia・feedback・stats・query | ingest run の状態遷移と失敗の隔離 |
 | W5 | HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP | golden 全件一致 (意図した差を除く) |
 | W6 | 切り替え: `excubitor.catalog.yaml` の `command` を C++ の実行ファイルに (他リポの慣行どおり `runtime: node` のまま)、`viewer` を外す、本社の Windows 確認、spec/README の更新 | 本社で起動スモークと 1 日分の ingest |

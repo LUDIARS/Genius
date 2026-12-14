@@ -42,9 +42,14 @@ target_include_directories(gn_text PUBLIC src)
 gn_target(gn_text)
 
 #json: JS の値としての JSON (key の並び・JSON.parse・JSON.stringify を Node と同じに)
-add_library(gn_json STATIC src/json/parse.cpp src/json/stringify.cpp src/json/value.cpp)
+add_library(gn_json STATIC src/json/parse.cpp src/json/stringify.cpp src/json/v8_parse_error.cpp src/json/value.cpp)
 target_link_libraries(gn_json PUBLIC gn_text)
 gn_target(gn_json)
+
+#net: HTTP の 1 往復 (portus::fetch) の差し替え口・応答を Response#json と同じに読む・Ollama のモデル名
+add_library(gn_net STATIC src/net/fetch.cpp src/net/ollama_model.cpp src/net/response_json.cpp)
+target_link_libraries(gn_net PUBLIC gn_json portus::portus)
+gn_target(gn_net)
 
 #support: 時計 (Date.now) と ULID
 add_library(gn_support STATIC src/clock/now_ms.cpp src/ids/ulid.cpp)
@@ -104,15 +109,17 @@ add_library(gn_cards STATIC
 target_link_libraries(gn_cards PUBLIC gn_db gn_domain gn_support portus::portus)
 gn_target(gn_cards)
 
-#embedding: ベクトルの符号化・vec0・埋め込みの記憶・モデルの登録 (src/embedding/ のうち外部に繋がない部分)
+#embedding: ベクトルの符号化・vec0・埋め込みの記憶・モデルの登録・ローカルの Ollama のクライアント・モデルの入れ替え (src/embedding/)
 add_library(gn_embedding STATIC
 	src/embedding/cached_embedding_client.cpp
 	src/embedding/embedding_cache.cpp
 	src/embedding/model_registry.cpp
+	src/embedding/ollama_client.cpp
+	src/embedding/reembed.cpp
 	src/embedding/vector_codec.cpp
 	src/embedding/vector_store.cpp
 )
-target_link_libraries(gn_embedding PUBLIC gn_cards)
+target_link_libraries(gn_embedding PUBLIC gn_cards gn_config gn_net)
 gn_target(gn_embedding)
 
 #readers: 取り込み元を読むリーダ (src/readers/ の移植)
@@ -138,8 +145,21 @@ add_library(gn_readers STATIC
 	src/readers/text_file.cpp
 	src/readers/tier_two_jsonl_reader.cpp
 )
-target_link_libraries(gn_readers PUBLIC gn_json gn_config gn_support portus::portus)
+target_link_libraries(gn_readers PUBLIC gn_json gn_config gn_net gn_support)
 gn_target(gn_readers)
+
+#distill: 蒸留の LLM の backend (claude-cli は lapilli::process で起動、ollama は portus::fetch)・JSON の取り出しと検証
+add_library(gn_distill STATIC
+	src/distill/claude_cli_llm.cpp
+	src/distill/claude_model.cpp
+	src/distill/create_distill_llm.cpp
+	src/distill/distill_llm.cpp
+	src/distill/json_completion.cpp
+	src/distill/ollama_llm.cpp
+	src/distill/prompt_text.cpp
+)
+target_link_libraries(gn_distill PUBLIC gn_readers gn_net gn_config Lapilli::core Lapilli::one_shot)
+gn_target(gn_distill)
 
 #commands: CLI のサブコマンド (W1b では migrate だけ)
 add_library(gn_commands STATIC

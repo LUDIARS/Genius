@@ -11,6 +11,7 @@
 #include "../check.hpp"
 #include "json/parse.hpp"
 #include "json/stringify.hpp"
+#include "json/v8_parse_error.hpp"
 #include "text/js_date.hpp"
 #include "text/js_number.hpp"
 
@@ -100,6 +101,23 @@ GN_TEST("reads the local year and month exactly as Date#getFullYear and getMonth
 		GN_CHECK_EQ(static_cast<double>(local.year), item.find("year")->as_number());
 		GN_CHECK_EQ(static_cast<double>(local.month), item.find("month")->as_number());
 	}
+}
+
+GN_TEST("finds the SyntaxError position exactly as V8 reports it") {
+	const auto data = expectations();
+	std::size_t count = 0;
+	for (const auto& item : data.find("jsonErrors")->as_array()) {
+		const auto& input = item.find("input")->as_string();
+		const auto* expected = item.find("position");
+		const auto actual = gn::json::v8_json_error_position(input);
+		const std::string actual_text = actual ? std::to_string(*actual) : "none";
+		const std::string expected_text = expected->is_null() ? "none" : gn::text::js_number_to_string(expected->as_number());
+		if (actual_text != expected_text) {
+			throw gn::test::Failure("JSON.parse(" + gn::json::stringify(gn::json::Value(input)) + "): C++ " + actual_text + ", Node " + expected_text);
+		}
+		++count;
+	}
+	GN_CHECK(count > 500);
 }
 
 GN_TEST_MAIN()
