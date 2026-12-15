@@ -104,6 +104,8 @@ add_library(gn_cards STATIC
 	src/cards/card_group_cache.cpp
 	src/cards/card_group_key.cpp
 	src/cards/card_repository.cpp
+	src/cards/card_rules.cpp
+	src/cards/card_revision.cpp
 	src/cards/card_revision_repository.cpp
 	src/cards/card_row.cpp
 	src/cards/supersede_chain.cpp
@@ -205,8 +207,10 @@ add_library(gn_pg STATIC
 	src/pg/migrate.cpp
 	src/pg/migrations/baseline_v13.cpp
 	src/pg/migrations/migrations.cpp
+	src/pg/migrations/v14_card_store.cpp
 	src/pg/pool.cpp
 	src/pg/session.cpp
+	src/pg/values.cpp
 	src/pg/wire.cpp
 )
 target_include_directories(gn_pg PUBLIC src)
@@ -215,6 +219,15 @@ if(WIN32)
 	target_link_libraries(gn_pg PRIVATE ws2_32)
 endif()
 gn_target(gn_pg)
+
+#pg_cards: cards・categories・revisions の repository の PostgreSQL 版 (PG-b)。規則は gn_cards と同じもの (cards/card_rules)
+add_library(gn_pg_cards STATIC
+	src/cards/pg_card_repository.cpp
+	src/cards/pg_card_revision_repository.cpp
+	src/categories/pg_category_repository.cpp
+)
+target_link_libraries(gn_pg_cards PUBLIC gn_cards gn_pg)
+gn_target(gn_pg_cards)
 
 #commands: CLI のサブコマンド (migrate と migrate --postgres)
 add_library(gn_commands STATIC

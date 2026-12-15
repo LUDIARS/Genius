@@ -7,20 +7,11 @@
 
 #include <lapilli/sqlite.hpp>
 
+#include "cards/card_revision.hpp"
 #include "clock/now_ms.hpp"
 #include "ids/ulid.hpp"
 
 namespace gn::cards {
-
-struct CardRevision {
-	std::string id;
-	std::string card_id;
-	std::vector<std::string> changed_fields;
-	std::string changed_by;	//"ui" | "api" | "cli"
-	std::int64_t changed_at = 0;
-
-	bool operator==(const CardRevision&) const = default;
-};
 
 struct CardRevisionRepositoryOptions {
 	ids::IdFactory id_factory;

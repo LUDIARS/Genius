@@ -22,7 +22,9 @@ std::string build_columns(const std::string& prefix, const char* separator) {
 	return out;
 }
 
-std::vector<std::string> parse_tags(const std::string& value, const std::string& card_id) {
+}
+
+std::vector<std::string> decode_tags(const std::string& value, const std::string& card_id) {
 	portus::Json decoded;
 	try {
 		decoded = portus::Json::parse(value);
@@ -40,8 +42,6 @@ std::vector<std::string> parse_tags(const std::string& value, const std::string&
 	return tags;
 }
 
-}
-
 const std::string CLONE_CARD_COLUMNS = build_columns("", ", ");
 
 std::string qualified_clone_card_columns(const std::string& alias) { return build_columns(alias + ".", ", "); }
@@ -55,7 +55,7 @@ domain::CloneCard map_clone_card_row(const lapilli::sqlite::Statement& row, int 
 	card.situation = row.column_text(c + 4);
 	card.judgment = row.column_text(c + 5);
 	card.rationale = row.column_text(c + 6);
-	card.tags = parse_tags(row.column_text(c + 7), card.id);
+	card.tags = decode_tags(row.column_text(c + 7), card.id);
 	card.source_ref = row.column_text(c + 8);
 	card.source_tier = static_cast<int>(row.column_int64(c + 9));
 	card.confidence = row.column_double(c + 10);

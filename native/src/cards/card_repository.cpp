@@ -1,103 +1,16 @@
 #include "cards/card_repository.hpp"
 
 #include <stdexcept>
-#include <unordered_set>
 #include <utility>
 
 #include "cards/active_card_sql.hpp"
 #include "cards/card_row.hpp"
-#include "domain/card_schema.hpp"
-#include "domain/validation_error.hpp"
-#include "text/js_string.hpp"
 
 namespace gn::cards {
 namespace {
 
 using domain::CloneCard;
 using lapilli::sqlite::Statement;
-
-constexpr std::int64_t MAX_SAFE_INTEGER = 9007199254740991LL;
-
-void assert_pagination_integer(std::int64_t value, const char* name, std::int64_t minimum) {
-	if (value < minimum || value > MAX_SAFE_INTEGER) {
-		throw std::invalid_argument(std::string(name) + " must be an integer >= " + std::to_string(minimum));
-	}
-}
-
-//ORDER BY を決まった列から組み立てる。並べ替えの列が重なってもページが揺れないよう id を後ろに足す
-std::string build_order_by(const std::string& sort, const std::string& order) {
-	std::string column;
-	if (sort == "createdAt") column = "created_at";
-	else if (sort == "confidence") column = "confidence";
-	else throw std::invalid_argument("Unsupported card sort field: " + sort);
-	if (order != "asc" && order != "desc") throw std::invalid_argument("Unsupported card sort order: " + order);
-	const std::string direction = order == "asc" ? "ASC" : "DESC";
-	return column + " " + direction + ", id " + direction;
-}
-
-//作るときの入力を整える。decided_by / discard_reason は必ず確定させる (省略 = null)
-struct NormalizedCreate {
-	domain::DistilledCard card;
-	std::string source_ref;
-	int source_tier = 1;
-	std::optional<std::string> decided_by;
-	std::optional<std::string> discard_reason;
-};
-
-NormalizedCreate normalize_create_input(const domain::DistilledCard& distilled, const std::string& source_ref, int source_tier,
-	const std::optional<std::string>& decided_by, const std::optional<std::string>& discard_reason) {
-	NormalizedCreate out;
-	out.card = domain::parse_distilled_card(distilled);
-	out.source_ref = text::js_trim(source_ref);
-	if (out.source_ref.empty()) throw std::invalid_argument("sourceRef must not be empty");
-	if (source_tier != 1 && source_tier != 2) throw std::invalid_argument("sourceTier must be 1 or 2");
-	out.source_tier = source_tier;
-	if (decided_by) out.decided_by = domain::parse_decision_author(*decided_by);
-	if (discard_reason) out.discard_reason = domain::parse_discard_reason(*discard_reason);
-	return out;
-}
-
-//null = active。それ以外は使える epoch ms (正の安全な整数)
-void assert_retired_at(const std::optional<std::int64_t>& retired_at) {
-	if (retired_at && (*retired_at <= 0 || *retired_at > MAX_SAFE_INTEGER)) {
-		throw std::invalid_argument("card retiredAt must be a positive epoch-millisecond integer or null");
-	}
-}
-
-//discard の 2 列は揃って付くか、どちらも付かない (migration 013 の CHECK)
-void assert_discard_pair(const std::optional<std::int64_t>& discarded_at, const std::optional<std::string>& reason) {
-	if (discarded_at.has_value() != reason.has_value()) {
-		throw std::invalid_argument("card discardedAt and discardReason must be set together");
-	}
-	if (discarded_at && (*discarded_at <= 0 || *discarded_at > MAX_SAFE_INTEGER)) {
-		throw std::invalid_argument("card discardedAt must be a positive epoch-millisecond integer or null");
-	}
-}
-
-CloneCard assert_clone_card(const CloneCard& card) {
-	const NormalizedCreate normalized = normalize_create_input(card, card.source_ref, card.source_tier, card.decided_by, card.discard_reason);
-	if (text::js_trim(card.id).empty()) throw std::invalid_argument("card id must not be empty");
-	if (card.created_at < -MAX_SAFE_INTEGER || card.created_at > MAX_SAFE_INTEGER || card.updated_at < -MAX_SAFE_INTEGER ||
-		card.updated_at > MAX_SAFE_INTEGER) {
-		throw std::invalid_argument("card timestamps must be epoch-millisecond integers");
-	}
-	if (card.superseded_by && *card.superseded_by == card.id) throw std::invalid_argument("a card cannot supersede itself");
-	assert_retired_at(card.retired_at);
-	assert_discard_pair(card.discarded_at, normalized.discard_reason);
-	CloneCard out;
-	static_cast<domain::DistilledCard&>(out) = normalized.card;
-	out.id = card.id;
-	out.source_ref = normalized.source_ref;
-	out.source_tier = normalized.source_tier;
-	out.decided_by = normalized.decided_by;
-	out.superseded_by = card.superseded_by;
-	out.retired_at = card.retired_at;
-	out.discarded_at = card.discarded_at;
-	out.discard_reason = normalized.discard_reason;
-	out.created_at = card.created_at;
-	out.updated_at = card.updated_at;
-	return out;
-}
 
 }
 
@@ -114,19 +27,7 @@ std::string CardRepository::write_version() {
 }
 
 CloneCard CardRepository::prepare_create(const domain::CreateCardInput& input) {
-	const NormalizedCreate normalized = normalize_create_input(input, input.source_ref, input.source_tier, input.decided_by, input.discard_reason);
-	const std::int64_t timestamp = clock_();
-	CloneCard card;
-	static_cast<domain::DistilledCard&>(card) = normalized.card;
-	card.id = id_factory_();
-	card.source_ref = normalized.source_ref;
-	card.source_tier = normalized.source_tier;
-	card.decided_by = normalized.decided_by;
-	card.discard_reason = normalized.discard_reason;
-	if (normalized.discard_reason) card.discarded_at = timestamp;
-	card.created_at = timestamp;
-	card.updated_at = timestamp;
-	return card;
+	return build_new_card(input, id_factory_, clock_);
 }
 
 CloneCard CardRepository::create(const domain::CreateCardInput& input) {
@@ -136,8 +37,8 @@ CloneCard CardRepository::create(const domain::CreateCardInput& input) {
 }
 
 void CardRepository::insert(const CloneCard& card) {
-	const CloneCard n = assert_clone_card(card);
-	assert_supersede_chain(n.id, n.superseded_by);
+	const CloneCard n = check_clone_card(card);
+	assert_supersede_chain(n.id, n.superseded_by, superseded_by_lookup());
 	auto statement = database_.prepare(
 		"INSERT INTO clone_cards(\n"
 		"  id, domain, visibility, category, situation, judgment, rationale, tags,\n"
@@ -152,8 +53,8 @@ void CardRepository::insert(const CloneCard& card) {
 }
 
 void CardRepository::save(const CloneCard& card) {
-	const CloneCard n = assert_clone_card(card);
-	assert_supersede_chain(n.id, n.superseded_by);
+	const CloneCard n = check_clone_card(card);
+	assert_supersede_chain(n.id, n.superseded_by, superseded_by_lookup());
 	auto statement = database_.prepare(
 		"UPDATE clone_cards SET\n"
 		"  domain = ?, visibility = ?, category = ?, situation = ?, judgment = ?,\n"
@@ -224,27 +125,7 @@ CloneCard CardRepository::require_by_id(const std::string& id) {
 }
 
 CloneCard CardRepository::prepare_patch(const CloneCard& card, const domain::CardPatch& patch) {
-	domain::DistilledCard merged;
-	merged.domain = patch.domain ? domain::parse_domain(*patch.domain) : card.domain;
-	merged.visibility = patch.visibility ? domain::parse_visibility(*patch.visibility) : card.visibility;
-	merged.category = patch.category ? *patch.category : card.category;
-	merged.situation = patch.situation.value_or(card.situation);
-	merged.judgment = patch.judgment.value_or(card.judgment);
-	merged.rationale = patch.rationale.value_or(card.rationale);
-	merged.tags = patch.tags.value_or(card.tags);
-	merged.confidence = patch.confidence.value_or(card.confidence);
-	const domain::DistilledCard distilled = domain::parse_distilled_card(merged);
-
-	const std::optional<std::string> superseded_by = patch.superseded_by ? *patch.superseded_by : card.superseded_by;
-	if (superseded_by && *superseded_by == card.id) throw std::invalid_argument("a card cannot supersede itself");
-	assert_supersede_chain(card.id, superseded_by);
-
-	CloneCard out = card;
-	static_cast<domain::DistilledCard&>(out) = distilled;
-	out.superseded_by = superseded_by;
-	out.retired_at = next_retired_at(card, patch.retired);
-	out.updated_at = clock_();
-	return out;
+	return apply_card_patch(card, patch, superseded_by_lookup(), clock_);
 }
 
 CloneCard CardRepository::update(const std::string& id, const domain::CardPatch& patch) {
@@ -260,45 +141,38 @@ std::vector<CloneCard> CardRepository::read_cards(Statement& statement) {
 }
 
 std::vector<CloneCard> CardRepository::list(const CardListFilters& filters) {
-	assert_pagination_integer(filters.limit, "limit", 1);
-	assert_pagination_integer(filters.offset, "offset", 0);
+	const CheckedListFilters checked = check_list_filters(filters);
+	const std::string order_by = build_order_by(filters.sort, filters.order);
 
 	std::vector<std::string> clauses;
 	std::vector<std::string> parameters;	//文字列の値だけ。limit / offset は後ろで整数として bind する
-	if (filters.domain) {
+	if (checked.domain) {
 		clauses.push_back("domain = ?");
-		parameters.push_back(domain::parse_domain(*filters.domain));
+		parameters.push_back(*checked.domain);
 	}
-	if (filters.visibility) {
+	if (checked.visibility) {
 		clauses.push_back("visibility = ?");
-		parameters.push_back(domain::parse_visibility(*filters.visibility));
+		parameters.push_back(*checked.visibility);
 	}
-	if (filters.category) {
-		const std::string category = text::js_trim(*filters.category);
-		if (category.empty()) throw std::invalid_argument("category must not be empty");
+	if (checked.category) {
 		clauses.push_back("category = ?");
-		parameters.push_back(category);
+		parameters.push_back(*checked.category);
 	}
 	//active でない印はそれぞれ別に外す (UI が置き換え済みと退役済みを分けて見られるように、§5)
 	if (!filters.include_superseded) clauses.push_back(not_superseded_condition());
 	if (!filters.include_retired) clauses.push_back(not_retired_condition());
 	if (!filters.include_discarded) clauses.push_back(not_discarded_condition());
-	if (filters.tag) {
-		const std::string tag = text::js_trim(*filters.tag);
-		if (tag.empty()) throw std::invalid_argument("tag must not be empty");
+	if (checked.tag) {
 		clauses.push_back("EXISTS (SELECT 1 FROM json_each(clone_cards.tags) WHERE value = ?)");
-		parameters.push_back(tag);
+		parameters.push_back(*checked.tag);
 	}
-	if (filters.query) {
-		const std::string query = text::js_trim(*filters.query);
-		if (query.empty()) throw std::invalid_argument("query must not be empty");
+	if (checked.query) {
 		clauses.push_back("(situation LIKE ? OR judgment LIKE ? OR rationale LIKE ?)");
-		const std::string like = "%" + query + "%";
+		const std::string like = "%" + *checked.query + "%";
 		parameters.insert(parameters.end(), { like, like, like });
 	}
 	std::string where;
 	for (const auto& clause : clauses) where += (where.empty() ? "WHERE " : " AND ") + clause;
-	const std::string order_by = build_order_by(filters.sort, filters.order);
 
 	auto statement = database_.prepare("SELECT " + CLONE_CARD_COLUMNS + "\n FROM clone_cards " + where + "\n ORDER BY " + order_by +
 		"\n LIMIT ? OFFSET ?");
@@ -340,24 +214,12 @@ std::int64_t CardRepository::count(const CardCountOptions& options) {
 	return *count;
 }
 
-//退役の意図から保存する時刻を決める。退役済みをもう一度退役させても最初の時刻を保ち、戻すと消す
-std::optional<std::int64_t> CardRepository::next_retired_at(const CloneCard& card, std::optional<bool> retired) {
-	if (!retired) return card.retired_at;
-	if (!*retired) return std::nullopt;
-	return card.retired_at ? card.retired_at : std::optional<std::int64_t>(clock_());
-}
-
-void CardRepository::assert_supersede_chain(const std::string& card_id, const std::optional<std::string>& replacement_id) {
-	std::optional<std::string> next = replacement_id;
-	std::unordered_set<std::string> visited;
-	while (next) {
-		if (*next == card_id) throw std::invalid_argument("supersededBy would create a cycle for card " + card_id);
-		if (visited.contains(*next)) throw std::invalid_argument("supersededBy chain already contains a cycle at card " + *next);
-		visited.insert(*next);
-		const auto replacement = get_by_id(*next);
-		if (!replacement) throw std::invalid_argument("Superseding card not found: " + *next);
-		next = replacement->superseded_by;
-	}
+SupersededByLookup CardRepository::superseded_by_lookup() {
+	return [this](const std::string& id) -> std::optional<std::optional<std::string>> {
+		auto card = get_by_id(id);
+		if (!card) return std::nullopt;
+		return card->superseded_by;
+	};
 }
 
 }

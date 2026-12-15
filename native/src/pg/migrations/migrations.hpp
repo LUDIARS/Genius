@@ -1,7 +1,7 @@
 #pragma once
 //PostgreSQL 版の全マイグレーション (版の昇順)
-//  版の番号は SQLite 版 (src/db/migrations/) と揃える。PostgreSQL 版は SQLite の v13 までを 1 本の基準 (v13) にまとめて始め、
-//  v14 以降は両方に同じ番号で足す (W6 で Node 版の SQLite から移し終えたら SQLite 版を止める)
+//  PostgreSQL 版は SQLite 版 (src/db/migrations/) の v13 までを 1 本の基準 (v13) にまとめて始める。
+//  SQLite 版は v13 で止める (Node 版は機能を足さず W7 で消す、2026-12-15)。v14 以降は PostgreSQL 版だけに足す
 #include <span>
 
 #include "pg/migrations/migration.hpp"
@@ -12,5 +12,7 @@ std::span<const PgMigration> all_pg_migrations();
 
 //v13 の基準 (baseline_v13.cpp)
 const PgMigration& baseline_v13();
+//v14 カードの repository の書き込み版・改訂の記録順・カテゴリの初期の語彙 (v14_card_store.cpp)
+const PgMigration& v14_card_store();
 
 }
