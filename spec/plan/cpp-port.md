@@ -31,7 +31,7 @@ Node + TypeScript のサービス (`src/`) を C++ の実行ファイル (`nativ
 | 蒸留の LLM の認証 | 個人で蒸留するならサブスク (claude CLI のログイン) でよい (2026-12-14)。Nexus PR #1 は main に入った (`5b3074e`) |
 | outcome の確かめ方 | 行動ログ (Memoria のライフログ) を元にする (2026-12-14)。設計は `spec/feature/outcome-lifelog.md` |
 | 行動ログの読む範囲 | 読める行動ログは全部読む (位置・訪問・食事・Discord の動き・ブラウジング・アプリ・傾向も)。カードの domain を問わない。処理はローカルだけ (2026-12-14) |
-| 行動ログの outcome の実装先・確定の入口・既定値 | C++ 版だけ (PostgreSQL の版 14、W4b の後)。Node 版には作らず W7 で撤去。確定は Discord に限らない API (`/api/clone/outcome-proposals`) で、外へ転送してよいのは種類・件数・期間と verdict・確からしさだけ。既定値は 14 日・上位 30 件・類似度 0.35・下限なし (2026-12-15) |
+| 行動ログの outcome の実装先・確定の入口・既定値 | C++ 版だけ (PostgreSQL の版 15、W4b の後)。Node 版には作らず W7 で撤去。確定は Discord に限らない API (`/api/clone/outcome-proposals`) で、外へ転送してよいのは種類・件数・期間と verdict・確からしさだけ。既定値は 14 日・上位 30 件・類似度 0.35・下限なし (2026-12-15) |
 | Node 版の撤去の時期 | C++ 版が動いた (W6 の切り替えで本番が C++ になり、起動スモークと 1 日分の ingest が通った) 後に W7 で消す。それまで Node 版には機能を足さない (2026-12-15) |
 | Memoria の notes | Tabula が local モードのときだけ読み、それ以外は警告して飛ばす (2026-12-14、8 の 9) |
 | catalog の port の先頭 0 | ConfigError で断る (2026-12-14)。YAML 1.1 は 8 進数として読むため。Node 版と C++ 版の両方 |
@@ -290,10 +290,10 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | W3c (済) | classify はローカルのテキスト LLM (`TextLlmClassifier`) と `create_classifier` だけ。Jev (TypeSafe AI) と開示の振り分けは移さない (8 の 10) | TS に専用のテストが無いので C++ 版でテストを足し、`gn.classify.classify_compat` で本物の TextLlmClassifier を Node 版と C++ 版で動かして依頼と判定・失敗の文面を比べる。`test/classify/jev-classifier.test.ts`・`disclosure-routing.test.ts` は移さない (TS 版と一緒に W7 で消える) |
 | W4a (済) | DB を使わない判断の規則: outcome の返信の読み方・期間・一致率・投稿文、席のラベルと確定、アーカイブの閾値、Elegantia への写しと対象の判定、ingest の失敗の分類と終わったセッションの末尾の未回答。Augur の契約 C-1〜C-7・C-9・C-10 を C++ へ付け替え (これで 11 本すべて) | 対応する TS のテストのうち DB を使わない describe を同名で移植、`gn.outcome.judgment_compat` で癖のある入力 (全角・サロゲートの切れ目・パスの形) を Node 版と C++ 版に渡して結果を綴りまで比べる |
 | PG-a | `gn::pg` (libpq で `portus::DbPool` を実装、Actio の方式)・PostgreSQL 版の v13 の基準スキーマとマイグレーションの実行 (advisory lock)・`genius migrate --postgres`・CI に PostgreSQL 16 + pgvector | 本物の PostgreSQL で制約違反・期限切れ・プールの上限・同時の migrate・スキーマの CHECK と外部キー・正確な L2 の近傍を確かめる (`gn.pg.*`) |
-| PG-b | cards・categories・revisions の repository を PostgreSQL へ | W1c のテストを PostgreSQL で同名で通す |
+| PG-b (済) | cards・categories・revisions の repository を PostgreSQL へ (`PgCardRepository`・`PgCardRevisionRepository`・`PgCategoryRepository`)。検証・整形・置き換えの鎖の検査は SQLite 版と同じ `cards/card_rules` を使う。PostgreSQL の版 14 (書き込み版の表とトリガ・改訂の挿入順の連番・カテゴリの初期の語彙) | W1c のテストを PostgreSQL で同名で通す (ケースは `*_cases.inc` を SQLite 版と共有)。SQLite と揃える所 (LIKE の ASCII だけの大文字小文字・wildcard・escape なし、COLLATE "C" のバイト順) をどちらの版でも同じケースで確かめる。別接続の commit を書き込み版が拾い、rollback は拾わない |
 | PG-c | embedding (vector store・cache・model registry・reembed) を PostgreSQL へ | 同じベクトルから Node 版 (vec0) と同じ近傍・距離を返す |
 | W4b〜 | ingest・questions・outcome・seats・elegantia・feedback・stats・query の DB を使う部分 (repository・service) を PostgreSQL で | ingest run の状態遷移と失敗の隔離 |
-| W4c | 行動ログからの outcome の案 (`spec/feature/outcome-lifelog.md`): PostgreSQL の版 14 (`card_outcome_proposals`)・Memoria の行動ログの読み手・ローカルの絞り込みと判定・確定の API。Node 版には作らない | 偽の Memoria と偽の Ollama で「外へ出る呼び出しが無い」こと、確定・修正・却下の記録 |
+| W4c | 行動ログからの outcome の案 (`spec/feature/outcome-lifelog.md`): PostgreSQL の版 15 (`card_outcome_proposals`)・Memoria の行動ログの読み手・ローカルの絞り込みと判定・確定の API。Node 版には作らない | 偽の Memoria と偽の Ollama で「外へ出る呼び出しが無い」こと、確定・修正・却下の記録 |
 | W5 | HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP | golden 全件一致 (意図した差を除く) |
 | W6 | 切り替え: `excubitor.catalog.yaml` の `command` を C++ の実行ファイルに (他リポの慣行どおり `runtime: node` のまま)、`viewer` を外す、本社の Windows 確認、spec/README の更新 | 本社で起動スモークと 1 日分の ingest |
 | W7 | TS 版の撤去 (`src/`・`test/`・`ui/`・npm 依存)。golden の記録スクリプトだけ撤去時点の値で固定。**C++ 版が本番で動いたのを確かめた後** に行う (2026-12-15 決定)。hooks は Node のまま残す | W6 の起動スモークと 1 日分の ingest が通っていること |
@@ -312,15 +312,20 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
      非同期の API と poll で絶対の期限、1 行ずつ受ける、遊んでいる接続は捨てて張り直す)。引数はすべて文字列 (Portus の約束)。
      制約違反などは `StatementRejected` (SQLSTATE と制約名だけを持ち、サーバの文面は持たない)、期限切れは `DbTimeout`、
      結果が読み切れなかった接続は捨てる。repository は `gn::pg::Session` (1 本借りて文ごとに期限を付ける・`transaction`) を通す。
-   - **スキーマ**: SQLite 版の v13 (001〜013) を 1 本の基準 (版 13、`baseline_from_sqlite_v13`) にまとめる。版の番号は SQLite 版と揃え、
-     v14 以降は両方に同じ番号で足す。型は時刻と件数が BIGINT、REAL が DOUBLE PRECISION、BLOB が BYTEA、JSON の配列は TEXT のまま
+   - **スキーマ**: SQLite 版の v13 (001〜013) を 1 本の基準 (版 13、`baseline_from_sqlite_v13`) にまとめる。SQLite 版は v13 で止め
+     (Node 版は機能を足さず W7 で消す)、v14 以降は PostgreSQL 版だけに足す。型は時刻と件数が BIGINT、REAL が DOUBLE PRECISION、BLOB が BYTEA、JSON の配列は TEXT のまま
      (Node 版と同じ綴りを持つ) で `IS JSON ARRAY` を CHECK。カテゴリの検査は外部キー (4.6)。1 本ずつトランザクションで当て、
      各トランザクションの頭で `pg_advisory_xact_lock` を取る。
+   - **SQLite に合わせる所 (PG-b)**: 書き込み版は SQLite の `PRAGMA data_version` に代えて、v14 の `genius_write_versions` を
+     `clone_cards` の行ごと・TRUNCATE のトリガで進める (別接続の commit を拾い、0 行の UPDATE と rollback は拾わない)。改訂の同じミリ秒の
+     中の順は rowid に代えて v14 の `seq` (IDENTITY)。文字列の並びと比較は `COLLATE "C"` (BINARY と同じバイト順)。本文の検索は SQLite の
+     LIKE と同じく ASCII だけ大文字小文字を畳み (`translate`)、`%` `_` は wildcard、`ESCAPE ''`。カテゴリの初期の語彙 (SQLite 版の
+     migration 3・9 の 9 件) は v14 で入れる (基準は表しか作らない)。
    - **ベクトル**: `clone_vec` は `vector(1024)`。vec0 の既定と同じ L2 距離 (`<->`) で、索引を張らずに全件の正確な距離で探す
      (Node 版と同じ近傍を返すため。HNSW などの近似索引は件数が増えてから判断する)。
    - **データの移行**: W6 の切り替えで SQLite → PostgreSQL を 1 回だけ流す。Node 版は切り替えまで SQLite のまま。W1a〜W1c の SQLite の実装は
      移行ツールの読み手として残し、既定の `genius migrate` も W6 までは SQLite (`--postgres` で PostgreSQL)。
-   - **段**: PG-a (ドライバ・スキーマ・migrate、済) → PG-b (cards・categories) → PG-c (embedding) → W4b〜 (7 章)。
+   - **段**: PG-a (ドライバ・スキーマ・migrate、済) → PG-b (cards・categories、済) → PG-c (embedding) → W4b〜 (7 章)。
    - **テスト**: `GN_TEST_DATABASE_URL` のサーバにテストごとの使い捨てスキーマを作る。URL が無ければ ctest で「飛ばした」(77) になり、
      CI は `GN_REQUIRE_TEST_DATABASE=1` で無いことを失敗にする (pgvector/pgvector:pg16 のサービス)。
 2. ~~MCP を手書きするか~~ → 手書き (4.6 の受け入れに含む)。

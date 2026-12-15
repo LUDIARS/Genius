@@ -33,20 +33,21 @@ const char* INSERT_CARD = "INSERT INTO clone_cards (id, domain, visibility, situ
 
 }
 
-GN_TEST("applies the v13 baseline once and records it") {
+GN_TEST("applies the v13 baseline and v14 once and records them") {
 	gn::test::TestSchema schema;
 	auto pool = schema.pool();
-	GN_CHECK(gn::pg::run_pg_migrations(*pool, gn::pg::all_pg_migrations(), [] { return std::int64_t{ 1234 }; }) == std::vector<int>{ 13 });
+	GN_CHECK(gn::pg::run_pg_migrations(*pool, gn::pg::all_pg_migrations(), [] { return std::int64_t{ 1234 }; }) == (std::vector<int>{ 13, 14 }));
 	GN_CHECK(gn::pg::run_pg_migrations(*pool).empty());
 	gn::pg::Session session(*pool);
-	const auto rows = session.query("SELECT version, name, applied_at FROM schema_migrations");
-	GN_CHECK_EQ(rows.size(), std::size_t{ 1 });
+	const auto rows = session.query("SELECT version, name, applied_at FROM schema_migrations ORDER BY version");
+	GN_CHECK_EQ(rows.size(), std::size_t{ 2 });
 	GN_CHECK_EQ(*rows[0][0], std::string("13"));
 	GN_CHECK_EQ(*rows[0][1], std::string("baseline_from_sqlite_v13"));
 	GN_CHECK_EQ(*rows[0][2], std::string("1234"));
+	GN_CHECK_EQ(*rows[1][0], std::string("14"));
 }
 
-GN_TEST("creates the same tables as SQLite v13 (vec0 shadow tables aside)") {
+GN_TEST("creates the same tables as SQLite v13 (vec0 shadow tables aside) plus the v14 write versions") {
 	gn::test::TestSchema schema;
 	auto pool = schema.pool();
 	(void)gn::pg::run_pg_migrations(*pool);
@@ -57,7 +58,7 @@ GN_TEST("creates the same tables as SQLite v13 (vec0 shadow tables aside)") {
 	for (const auto& row : rows) names.push_back(*row[0]);
 	const std::vector<std::string> expected{ "card_categories", "card_feedback", "card_outcome_followups", "card_outcomes",
 		"card_seat_proposals", "card_seats", "clone_card_revisions", "clone_cards", "clone_vec", "distill_runs", "elegantia_outbox",
-		"embedding_cache", "embedding_meta", "ingest_failures", "ingest_state", "query_log", "question_answers", "question_targets",
+		"embedding_cache", "embedding_meta", "genius_write_versions", "ingest_failures", "ingest_state", "query_log", "question_answers", "question_targets",
 		"questions", "schema_migrations" };
 	GN_CHECK(names == expected);
 }
@@ -102,7 +103,7 @@ GN_TEST("concurrent runs apply each migration exactly once") {
 	}
 	for (auto& thread : threads) thread.join();
 	GN_CHECK_EQ(failures.load(), 0);
-	GN_CHECK_EQ(total.load(), 1);
+	GN_CHECK_EQ(total.load(), static_cast<int>(gn::pg::all_pg_migrations().size()));
 }
 
 GN_TEST("an unknown category is a foreign key violation with the constraint name") {
@@ -116,6 +117,31 @@ GN_TEST("an unknown category is a foreign key violation with the constraint name
 	session.execute("INSERT INTO card_categories (name, description, created_at) VALUES ('design', 'd', 1)");
 	session.execute(INSERT_CARD, { "c1", "[\"a\"]", "ref-1", "design" });
 	session.execute(INSERT_CARD, { "c2", "[]", "ref-2", std::nullopt });
+}
+
+GN_TEST("v14 seeds the category vocabulary and counts every clone_cards row change but not empty updates") {
+	gn::test::TestSchema schema;
+	auto pool = schema.pool();
+	(void)gn::pg::run_pg_migrations(*pool);
+	gn::pg::Session session(*pool);
+	GN_CHECK_EQ(*session.query("SELECT string_agg(name, ',' ORDER BY name COLLATE \"C\") FROM card_categories").at(0).at(0),
+		std::string("data-privacy,delegation,general,impl-design,issue-discovery,ops-lifecycle,review,workflow,writing"));
+	const auto version = [&] { return *session.query("SELECT version FROM genius_write_versions WHERE name = 'clone_cards'").at(0).at(0); };
+	GN_CHECK_EQ(version(), std::string("0"));
+	session.execute(INSERT_CARD, { "c1", "[]", "ref-1", std::nullopt });
+	session.execute(INSERT_CARD, { "c2", "[]", "ref-2", std::nullopt });
+	GN_CHECK_EQ(version(), std::string("2"));
+	session.execute("UPDATE clone_cards SET confidence = 0.6 WHERE id = 'missing'");
+	GN_CHECK_EQ(version(), std::string("2"));
+	session.execute("UPDATE clone_cards SET confidence = 0.6");
+	GN_CHECK_EQ(version(), std::string("4"));
+	session.execute("TRUNCATE clone_cards CASCADE");
+	GN_CHECK_EQ(version(), std::string("5"));
+	//呼び出し側の search_path が違っても、作ったスキーマの表を進める
+	session.execute("SET search_path TO public");
+	session.execute("INSERT INTO " + schema.name() + ".clone_cards (id, domain, visibility, situation, judgment, rationale, tags, source_ref, source_tier, confidence, created_at, updated_at) "
+		"VALUES ('c3', 'work', 'public', 's', 'j', 'r', '[]', 'ref-3', 1, 0.5, 1, 1)");
+	GN_CHECK_EQ(*session.query("SELECT version FROM " + schema.name() + ".genius_write_versions WHERE name = 'clone_cards'").at(0).at(0), std::string("6"));
 }
 
 GN_TEST("tags must be a JSON array") {

@@ -1,7 +1,6 @@
 #pragma once
 //clone_cards の読み書き (src/cards/card-repository.ts の移植)
-//  - 書く前に入力を検証して整える (TS の distilledCardSchema ほか)。不正は domain::ValidationError か std::invalid_argument
-//  - superseded_by の鎖が循環しないこと、置き換え先が実在することを書く前に確かめる
+//  - 検証・整形・置き換えの鎖の検査は cards/card_rules (PostgreSQL 版と同じ規則)
 //  - discard の列は作るときにだけ付け、save では触らない (後から外れない、§14)
 //  - write_version() は、この repository の書き込み回数と SQLite の data_version の組 (別接続の commit も検知する)
 #include <cstdint>
@@ -11,6 +10,7 @@
 
 #include <lapilli/sqlite.hpp>
 
+#include "cards/card_rules.hpp"
 #include "clock/now_ms.hpp"
 #include "domain/card.hpp"
 #include "ids/ulid.hpp"
@@ -20,30 +20,6 @@ namespace gn::cards {
 struct CardRepositoryOptions {
 	ids::IdFactory id_factory;	//空なら ULID
 	clock::Clock clock;			//空なら now_ms
-};
-
-//並べ替えの列 (呼び出し側の値を SQL に入れないよう、決まった名前だけを受ける)
-inline constexpr const char* CARD_SORT_FIELDS[] = { "createdAt", "confidence" };
-
-struct CardListFilters {
-	std::optional<std::string> domain;
-	std::optional<std::string> visibility;
-	std::optional<std::string> category;
-	std::optional<std::string> tag;
-	std::optional<std::string> query;
-	std::int64_t limit = 100;
-	std::int64_t offset = 0;
-	bool include_superseded = false;
-	bool include_retired = false;
-	bool include_discarded = false;	//discard 済みはこれを明示したときだけ読む
-	std::string sort = "createdAt";
-	std::string order = "desc";
-};
-
-struct CardCountOptions {
-	bool include_superseded = false;
-	bool include_retired = false;
-	bool include_discarded = false;
 };
 
 class CardRepository {
@@ -79,8 +55,7 @@ public:
 	std::int64_t count(const CardCountOptions& options = {});
 
 private:
-	std::optional<std::int64_t> next_retired_at(const domain::CloneCard& card, std::optional<bool> retired);
-	void assert_supersede_chain(const std::string& card_id, const std::optional<std::string>& replacement_id);
+	SupersededByLookup superseded_by_lookup();
 	std::vector<domain::CloneCard> read_cards(lapilli::sqlite::Statement& statement);
 
 	lapilli::sqlite::Database& database_;
