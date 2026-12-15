@@ -42,6 +42,18 @@ struct SeatProposal {
 	std::optional<std::string> decided_by;
 	std::optional<std::int64_t> decided_at;
 	std::int64_t created_at = 0;
+
+	bool operator==(const SeatProposal&) const = default;
+};
+
+//カードに確定した席 (card_seats の 1 行)
+struct CardSeat {
+	std::string card_id;
+	std::string seat;	//JUDGMENT_SEATS
+	std::string confirmed_by;
+	std::int64_t confirmed_at = 0;
+
+	bool operator==(const CardSeat&) const = default;
 };
 
 //人間の確定操作 (seatDecisionSchema)。confirm の seat は 省略 (提案どおり) / null (席なし) / 席 の 3 通り

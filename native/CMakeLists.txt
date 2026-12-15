@@ -210,6 +210,7 @@ add_library(gn_pg STATIC
 	src/pg/migrations/baseline_v13.cpp
 	src/pg/migrations/migrations.cpp
 	src/pg/migrations/v14_card_store.cpp
+	src/pg/migrations/v15_feedback_order.cpp
 	src/pg/pool.cpp
 	src/pg/session.cpp
 	src/pg/values.cpp
@@ -242,6 +243,19 @@ add_library(gn_pg_embedding STATIC
 )
 target_link_libraries(gn_pg_embedding PUBLIC gn_embedding gn_pg_cards)
 gn_target(gn_pg_embedding)
+
+#pg_judgment: 評価・判断の結果・席の repository と service の PostgreSQL 版 (W4b-1)。SQLite 版は作らない (Node 版は W7 で消す)
+add_library(gn_pg_judgment STATIC
+	src/feedback/card_feedback_service.cpp
+	src/feedback/pg_card_feedback_repository.cpp
+	src/outcome/card_outcome_service.cpp
+	src/outcome/pg_card_outcome_repository.cpp
+	src/outcome/pg_outcome_followup_repository.cpp
+	src/seats/pg_seat_repository.cpp
+	src/seats/seat_proposal_service.cpp
+)
+target_link_libraries(gn_pg_judgment PUBLIC gn_pg_cards gn_feedback gn_outcome gn_seats)
+gn_target(gn_pg_judgment)
 
 #commands: CLI のサブコマンド (migrate と migrate --postgres)
 add_library(gn_commands STATIC

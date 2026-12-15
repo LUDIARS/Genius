@@ -29,6 +29,14 @@ struct CardOutcome {
 	bool operator==(const CardOutcome&) const = default;
 };
 
+//outcome の記録の入力 (recordOutcomeInputSchema)。記録の経路と時刻はサーバが付ける
+struct RecordOutcomeInput {
+	std::string adopted_decision;
+	std::string actual_result;
+	std::string verdict;	//OUTCOME_VERDICTS
+	std::string recorded_by;
+};
+
 //card_outcomes の 1 行
 struct CardOutcomeRow {
 	std::string card_id;

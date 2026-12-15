@@ -138,6 +138,13 @@ std::optional<CloneCard> PgCardRepository::get_by_id(const std::string& id) {
 	return map_pg_clone_card_row(rows[0]);
 }
 
+std::optional<CloneCard> PgCardRepository::get_by_id_for_update(const std::string& id) {
+	if (session_.transaction_depth() == 0) throw std::logic_error("get_by_id_for_update must run inside a transaction");
+	const auto rows = session_.query("SELECT " + CLONE_CARD_COLUMNS + " FROM clone_cards WHERE id = $1 FOR UPDATE", { id });
+	if (rows.empty()) return std::nullopt;
+	return map_pg_clone_card_row(rows[0]);
+}
+
 CloneCard PgCardRepository::require_by_id(const std::string& id) {
 	auto card = get_by_id(id);
 	if (!card) throw std::runtime_error("Card not found: " + id);
