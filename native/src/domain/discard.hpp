@@ -5,6 +5,7 @@
 
 namespace gn::domain {
 
-inline constexpr std::array<std::string_view, 1> DISCARD_REASONS = { "ended-session" };
+inline constexpr std::string_view DISCARD_ENDED_SESSION = "ended-session";
+inline constexpr std::array<std::string_view, 1> DISCARD_REASONS = { DISCARD_ENDED_SESSION };
 
 }

@@ -29,7 +29,7 @@ GN_TEST("applies migrations to GENIUS_DATABASE_URL and prints them as one JSON l
 	std::ostringstream out;
 	std::ostringstream err;
 	GN_CHECK_EQ(gn::commands::run_pg_migrate_command(out, err), 0);
-	GN_CHECK_EQ(out.str(), std::string("{\"database\":\"postgresql\",\"appliedMigrations\":[13,14,15,16]}\n"));
+	GN_CHECK_EQ(out.str(), std::string("{\"database\":\"postgresql\",\"appliedMigrations\":[13,14,15,16,17]}\n"));
 	GN_CHECK_EQ(err.str(), std::string());
 
 	std::ostringstream again;

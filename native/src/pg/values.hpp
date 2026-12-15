@@ -23,6 +23,8 @@ public:
 	Params& integer(const std::optional<std::int64_t>& value);
 	Params& real(double value);
 	Params& null();
+	//text[] の配列の綴り ({"a","b"})。"= ANY($n::text[])" で使う (IN ($1, …) は引数の数が Portus の上限 db_max_params に掛かる)
+	Params& text_array(const std::vector<std::string>& values);
 
 	std::vector<portus::DbText> views() const;
 

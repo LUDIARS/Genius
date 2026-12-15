@@ -69,13 +69,9 @@ std::optional<domain::CardOutcome> PgCardOutcomeRepository::get(const std::strin
 std::map<std::string, domain::CardOutcome> PgCardOutcomeRepository::get_many(const std::vector<std::string>& card_ids) {
 	std::map<std::string, domain::CardOutcome> result;
 	if (card_ids.empty()) return result;
-	std::string placeholders;
 	pg::Params params;
-	for (std::size_t i = 0; i < card_ids.size(); ++i) {
-		placeholders += (i == 0 ? "$" : ", $") + std::to_string(i + 1);
-		params.text(card_ids[i]);
-	}
-	const auto rows = session_.query(std::string("SELECT ") + OUTCOME_COLUMNS + " FROM card_outcomes WHERE card_id IN (" + placeholders + ")", params.views());
+	params.text_array(card_ids);
+	const auto rows = session_.query(std::string("SELECT ") + OUTCOME_COLUMNS + " FROM card_outcomes WHERE card_id = ANY($1::text[])", params.views());
 	for (const auto& row : rows) {
 		auto outcome = map_row(row);
 		std::string key = outcome.card_id;

@@ -18,5 +18,7 @@ const PgMigration& v14_card_store();
 const PgMigration& v15_feedback_order();
 //v16 質問の根拠の記録順 (v16_question_target_order.cpp)
 const PgMigration& v16_question_target_order();
+//v17 失敗した文書の mtime を小数の ms で (v17_ingest_failure_mtime.cpp)
+const PgMigration& v17_ingest_failure_mtime();
 
 }

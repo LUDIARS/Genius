@@ -66,6 +66,23 @@ Params& Params::null() {
 	return *this;
 }
 
+Params& Params::text_array(const std::vector<std::string>& values) {
+	//要素はどれも二重引用符で囲み、" と \ だけを \ で逃がす (配列の綴りの規則)。NULL の要素は作らない
+	std::string literal = "{";
+	for (std::size_t i = 0; i < values.size(); ++i) {
+		if (i > 0) literal += ',';
+		literal += '"';
+		for (const char c : values[i]) {
+			if (c == '"' || c == '\\') literal += '\\';
+			literal += c;
+		}
+		literal += '"';
+	}
+	literal += '}';
+	values_.emplace_back(std::move(literal));
+	return *this;
+}
+
 std::vector<portus::DbText> Params::views() const {
 	std::vector<portus::DbText> out;
 	out.reserve(values_.size());

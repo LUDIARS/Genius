@@ -45,12 +45,6 @@ QuestionAnswerRecord map_answer(const portus::DbRow& row) {
 	};
 }
 
-std::string placeholders_for(std::size_t count) {
-	std::string out;
-	for (std::size_t i = 0; i < count; ++i) out += (i == 0 ? "$" : ", $") + std::to_string(i + 1);
-	return out;
-}
-
 }
 
 PgQuestionQueueRepository::PgQuestionQueueRepository(pg::Session& session, PgQuestionQueueRepositoryOptions options)
@@ -201,12 +195,14 @@ std::optional<QuestionAnswerRecord> PgQuestionQueueRepository::pending_answer(co
 std::vector<QuestionQueueEntry> PgQuestionQueueRepository::hydrate(const std::vector<portus::DbRow>& rows) {
 	std::vector<QuestionQueueEntry> entries;
 	if (rows.empty()) return entries;
+	std::vector<std::string> question_ids;
+	question_ids.reserve(rows.size());
+	for (const auto& row : rows) question_ids.push_back(pg::required_text(row, 0, "id"));
 	pg::Params ids;
-	for (const auto& row : rows) ids.text(pg::required_text(row, 0, "id"));
-	const std::string placeholders = placeholders_for(rows.size());
-	const auto answer_rows = session_.query(std::string("SELECT ") + ANSWER_COLUMNS + " FROM question_answers WHERE question_id IN (" + placeholders + ")\n"
+	ids.text_array(question_ids);
+	const auto answer_rows = session_.query(std::string("SELECT ") + ANSWER_COLUMNS + " FROM question_answers WHERE question_id = ANY($1::text[])\n"
 		" ORDER BY created_at ASC, id COLLATE \"C\" ASC", ids.views());
-	const auto target_rows = session_.query("SELECT question_id, target_kind, target_id FROM question_targets WHERE question_id IN (" + placeholders + ")\n"
+	const auto target_rows = session_.query("SELECT question_id, target_kind, target_id FROM question_targets WHERE question_id = ANY($1::text[])\n"
 		" ORDER BY seq ASC", ids.views());
 
 	std::map<std::string, std::vector<QuestionAnswerRecord>> answers;

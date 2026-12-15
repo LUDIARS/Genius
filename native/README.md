@@ -3,14 +3,14 @@
 Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの。計画・依存の方針・段取りは
 [`spec/plan/cpp-port.md`](../spec/plan/cpp-port.md)。切り替え (W6) までは Node 版が本番で、ここはまだ起動しない。
 
-## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b・W2c・W3a・W3b・W3c・W4a)
+## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b・W2c・W3a・W3b・W3c・W4a・PG-a〜c・W4b-1〜3a)
 
 | 場所 | 内容 |
 |---|---|
 | `cmake/GnDependencies.cmake` | 依存の組み立て (Lorica・Portus・Lapilli `cpp/sqlite` と `native/` は submodule、SQLite と sqlite-vec はハッシュ固定の取得物) |
 | `src/db/` | DB を開く (`src/db/database.ts` の移植)・sqlite-vec の静的登録・マイグレーションの実行 (`src/db/migrate.ts`) |
 | `src/db/migrations/` | マイグレーション 13 本 (1 本 = 1 ファイル)。SQL の文面は TS と同じ (`sqlite_master` に残る文面まで揃える) |
-| `src/pg/` `src/pg/migrations/` | PostgreSQL (計画書 8 の 1)。libpq で `portus::DbPool` を実装する接続とプール (Actio の方式)・`Session` (文ごとの期限と transaction)・SQLite 版 v13 と同じ形の基準スキーマ (版 13)・PostgreSQL 版だけの版 14 (書き込み版・改訂の順・カテゴリの初期の語彙)・マイグレーションの実行 (advisory lock)・文字列の値の読み書き (`values`)。接続先は `GENIUS_DATABASE_URL` |
+| `src/pg/` `src/pg/migrations/` | PostgreSQL (計画書 8 の 1)。libpq で `portus::DbPool` を実装する接続とプール (Actio の方式)・`Session` (文ごとの期限と transaction)・SQLite 版 v13 と同じ形の基準スキーマ (版 13)・PostgreSQL 版だけの版 14〜17 (書き込み版・改訂と評価と質問の根拠の挿入順・カテゴリの初期の語彙・失敗した文書の小数の mtime)・マイグレーションの実行 (advisory lock)・文字列の値の読み書き (`values`)。接続先は `GENIUS_DATABASE_URL` |
 | `src/domain/` | カード・カテゴリの型と検証 (`src/domain/card.ts`・`category.ts` の zod スキーマの移植)、マイグレーションの CHECK が使う統制語彙と上限 (TS の domain/ が正本の値) |
 | `src/text/` `src/clock/` `src/ids/` | JS と同じ挙動の文字列処理 (`trim` の空白・UTF-16 の長さと順・`Number(string)`・`String(number)`・UTF-8 の復号・`Date.parse`・`encodeURIComponent`)、時計、ULID |
 | `src/json/` | JS の値としての JSON。key の並び (配列 index の key が先) と `JSON.parse` / `JSON.stringify` を Node と同じにする |
@@ -20,12 +20,13 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/distill/` | 蒸留の LLM の backend (claude-cli は `lapilli::process` でシェルなしに起動、ollama は `portus::fetch`)・LLM の出力から JSON を取り出して検証し頼み直す (json-completion)・LLM が返すカードの検証 (zod と同じ issue を同じ順に出す)・カテゴリの語彙・公開の確認 (public gate)・蒸留のサービス (distillation-service) |
 | `src/classify/` | 判定 (yes/no とラベル選び)。ローカルのテキスト LLM だけ (Jev は使わない。設定が jev なら起動を止める) |
 | `src/outcome/` `src/seats/` `src/feedback/` | 判断の結果 (返信の読み方・訊く期間・一致率・「結果は?」の投稿文)・席 (判定のラベル・人間の確定)・評価のアーカイブの閾値。DB を使う部分 (評価の記録とアーカイブ・outcome の記録と一致率・「結果は?」の配信の記録・席の提案と確定) は PostgreSQL 版だけ (`pg_*` と `*_service`、W4b-1) |
-| `src/questions/` | 能動学習の質問: 型・入力と LLM の出力の検証 (DB を使わない部分) と、PostgreSQL 版のキュー・gap と矛盾の検出・質問の生成・回答からのカード (`pg_*` と `*_service`、W4b-2)。Concordia / Discord との送受信は W4b-3 |
-| `src/ingest/` | 取り込みの失敗の分類 (本文を転記しない要約・絶対パスを伏せる)・終わったセッションの末尾の未回答の判断。取り込みのサービスは W4b 以降 |
+| `src/questions/` | 能動学習の質問: 型・入力と LLM の出力の検証 (DB を使わない部分) と、PostgreSQL 版のキュー・gap と矛盾の検出・質問の生成・回答からのカード (`pg_*` と `*_service`、W4b-2)、終わったセッションの質問の掃除と取り込みの後の処理 (W4b-3a)。Concordia / Discord との送受信は W4b-3b |
+| `src/ingest/` | 取り込みの失敗の分類 (本文を転記しない要約・絶対パスを伏せる)・終わったセッションの末尾の未回答の判断 (W4a)。取り込みの run (`IngestService`、run ごとのスレッド・リーダの時間切れ)・logs/ingest.jsonl・終わったセッションの蒸留・PostgreSQL 版の cursor・run・失敗した文書 (`pg_*`、W4b-3a) |
+| `src/sessions/` | Concordia のセッションの終わりの状態 (`GET /v1/sessions/:id`、loopback だけ)・カードの source_ref から元のセッションを引く |
 | `src/net/` | HTTP の 1 往復の差し替え口・応答を `Response#json` と同じに読む・Ollama のモデル名の比べ方 |
 | `src/config/` | `genius.config.json` の読み込み・環境変数の上書き・検証・解決 (`src/config/` の移植)。port 4230 などはここから引く |
 | `src/elegantia/` | Excubitor catalog から Elegantia の port を読む限定パーサ (`src/elegantia/catalog-port.ts`)・カードを Elegantia のアンチパターンへ写す規則と対象の判定・保存したカードの受け口 (`SavedCardSink`、実装は W4b 以降) |
-| `src/log/` | 運用者に見せる警告の受け口 (既定は stderr) |
+| `src/log/` | 運用者に見せる警告の受け口 (既定は stderr)・例外の型の名前 (警告に文面の代わりに載せる) |
 | `src/contracts/` `augur.contracts.json` `augur.inject.json` `augur_runtime/` | Augur の契約の C++ 版 (`native/` は別の Augur project、`augur ... --project native`)。`augur_runtime/` は `augur contracts runtime sync` の生成物なので手で直さない (SYSTEM include) |
 | `src/commands/` `src/main.cpp` | 実行ファイル `genius`。今は `genius migrate` (SQLite、`npm run migrate` = `src/db/migrate-cli.ts` と同じ出力) と `genius migrate --postgres` (`GENIUS_DATABASE_URL` の PostgreSQL) |
 | `tests/` | `check.hpp` (最小のテストの枠)、TS のテストを同名で移したもの (DB・マイグレーション・設定・catalog・`genius migrate`・domain・cards・categories・embedding)、Portus のテスト、Node 版との互換テスト |
@@ -77,7 +78,7 @@ Node 版が書いたカード・ベクトル・埋め込みキャッシュを C+
 
 CMake 3.24 以上、C++23 のコンパイラ (Portus が要る。GCC 13 / Clang 18 / MSVC 19.4x)、OpenSSL 3 と libpq の開発パッケージ。
 
-PostgreSQL に繋ぐテスト (`gn.pg.*`・`gn.commands.pg_migrate_command`・`gn.cards.pg_*`・`gn.categories.pg_*`・`gn.embedding.pg_*`) は `GN_TEST_DATABASE_URL` のサーバ (PostgreSQL 16 以上 + pgvector) に
+PostgreSQL に繋ぐテスト (`gn.pg.*`・`gn.commands.pg_migrate_command`・`gn.<モジュール>.pg_*`) は `GN_TEST_DATABASE_URL` のサーバ (PostgreSQL 16 以上 + pgvector) に
 テストごとの使い捨てスキーマを作る。URL が無ければ「飛ばした」になる (`GN_REQUIRE_TEST_DATABASE=1` なら失敗)。
 
 ```sh
