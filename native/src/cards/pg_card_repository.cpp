@@ -5,7 +5,7 @@
 
 #include "cards/active_card_sql.hpp"
 #include "cards/card_row.hpp"
-#include "domain/card_schema.hpp"
+#include "cards/pg_card_row.hpp"
 #include "pg/values.hpp"
 
 namespace gn::cards {
@@ -21,34 +21,10 @@ std::string ascii_folded(const std::string& expression) {
 	return std::string("translate(") + expression + ", " + ASCII_FOLD_FROM + ", " + ASCII_FOLD_TO + ")";
 }
 
-CloneCard map_row(const portus::DbRow& row) {
-	CloneCard card;
-	card.id = pg::required_text(row, 0, "id");
-	card.domain = pg::required_text(row, 1, "domain");
-	card.visibility = pg::required_text(row, 2, "visibility");
-	card.category = pg::optional_text(row, 3, "category");
-	card.situation = pg::required_text(row, 4, "situation");
-	card.judgment = pg::required_text(row, 5, "judgment");
-	card.rationale = pg::required_text(row, 6, "rationale");
-	card.tags = decode_tags(pg::required_text(row, 7, "tags"), card.id);
-	card.source_ref = pg::required_text(row, 8, "source_ref");
-	card.source_tier = static_cast<int>(pg::required_int(row, 9, "source_tier"));
-	card.confidence = pg::required_double(row, 10, "confidence");
-	card.decided_by = pg::optional_text(row, 11, "decided_by");
-	card.superseded_by = pg::optional_text(row, 12, "superseded_by");
-	card.retired_at = pg::optional_int(row, 13, "retired_at");
-	card.discarded_at = pg::optional_int(row, 14, "discarded_at");
-	const auto reason = pg::optional_text(row, 15, "discard_reason");
-	if (reason) card.discard_reason = domain::parse_discard_reason(*reason);
-	card.created_at = pg::required_int(row, 16, "created_at");
-	card.updated_at = pg::required_int(row, 17, "updated_at");
-	return card;
-}
-
 std::vector<CloneCard> map_rows(const std::vector<portus::DbRow>& rows) {
 	std::vector<CloneCard> cards;
 	cards.reserve(rows.size());
-	for (const auto& row : rows) cards.push_back(map_row(row));
+	for (const auto& row : rows) cards.push_back(map_pg_clone_card_row(row));
 	return cards;
 }
 
@@ -159,7 +135,7 @@ void PgCardRepository::clear_feedback_archive(const std::string& id) {
 std::optional<CloneCard> PgCardRepository::get_by_id(const std::string& id) {
 	const auto rows = session_.query("SELECT " + CLONE_CARD_COLUMNS + " FROM clone_cards WHERE id = $1", { id });
 	if (rows.empty()) return std::nullopt;
-	return map_row(rows[0]);
+	return map_pg_clone_card_row(rows[0]);
 }
 
 CloneCard PgCardRepository::require_by_id(const std::string& id) {

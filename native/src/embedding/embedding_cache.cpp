@@ -1,13 +1,9 @@
 #include "embedding/embedding_cache.hpp"
 
-#include <portus/crypto.hpp>
-
 #include "db/savepoint.hpp"
 #include "embedding/vector_codec.hpp"
 
 namespace gn::embedding {
-
-std::string embedding_text_hash(const std::string& text) { return portus::hex(portus::sha256(text)); }
 
 EmbeddingCache::EmbeddingCache(lapilli::sqlite::Database& database, EmbeddingCacheOptions options)
 	: database_(database), clock_(options.clock ? std::move(options.clock) : clock::Clock(clock::now_ms)) {}
@@ -21,17 +17,6 @@ std::optional<Vector> EmbeddingCache::get(const std::string& model, int dimensio
 	const auto blob = statement.first([](const lapilli::sqlite::Statement& row) { return row.column_blob(0); });
 	if (!blob) return std::nullopt;
 	return decode_vector(*blob, dimension);
-}
-
-Vector EmbeddingCache::require(const std::string& model, int dimension, const std::string& text) {
-	auto vector = get(model, dimension, text);
-	if (!vector) throw EmbeddingError("Embedding cache miss for precomputed text using model " + model);
-	return std::move(*vector);
-}
-
-void EmbeddingCache::set(const std::string& model, int dimension, const std::string& text, const Vector& vector) {
-	const EmbeddingCacheWrite entry{ text, vector };
-	set_many(model, dimension, std::span<const EmbeddingCacheWrite>(&entry, 1));
 }
 
 void EmbeddingCache::set_many(const std::string& model, int dimension, std::span<const EmbeddingCacheWrite> entries) {

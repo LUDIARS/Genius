@@ -291,7 +291,7 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | W4a (済) | DB を使わない判断の規則: outcome の返信の読み方・期間・一致率・投稿文、席のラベルと確定、アーカイブの閾値、Elegantia への写しと対象の判定、ingest の失敗の分類と終わったセッションの末尾の未回答。Augur の契約 C-1〜C-7・C-9・C-10 を C++ へ付け替え (これで 11 本すべて) | 対応する TS のテストのうち DB を使わない describe を同名で移植、`gn.outcome.judgment_compat` で癖のある入力 (全角・サロゲートの切れ目・パスの形) を Node 版と C++ 版に渡して結果を綴りまで比べる |
 | PG-a | `gn::pg` (libpq で `portus::DbPool` を実装、Actio の方式)・PostgreSQL 版の v13 の基準スキーマとマイグレーションの実行 (advisory lock)・`genius migrate --postgres`・CI に PostgreSQL 16 + pgvector | 本物の PostgreSQL で制約違反・期限切れ・プールの上限・同時の migrate・スキーマの CHECK と外部キー・正確な L2 の近傍を確かめる (`gn.pg.*`) |
 | PG-b (済) | cards・categories・revisions の repository を PostgreSQL へ (`PgCardRepository`・`PgCardRevisionRepository`・`PgCategoryRepository`)。検証・整形・置き換えの鎖の検査は SQLite 版と同じ `cards/card_rules` を使う。PostgreSQL の版 14 (書き込み版の表とトリガ・改訂の挿入順の連番・カテゴリの初期の語彙) | W1c のテストを PostgreSQL で同名で通す (ケースは `*_cases.inc` を SQLite 版と共有)。SQLite と揃える所 (LIKE の ASCII だけの大文字小文字・wildcard・escape なし、COLLATE "C" のバイト順) をどちらの版でも同じケースで確かめる。別接続の commit を書き込み版が拾い、rollback は拾わない |
-| PG-c | embedding (vector store・cache・model registry・reembed) を PostgreSQL へ | 同じベクトルから Node 版 (vec0) と同じ近傍・距離を返す |
+| PG-c (済) | embedding (vector store・cache・model registry・reembed) を PostgreSQL へ (`PgVectorStore`・`PgEmbeddingCache`・`PgEmbeddingModelRegistry`・`PgReembedService`)。記憶は `EmbeddingCacheStore` の口、入れ替えの手順は `reembed_core` を SQLite 版と共有。`pg::Session::transaction` を入れ子にできるようにした (内側は SAVEPOINT) | 同じベクトルから SQLite 版 (vec0) と同じ近傍・距離を返す (ケースは `*_cases.inc` を SQLite 版と共有、float32 の L2 距離を 1e-6 で比べる)。記憶のバイト列が同じ。入れ替えの途中の失敗で古い索引とモデルが残る |
 | W4b〜 | ingest・questions・outcome・seats・elegantia・feedback・stats・query の DB を使う部分 (repository・service) を PostgreSQL で | ingest run の状態遷移と失敗の隔離 |
 | W4c | 行動ログからの outcome の案 (`spec/feature/outcome-lifelog.md`): PostgreSQL の版 15 (`card_outcome_proposals`)・Memoria の行動ログの読み手・ローカルの絞り込みと判定・確定の API。Node 版には作らない | 偽の Memoria と偽の Ollama で「外へ出る呼び出しが無い」こと、確定・修正・却下の記録 |
 | W5 | HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP | golden 全件一致 (意図した差を除く) |
@@ -321,11 +321,15 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
      中の順は rowid に代えて v14 の `seq` (IDENTITY)。文字列の並びと比較は `COLLATE "C"` (BINARY と同じバイト順)。本文の検索は SQLite の
      LIKE と同じく ASCII だけ大文字小文字を畳み (`translate`)、`%` `_` は wildcard、`ESCAPE ''`。カテゴリの初期の語彙 (SQLite 版の
      migration 3・9 の 9 件) は v14 で入れる (基準は表しか作らない)。
+   - **SQLite に合わせる所 (PG-c)**: ベクトルは SQLite 版と同じく float32 に丸めて pgvector の text 形式で送る。丸めて ±Infinity になる値は
+     pgvector が受けないので EmbeddingError (SQLite 版は Infinity のまま保存する。Ollama が返さない値なので意図した差)。KNN は k の 4 倍の
+     候補を全件の正確な L2 距離で取り、active なカードと絞り込みで落として k 件に詰める (vec0 と同じ手順)。距離が厳密に等しい候補は
+     card_id のバイト順 (vec0 は内部の rowid 順)。埋め込みの記憶の BYTEA は `encode` / `decode` の 16 進で受け渡す (`bytea_output` に依らない)。
    - **ベクトル**: `clone_vec` は `vector(1024)`。vec0 の既定と同じ L2 距離 (`<->`) で、索引を張らずに全件の正確な距離で探す
      (Node 版と同じ近傍を返すため。HNSW などの近似索引は件数が増えてから判断する)。
    - **データの移行**: W6 の切り替えで SQLite → PostgreSQL を 1 回だけ流す。Node 版は切り替えまで SQLite のまま。W1a〜W1c の SQLite の実装は
      移行ツールの読み手として残し、既定の `genius migrate` も W6 までは SQLite (`--postgres` で PostgreSQL)。
-   - **段**: PG-a (ドライバ・スキーマ・migrate、済) → PG-b (cards・categories、済) → PG-c (embedding) → W4b〜 (7 章)。
+   - **段**: PG-a (ドライバ・スキーマ・migrate、済) → PG-b (cards・categories、済) → PG-c (embedding、済) → W4b〜 (7 章)。
    - **テスト**: `GN_TEST_DATABASE_URL` のサーバにテストごとの使い捨てスキーマを作る。URL が無ければ ctest で「飛ばした」(77) になり、
      CI は `GN_REQUIRE_TEST_DATABASE=1` で無いことを失敗にする (pgvector/pgvector:pg16 のサービス)。
 2. ~~MCP を手書きするか~~ → 手書き (4.6 の受け入れに含む)。

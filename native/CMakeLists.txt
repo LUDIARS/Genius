@@ -118,9 +118,11 @@ gn_target(gn_cards)
 add_library(gn_embedding STATIC
 	src/embedding/cached_embedding_client.cpp
 	src/embedding/embedding_cache.cpp
+	src/embedding/embedding_cache_store.cpp
 	src/embedding/model_registry.cpp
 	src/embedding/ollama_client.cpp
 	src/embedding/reembed.cpp
+	src/embedding/reembed_core.cpp
 	src/embedding/vector_codec.cpp
 	src/embedding/vector_store.cpp
 )
@@ -224,10 +226,22 @@ gn_target(gn_pg)
 add_library(gn_pg_cards STATIC
 	src/cards/pg_card_repository.cpp
 	src/cards/pg_card_revision_repository.cpp
+	src/cards/pg_card_row.cpp
 	src/categories/pg_category_repository.cpp
 )
 target_link_libraries(gn_pg_cards PUBLIC gn_cards gn_pg)
 gn_target(gn_pg_cards)
+
+#pg_embedding: 埋め込み (ベクトルの保存と KNN・記憶・モデルの記録・入れ替え) の PostgreSQL 版 (PG-c)
+add_library(gn_pg_embedding STATIC
+	src/embedding/pg_embedding_cache.cpp
+	src/embedding/pg_model_registry.cpp
+	src/embedding/pg_reembed.cpp
+	src/embedding/pg_vector_store.cpp
+	src/embedding/pg_vector_text.cpp
+)
+target_link_libraries(gn_pg_embedding PUBLIC gn_embedding gn_pg_cards)
+gn_target(gn_pg_embedding)
 
 #commands: CLI のサブコマンド (migrate と migrate --postgres)
 add_library(gn_commands STATIC

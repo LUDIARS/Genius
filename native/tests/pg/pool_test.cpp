@@ -83,6 +83,27 @@ GN_TEST("transaction rolls back when the body throws, and commits otherwise") {
 	GN_CHECK_EQ(*rows[0][0], std::string("2"));
 }
 
+GN_TEST("nested transactions roll back only the inner part, even after a failed statement") {
+	auto pool = schema().pool();
+	gn::pg::Session session(*pool);
+	session.execute("CREATE TABLE pool_nested (n INTEGER PRIMARY KEY)");
+	session.transaction([&] {
+		session.execute("INSERT INTO pool_nested VALUES (1)");
+		GN_CHECK_EQ(session.transaction_depth(), 1);
+		//内側の失敗した文は外側のトランザクションを壊さない (ROLLBACK TO で戻る)
+		GN_CHECK_EQ(rejection_of([&] {
+			session.transaction([&] {
+				session.execute("INSERT INTO pool_nested VALUES (2)");
+				session.execute("INSERT INTO pool_nested VALUES (1)");
+			});
+		}).sqlstate(), std::string("23505"));
+		GN_CHECK_EQ(session.transaction_depth(), 1);
+		session.transaction([&] { session.execute("INSERT INTO pool_nested VALUES (3)"); });
+	});
+	GN_CHECK_EQ(session.transaction_depth(), 0);
+	GN_CHECK_EQ(*session.query("SELECT string_agg(n::text, ',' ORDER BY n) FROM pool_nested").at(0).at(0), std::string("1,3"));
+}
+
 GN_TEST("a statement past its deadline throws DbTimeout and the pool still serves the next lease") {
 	auto pool = schema().pool({ .capacity = 1 });
 	{
