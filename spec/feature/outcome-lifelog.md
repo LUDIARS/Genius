@@ -1,6 +1,6 @@
 # 行動ログから判断の outcome を確かめる (案)
 
-status: design (2026-12-14 承認、未実装)
+status: design (2026-12-14 承認、2026-12-15 §9 確定、未実装。C++ 版だけに作る)
 親: `judgment-outcome.md` (outcome の記録・「結果は?」の後日配信・席別の一致率)
 関連: `spec/plan/cpp-port.md` (決まったこと「outcome の確かめ方」)・`clone-db.md` (Memoria の読み取り)
 
@@ -100,17 +100,36 @@ Memoria の loopback の API を GET だけで読む (読み手は既存の Memo
 
 ## 6. 確定
 
-- **Discord (genius チャンネル)**: 今の「結果は?」の投稿に、案の verdict・確からしさ・根拠の種類と日付だけを添える
-  (例: 「案: 一致 (0.8) — 根拠: コミット 3 件 (12/02〜12/05)、タスク完了 1 件」)。行動ログの本文
-  (コミットの題・依頼の文) は Discord に出さない (Concordia 経由で外へ出るため)。
-  - 返信 `確定` → 案のとおり outcome にする。
-  - 返信が今の書式 (`一致` / `不一致` + 結果) → 人の書いた内容で outcome にし、案は `rejected`。
-  - 返信 `却下` → outcome は空のまま、案は `rejected` (後で手で書ける)。
-- **CLI / API** (本文を見られるのは loopback の内側だけ):
-  `genius outcome proposals [--status]`・`genius outcome confirm <cardId> --by <id> [--verdict …] [--adopted …] [--result …]`・
-  `genius outcome reject <cardId> --by <id>`、`GET /api/clone/outcome-proposals`・`POST /api/clone/outcome-proposals/:id/decision`。
-- 確定すると `card_outcomes` に書く。`recorded_via` は確定した経路 (`discord` / `cli` / `api`)。CHECK の語彙は変えない。
-- 確定済みのカードに後から outcome を書き直すのは今と同じ (`PUT /cards/:id/outcome`)。
+確定の入口は **通知先を選ばない API** にする (2026-12-15 決定)。Discord はその API の使い手の 1 つで、
+Discord 専用の経路・書式を Genius の中に作らない。
+
+### 6.1 API (loopback)
+
+- `GET /api/clone/outcome-proposals?status=proposed` → 案の一覧。1 件は
+  `{cardId, verdict, confidence, adoptedDecision, actualResult, evidenceSummary, evidence, model, status, createdAt}`。
+  - `evidenceSummary`: 種類ごとの件数と期間だけ (`[{kind, count, firstDate, lastDate}]`)。外へ転送してよいのはこれと
+    verdict・confidence だけ。
+  - `evidence`: `{kind, date, memoriaId}` の配列 (§5.2)。本文は持たない。詳しく見たい使い手は loopback の内側から
+    Memoria を `memoriaId` で引く (Genius は本文を中継しない)。
+- `POST /api/clone/outcome-proposals/:cardId/decision` 本文
+  `{action: "confirm" | "correct" | "reject", by, via, verdict?, adoptedDecision?, actualResult?}`。
+  - `confirm` → 案のとおり outcome にする。`correct` → 人の書いた内容で outcome にし、案は `rejected`。
+    `reject` → outcome は空のまま、案は `rejected` (後で手で書ける)。
+  - `via` は確定した経路の名前 (`discord` / `cli` / `api` / 今後の使い手)。`card_outcomes.recorded_via` の CHECK の語彙に
+    無い値は 400 (黙って `api` に丸めない)。語彙を増やすときは migration で足す。
+- 「結果は?」の配信 (`judgment-outcome.md` §3) は案があればこの API の `evidenceSummary` と同じ形を載せる。
+  どの通知先へ流すかは配信側の設定で、案の作り方は通知先を知らない。
+
+### 6.2 使い手
+
+- **CLI**: `genius outcome proposals [--status]`・`genius outcome confirm|correct|reject <cardId> --by <id> [...]`
+  (中で 6.1 と同じ service を呼ぶ)。
+- **Discord (Concordia 経由)**: 6.1 の `evidenceSummary` だけを投稿に使う
+  (例: 「案: 一致 (0.8) — 根拠: コミット 3 件 (12/02〜12/05)、タスク完了 1 件」)。返信 `確定` / 今の書式 / `却下` を
+  6.1 の `confirm` / `correct` / `reject` に写す。
+- そのほかの使い手 (別の通知・画面) も 6.1 だけを使う。
+
+- 確定すると `card_outcomes` に書く。確定済みのカードに後から outcome を書き直すのは今と同じ (`PUT /cards/:id/outcome`)。
 
 ## 7. 測る
 
@@ -126,13 +145,13 @@ Memoria の loopback の API を GET だけで読む (読み手は既存の Memo
 - Memoria・Ollama の失敗は、そのカードの案を作らずに実行記録へ数える (次の回で拾い直す)。outcome は書かない。
 - 案ができなくても「結果は?」の配信はいつもどおり出る (案の欄が無いだけ)。
 
-## 9. 決めること (実装の前)
+## 9. 決めたこと
 
-1. **どこに実装するか**: C++ 版だけ (PostgreSQL の版 14 として、W4b の後の段) を勧める。Node 版は W6 で止まるので、
-   SQLite と Node に二重に作らない。急ぐなら Node 版に先に入れ、C++ へ移す。
+1. ~~**どこに実装するか**~~ → 決定 (2026-12-15): C++ 版だけ (PostgreSQL の版 14 として、W4b の後の段)。Node 版には作らず、
+   Node 版は撤去する (`spec/plan/cpp-port.md` の W7)。
 2. ~~**hobby のカード**: 位置・訪問・食事も読むか~~ → 決定 (2026-12-14): 全部のカードで、読める行動ログは全部読む (§3)。処理はローカルだけ。
-3. **Discord に出す根拠の粒度**: 種類と日付だけ (案) か、public カードならコミットの題も出すか。
-4. 既定値: 証拠は判断日から 14 日、上位 30 件、類似度 0.35、確からしさの下限なし (unknown 以外は全部案にする)。
+3. ~~**Discord に出す根拠の粒度**~~ → 決定 (2026-12-15): Discord に限らない API にする (§6)。外へ転送してよいのは `evidenceSummary` (種類・件数・期間) と verdict・確からしさだけ。
+4. ~~既定値~~ → 決定 (2026-12-15): 証拠は判断日から 14 日、上位 30 件、類似度 0.35、確からしさの下限なし (unknown 以外は全部案にする)。
 
 ## 10. 受け入れ条件
 

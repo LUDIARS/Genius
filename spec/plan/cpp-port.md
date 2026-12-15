@@ -31,6 +31,8 @@ Node + TypeScript のサービス (`src/`) を C++ の実行ファイル (`nativ
 | 蒸留の LLM の認証 | 個人で蒸留するならサブスク (claude CLI のログイン) でよい (2026-12-14)。Nexus PR #1 は main に入った (`5b3074e`) |
 | outcome の確かめ方 | 行動ログ (Memoria のライフログ) を元にする (2026-12-14)。設計は `spec/feature/outcome-lifelog.md` |
 | 行動ログの読む範囲 | 読める行動ログは全部読む (位置・訪問・食事・Discord の動き・ブラウジング・アプリ・傾向も)。カードの domain を問わない。処理はローカルだけ (2026-12-14) |
+| 行動ログの outcome の実装先・確定の入口・既定値 | C++ 版だけ (PostgreSQL の版 14、W4b の後)。Node 版には作らず W7 で撤去。確定は Discord に限らない API (`/api/clone/outcome-proposals`) で、外へ転送してよいのは種類・件数・期間と verdict・確からしさだけ。既定値は 14 日・上位 30 件・類似度 0.35・下限なし (2026-12-15) |
+| Node 版の撤去の時期 | C++ 版が動いた (W6 の切り替えで本番が C++ になり、起動スモークと 1 日分の ingest が通った) 後に W7 で消す。それまで Node 版には機能を足さない (2026-12-15) |
 | Memoria の notes | Tabula が local モードのときだけ読み、それ以外は警告して飛ばす (2026-12-14、8 の 9) |
 | catalog の port の先頭 0 | ConfigError で断る (2026-12-14)。YAML 1.1 は 8 進数として読むため。Node 版と C++ 版の両方 |
 | Augur のランタイムの std::regex | Augur へ置き換えの PR を出す (2026-12-14)。入ったら Genius の `-Wno-error=maybe-uninitialized` を外す |
@@ -291,9 +293,10 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | PG-b | cards・categories・revisions の repository を PostgreSQL へ | W1c のテストを PostgreSQL で同名で通す |
 | PG-c | embedding (vector store・cache・model registry・reembed) を PostgreSQL へ | 同じベクトルから Node 版 (vec0) と同じ近傍・距離を返す |
 | W4b〜 | ingest・questions・outcome・seats・elegantia・feedback・stats・query の DB を使う部分 (repository・service) を PostgreSQL で | ingest run の状態遷移と失敗の隔離 |
+| W4c | 行動ログからの outcome の案 (`spec/feature/outcome-lifelog.md`): PostgreSQL の版 14 (`card_outcome_proposals`)・Memoria の行動ログの読み手・ローカルの絞り込みと判定・確定の API。Node 版には作らない | 偽の Memoria と偽の Ollama で「外へ出る呼び出しが無い」こと、確定・修正・却下の記録 |
 | W5 | HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP | golden 全件一致 (意図した差を除く) |
 | W6 | 切り替え: `excubitor.catalog.yaml` の `command` を C++ の実行ファイルに (他リポの慣行どおり `runtime: node` のまま)、`viewer` を外す、本社の Windows 確認、spec/README の更新 | 本社で起動スモークと 1 日分の ingest |
-| W7 | TS 版の撤去 (`src/`・`test/`・`ui/`・npm 依存)。golden の記録スクリプトだけ撤去時点の値で固定 | |
+| W7 | TS 版の撤去 (`src/`・`test/`・`ui/`・npm 依存)。golden の記録スクリプトだけ撤去時点の値で固定。**C++ 版が本番で動いたのを確かめた後** に行う (2026-12-15 決定)。hooks は Node のまま残す | W6 の起動スモークと 1 日分の ingest が通っていること |
 
 ---
 
