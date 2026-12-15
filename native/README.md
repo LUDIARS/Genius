@@ -16,7 +16,7 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/json/` | JS の値としての JSON。key の並び (配列 index の key が先) と `JSON.parse` / `JSON.stringify` を Node と同じにする |
 | `src/readers/` | 取り込み元のリーダ (`src/readers/` の移植)。cursor・batch・Markdown の 3 種・review・JSONL の 2 種 (transcript は全文を持たずに流す)・Memoria (loopback の HTTP を `portus::fetch` で GET だけ)・registry。7 種すべて |
 | `src/cards/` `src/categories/` | カードの保存・版 (revision)・置き換えの鎖・グループのキャッシュ、カテゴリの統制語彙 (`src/cards/`・`src/categories/` の移植)。DB に依らない規則 (`card_rules`・`card_revision`) を SQLite 版と PostgreSQL 版 (`pg_*`、PG-b) の repository が共有する |
-| `src/embedding/` | ベクトルの codec・vec0 の保存と KNN・埋め込みキャッシュ・モデルの記録・ローカルの Ollama のクライアント・モデルの入れ替え (reembed) (`src/embedding/` の移植) |
+| `src/embedding/` | ベクトルの codec・vec0 の保存と KNN・埋め込みキャッシュ・モデルの記録・ローカルの Ollama のクライアント・モデルの入れ替え (reembed) (`src/embedding/` の移植)。PostgreSQL 版 (`pg_*`、PG-c) は pgvector で、記憶の口 (`EmbeddingCacheStore`) と入れ替えの手順 (`reembed_core`) を SQLite 版と共有する |
 | `src/distill/` | 蒸留の LLM の backend (claude-cli は `lapilli::process` でシェルなしに起動、ollama は `portus::fetch`)・LLM の出力から JSON を取り出して検証し頼み直す (json-completion)・LLM が返すカードの検証 (zod と同じ issue を同じ順に出す)・カテゴリの語彙・公開の確認 (public gate)・蒸留のサービス (distillation-service) |
 | `src/classify/` | 判定 (yes/no とラベル選び)。ローカルのテキスト LLM だけ (Jev は使わない。設定が jev なら起動を止める) |
 | `src/outcome/` `src/seats/` `src/feedback/` | 判断の結果 (返信の読み方・訊く期間・一致率・「結果は?」の投稿文)・席 (判定のラベル・人間の確定)・評価のアーカイブの閾値。DB を使う部分は W4b 以降 |
@@ -76,7 +76,7 @@ Node 版が書いたカード・ベクトル・埋め込みキャッシュを C+
 
 CMake 3.24 以上、C++23 のコンパイラ (Portus が要る。GCC 13 / Clang 18 / MSVC 19.4x)、OpenSSL 3 と libpq の開発パッケージ。
 
-PostgreSQL に繋ぐテスト (`gn.pg.*`・`gn.commands.pg_migrate_command`・`gn.cards.pg_*`・`gn.categories.pg_*`) は `GN_TEST_DATABASE_URL` のサーバ (PostgreSQL 16 以上 + pgvector) に
+PostgreSQL に繋ぐテスト (`gn.pg.*`・`gn.commands.pg_migrate_command`・`gn.cards.pg_*`・`gn.categories.pg_*`・`gn.embedding.pg_*`) は `GN_TEST_DATABASE_URL` のサーバ (PostgreSQL 16 以上 + pgvector) に
 テストごとの使い捨てスキーマを作る。URL が無ければ「飛ばした」になる (`GN_REQUIRE_TEST_DATABASE=1` なら失敗)。
 
 ```sh

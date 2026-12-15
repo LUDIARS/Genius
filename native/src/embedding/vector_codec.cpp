@@ -7,7 +7,6 @@
 #include <string>
 
 namespace gn::embedding {
-namespace {
 
 //double を float32 へ。C++ では float の範囲外の値の変換は未定義なので、IEEE の最近接丸めを自分で行う:
 //FLT_MAX と次の値 (2^128) の中点以上は ±Infinity、それ未満で FLT_MAX を超えるものは ±FLT_MAX
@@ -19,6 +18,8 @@ float to_float32(double value) {
 	if (magnitude > max) return std::copysign(std::numeric_limits<float>::max(), static_cast<float>(value > 0 ? 1 : -1));
 	return static_cast<float>(value);
 }
+
+namespace {
 
 void write_le(std::uint8_t* out, float value) {
 	const auto bits = std::bit_cast<std::uint32_t>(value);

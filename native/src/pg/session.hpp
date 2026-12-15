@@ -1,7 +1,8 @@
 #pragma once
 //プールから 1 本借りて、決まった時間の予算で文を流す道具。repository はこれを通して DB に触る
 //  - 1 回の query / execute ごとに「今 + budget」を期限にする
-//  - transaction は begin → 関数 → commit。例外なら rollback して投げ直す (rollback の失敗は元の例外を隠さない)
+//  - transaction は begin → 関数 → commit。例外なら rollback して投げ直す (rollback の失敗は元の例外を隠さない)。
+//    入れ子にできる: 内側は SAVEPOINT → RELEASE、例外なら ROLLBACK TO で内側だけ戻す (SQLite 版の db::Savepoint と同じ使い方)
 #include <chrono>
 #include <cstddef>
 #include <memory>
@@ -24,31 +25,39 @@ public:
 
 	template <class Body>
 	auto transaction(Body&& body) -> decltype(body()) {
-		connection_->begin(deadline());
+		const Scope scope = open_scope();
 		try {
 			if constexpr (std::is_void_v<decltype(body())>) {
 				body();
-				connection_->commit(deadline());
+				close_scope(scope);
 			} else {
 				auto result = body();
-				connection_->commit(deadline());
+				close_scope(scope);
 				return result;
 			}
 		} catch (...) {
-			try {
-				connection_->rollback(deadline());
-			} catch (...) {
-				//接続が壊れていれば Lease が捨てる。元の例外を投げ直す
-			}
+			abandon_scope(scope);
 			throw;
 		}
 	}
 
+	//今 transaction の中か (入れ子の深さ)
+	int transaction_depth() const { return depth_; }
+
 private:
+	struct Scope {
+		int depth;	//開いた後の深さ。1 なら BEGIN、2 以上なら SAVEPOINT gn_sp_<depth>
+	};
+
 	portus::DbDeadline deadline() const { return std::chrono::steady_clock::now() + budget_; }
+	Scope open_scope();
+	void close_scope(const Scope& scope);
+	//rollback の失敗は飲み込む (接続が壊れていれば Lease が捨てる。呼び出し側は元の例外を投げ直す)
+	void abandon_scope(const Scope& scope) noexcept;
 
 	std::unique_ptr<portus::DbConnection> connection_;
 	std::chrono::milliseconds budget_;
+	int depth_ = 0;
 };
 
 }
