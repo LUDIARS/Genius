@@ -6,15 +6,11 @@
 #include <typeinfo>
 #include <vector>
 
-#if defined(__GNUC__) || defined(__clang__)
-#include <cstdlib>
-#include <cxxabi.h>
-#endif
-
 #include "distill/distill_errors.hpp"
 #include "distill/schema_issue.hpp"
 #include "domain/validation_error.hpp"
 #include "embedding/types.hpp"
+#include "log/exception_type_name.hpp"
 #include "readers/reader_error.hpp"
 #include "text/code_points.hpp"
 #include "text/js_string.hpp"
@@ -26,26 +22,7 @@ namespace {
 constexpr std::size_t MAX_MESSAGE_LENGTH = 300;
 constexpr int MAX_CAUSE_DEPTH = 3;
 
-//型の名前 (GCC / Clang は demangle、MSVC は "class " / "struct " を落とす)。名前は型だけで決まり、文書の内容を含まない
-std::string type_name(const std::type_info& type) {
-#if defined(__GNUC__) || defined(__clang__)
-	int status = 0;
-	char* demangled = abi::__cxa_demangle(type.name(), nullptr, nullptr, &status);
-	if (status == 0 && demangled != nullptr) {
-		std::string name(demangled);
-		std::free(demangled);
-		return name;
-	}
-	std::free(demangled);
-	return type.name();
-#else
-	std::string name(type.name());
-	for (const std::string_view prefix : { std::string_view("class "), std::string_view("struct ") }) {
-		if (name.starts_with(prefix)) return name.substr(prefix.size());
-	}
-	return name;
-#endif
-}
+using log::type_name;
 
 //入れ子の例外 (std::throw_with_nested) の型の名前を外側から MAX_CAUSE_DEPTH 段まで
 std::vector<std::string> cause_chain_names(const std::exception& error) {

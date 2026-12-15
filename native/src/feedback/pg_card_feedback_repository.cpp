@@ -91,16 +91,12 @@ CardFeedbackSummary PgCardFeedbackRepository::summary(const std::string& card_id
 std::map<std::string, CardFeedbackSummary> PgCardFeedbackRepository::summaries(const std::vector<std::string>& card_ids) {
 	std::map<std::string, CardFeedbackSummary> result;
 	if (card_ids.empty()) return result;
-	std::string placeholders;
 	pg::Params params;
-	for (std::size_t i = 0; i < card_ids.size(); ++i) {
-		placeholders += (i == 0 ? "$" : ", $") + std::to_string(i + 1);
-		params.text(card_ids[i]);
-	}
+	params.text_array(card_ids);
 	const auto rows = session_.query(
 		"SELECT card_id, rating, COUNT(*) AS count\n"
 		"  FROM card_feedback\n"
-		" WHERE card_id IN (" + placeholders + ")\n"
+		" WHERE card_id = ANY($1::text[])\n"
 		" GROUP BY card_id, rating",
 		params.views());
 	for (const auto& row : rows) {

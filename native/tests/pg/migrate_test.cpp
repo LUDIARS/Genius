@@ -33,14 +33,14 @@ const char* INSERT_CARD = "INSERT INTO clone_cards (id, domain, visibility, situ
 
 }
 
-GN_TEST("applies the v13 baseline and v14 to v16 once and records them") {
+GN_TEST("applies the v13 baseline and v14 to v17 once and records them") {
 	gn::test::TestSchema schema;
 	auto pool = schema.pool();
-	GN_CHECK(gn::pg::run_pg_migrations(*pool, gn::pg::all_pg_migrations(), [] { return std::int64_t{ 1234 }; }) == (std::vector<int>{ 13, 14, 15, 16 }));
+	GN_CHECK(gn::pg::run_pg_migrations(*pool, gn::pg::all_pg_migrations(), [] { return std::int64_t{ 1234 }; }) == (std::vector<int>{ 13, 14, 15, 16, 17 }));
 	GN_CHECK(gn::pg::run_pg_migrations(*pool).empty());
 	gn::pg::Session session(*pool);
 	const auto rows = session.query("SELECT version, name, applied_at FROM schema_migrations ORDER BY version");
-	GN_CHECK_EQ(rows.size(), std::size_t{ 4 });
+	GN_CHECK_EQ(rows.size(), std::size_t{ 5 });
 	GN_CHECK_EQ(*rows[0][0], std::string("13"));
 	GN_CHECK_EQ(*rows[0][1], std::string("baseline_from_sqlite_v13"));
 	GN_CHECK_EQ(*rows[0][2], std::string("1234"));
@@ -48,6 +48,7 @@ GN_TEST("applies the v13 baseline and v14 to v16 once and records them") {
 	GN_CHECK_EQ(*rows[2][0], std::string("15"));
 	GN_CHECK_EQ(*rows[2][1], std::string("card_feedback_insert_order"));
 	GN_CHECK_EQ(*rows[3][1], std::string("question_targets_insert_order"));
+	GN_CHECK_EQ(*rows[4][1], std::string("ingest_failures_fractional_mtime"));
 }
 
 GN_TEST("creates the same tables as SQLite v13 (vec0 shadow tables aside) plus the v14 write versions") {

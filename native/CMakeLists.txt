@@ -40,7 +40,7 @@ function(gn_target target)
 endfunction()
 
 #text: JS の文字列操作 (trim・UTF-16 の長さ・比較・数値の変換・JSON.stringify の綴り・UTF-8 の復号) を UTF-8 で同じ結果にする
-add_library(gn_text STATIC src/text/code_points.cpp src/text/js_date.cpp src/text/js_number.cpp src/text/js_string.cpp src/text/js_uri.cpp src/text/utf8_decode.cpp)
+add_library(gn_text STATIC src/text/code_points.cpp src/text/js_date.cpp src/text/js_iso_string.cpp src/text/js_number.cpp src/text/js_string.cpp src/text/js_uri.cpp src/text/utf8_decode.cpp)
 target_include_directories(gn_text PUBLIC src)
 gn_target(gn_text)
 
@@ -55,7 +55,7 @@ target_link_libraries(gn_net PUBLIC gn_json portus::portus)
 gn_target(gn_net)
 
 #support: 時計 (Date.now) と ULID
-add_library(gn_support STATIC src/clock/now_ms.cpp src/ids/ulid.cpp src/log/warning_sink.cpp)
+add_library(gn_support STATIC src/clock/now_ms.cpp src/ids/ulid.cpp src/log/warning_sink.cpp src/log/exception_type_name.cpp)
 target_include_directories(gn_support PUBLIC src)
 target_link_libraries(gn_support PUBLIC portus::portus)
 gn_target(gn_support)
@@ -196,9 +196,24 @@ gn_target(gn_feedback)
 add_library(gn_elegantia STATIC src/elegantia/antipattern_payload.cpp src/elegantia/quality_route_eligibility.cpp)
 target_link_libraries(gn_elegantia PUBLIC gn_domain)
 gn_target(gn_elegantia)
-#ingest: 取り込みの失敗の分類・終わったセッションの末尾の未回答の判断 (DB を使わない部分、W4a)
-add_library(gn_ingest STATIC src/ingest/failure_classification.cpp src/ingest/unanswered_tail.cpp)
-target_link_libraries(gn_ingest PUBLIC gn_readers gn_embedding gn_distill)
+#sessions: Concordia のセッションの終わりの状態・カードの元のセッション (operations.md §14)
+add_library(gn_sessions STATIC src/sessions/concordia_session_status_client.cpp src/sessions/transcript_session_origins.cpp)
+target_link_libraries(gn_sessions PUBLIC gn_net gn_config gn_json gn_text gn_domain)
+gn_target(gn_sessions)
+
+#ingest: 取り込みの失敗の分類・終わったセッションの末尾の未回答の判断 (W4a)、run の進め方・ログ・終わったセッションの蒸留 (W4b-3a)
+add_library(gn_ingest STATIC
+	src/ingest/bounded_reader_calls.cpp
+	src/ingest/ended_session_distiller.cpp
+	src/ingest/failure_classification.cpp
+	src/ingest/ingest_options.cpp
+	src/ingest/ingest_service.cpp
+	src/ingest/ingest_types.cpp
+	src/ingest/jsonl_ingest_logger.cpp
+	src/ingest/run_notes.cpp
+	src/ingest/unanswered_tail.cpp
+)
+target_link_libraries(gn_ingest PUBLIC gn_readers gn_embedding gn_distill gn_sessions gn_text)
 gn_target(gn_ingest)
 
 #pg: PostgreSQL (libpq で portus::DbPool を実装する)・PostgreSQL 版のスキーマとマイグレーション。
@@ -212,6 +227,7 @@ add_library(gn_pg STATIC
 	src/pg/migrations/v14_card_store.cpp
 	src/pg/migrations/v15_feedback_order.cpp
 	src/pg/migrations/v16_question_target_order.cpp
+	src/pg/migrations/v17_ingest_failure_mtime.cpp
 	src/pg/pool.cpp
 	src/pg/session.cpp
 	src/pg/values.cpp
@@ -280,6 +296,17 @@ add_library(gn_pg_questions STATIC
 )
 target_link_libraries(gn_pg_questions PUBLIC gn_questions gn_pg_cards gn_classify gn_embedding)
 gn_target(gn_pg_questions)
+
+#pg_ingest: ingest の cursor・run・失敗した文書の PostgreSQL 版と、run の後の質問の処理 (W4b-3a)
+add_library(gn_pg_ingest STATIC
+	src/ingest/pg_ingest_failure_store.cpp
+	src/ingest/pg_ingest_run_store.cpp
+	src/ingest/pg_ingest_state_store.cpp
+	src/questions/ended_session_question_sweeper.cpp
+	src/questions/ingest_question_hook.cpp
+)
+target_link_libraries(gn_pg_ingest PUBLIC gn_ingest gn_pg gn_pg_questions gn_sessions)
+gn_target(gn_pg_ingest)
 
 #commands: CLI のサブコマンド (migrate と migrate --postgres)
 add_library(gn_commands STATIC
