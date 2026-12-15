@@ -231,6 +231,9 @@ DiscordQuestionQueuePorts queue_ports(Recorder& recorder, std::vector<QuestionQu
 	};
 }
 
+//GCC 15 の TSan ビルドが呼び出しの中の一時的な vector に free-nonheap-object の誤検知を出すので、名前の付いた値を渡す
+const std::vector<QuestionQueueEntry> NO_UNASKED;
+
 std::optional<QuestionQueueEntry> ours(const std::string& id) {
 	if (id != "4321") return std::nullopt;
 	auto record = question();
@@ -246,7 +249,7 @@ DiscordQuestionRelay collect_only_relay(Recorder& recorder, std::optional<std::s
 	return DiscordQuestionRelay({
 		.answer = [&recorder](const AnswerQuestionInput& input) { recorder.answered.push_back(input); },
 		.channel = channel,
-		.queue = queue_ports(recorder, {}, 10'500, ours),
+		.queue = queue_ports(recorder, NO_UNASKED, 10'500, ours),
 		.max_per_run = 5,
 		.decider_discord_user_id = std::move(decider),
 		.warning_sink = [&recorder](const std::string& message) { recorder.warnings.push_back(message); },
@@ -269,18 +272,21 @@ GN_TEST("posts unasked questions and applies replies to the matching question") 
 		recorder.reply_since.push_back(since);
 		return std::vector<ConcordiaChatMessage>{ reply(1, "こう判断する", 4321, "U-neco"), reply(2, "別スレッド", 9999, "U-neco") };
 	};
+	const std::vector<QuestionQueueEntry> unasked{ entry() };
 	DiscordQuestionRelay relay({
 		.answer = [&recorder](const AnswerQuestionInput& input) { recorder.answered.push_back(input); },
 		.channel = channel,
-		.queue = queue_ports(recorder, { entry() }, 10'500, ours),
+		.queue = queue_ports(recorder, unasked, 10'500, ours),
 		.max_per_run = 5,
 		.decider_discord_user_id = "U-neco",
 		.warning_sink = [](const std::string&) {},
 	});
 
 	GN_CHECK(relay.run() == (DiscordQuestionRelayResult{ .asked = 1, .answered = 1 }));
-	GN_CHECK(recorder.asked == (std::vector<std::pair<std::string, std::string>>{ { "Q1", "4321" } }));
-	GN_CHECK(recorder.reply_since == std::vector<std::int64_t>{ 10 });
+	const std::vector<std::pair<std::string, std::string>> expected_asked{ { "Q1", "4321" } };
+	const std::vector<std::int64_t> expected_since{ 10 };
+	GN_CHECK(recorder.asked == expected_asked);
+	GN_CHECK(recorder.reply_since == expected_since);
 	//知らないメッセージ id への返信は触らない
 	GN_CHECK_EQ(recorder.answered.size(), std::size_t{ 1 });
 	GN_CHECK_EQ(recorder.answered[0].question_id, std::string("Q1"));
@@ -326,6 +332,7 @@ GN_TEST("keeps going when one question fails to post") {
 	bad.id = "QBAD";
 	auto ok = question();
 	ok.id = "QOK";
+	const std::vector<QuestionQueueEntry> two_unasked{ entry(bad), entry(ok) };
 	auto channel = std::make_shared<FakeChannel>();
 	channel->on_ask = [](const QuestionRecord& record) -> std::string {
 		if (record.id == "QBAD") throw std::runtime_error("Concordia rejected it");
@@ -335,7 +342,7 @@ GN_TEST("keeps going when one question fails to post") {
 	DiscordQuestionRelay relay({
 		.answer = [](const AnswerQuestionInput&) { throw std::logic_error("unused"); },
 		.channel = channel,
-		.queue = queue_ports(recorder, { entry(bad), entry(ok) }, std::nullopt, [](const std::string&) { return std::optional<QuestionQueueEntry>{}; }),
+		.queue = queue_ports(recorder, two_unasked, std::nullopt, [](const std::string&) { return std::optional<QuestionQueueEntry>{}; }),
 		.max_per_run = 5,
 		.decider_discord_user_id = "U-neco",
 		.warning_sink = [&recorder](const std::string& message) { recorder.warnings.push_back(message); },
@@ -357,7 +364,7 @@ GN_TEST("ignores late answers to discarded or already answered questions") {
 	DiscordQuestionRelay relay({
 		.answer = [&recorder](const AnswerQuestionInput& input) { recorder.answered.push_back(input); },
 		.channel = channel,
-		.queue = queue_ports(recorder, {}, 1'000,
+		.queue = queue_ports(recorder, NO_UNASKED, 1'000,
 			[](const std::string& id) -> std::optional<QuestionQueueEntry> {
 				auto record = question();
 				if (id == "100") {
@@ -377,7 +384,8 @@ GN_TEST("ignores late answers to discarded or already answered questions") {
 
 	GN_CHECK(relay.run() == (DiscordQuestionRelayResult{ .asked = 0, .answered = 0 }));
 	GN_CHECK(recorder.answered.empty());
-	GN_CHECK(recorder.warnings == std::vector<std::string>{ "[questions] ignored a late Discord answer to QD: question was discarded (ended-session)" });
+	const std::vector<std::string> expected_warnings{ "[questions] ignored a late Discord answer to QD: question was discarded (ended-session)" };
+	GN_CHECK(recorder.warnings == expected_warnings);
 }
 
 GN_TEST("warns and counts nothing when replies cannot be read or an answer fails") {
@@ -388,13 +396,14 @@ GN_TEST("warns and counts nothing when replies cannot be read or an answer fails
 	DiscordQuestionRelay relay({
 		.answer = [](const AnswerQuestionInput&) {},
 		.channel = down,
-		.queue = queue_ports(unreadable, {}, 1'000, ours),
+		.queue = queue_ports(unreadable, NO_UNASKED, 1'000, ours),
 		.max_per_run = 5,
 		.decider_discord_user_id = "U-neco",
 		.warning_sink = [&unreadable](const std::string& message) { unreadable.warnings.push_back(message); },
 	});
 	GN_CHECK(relay.run() == (DiscordQuestionRelayResult{ .asked = 0, .answered = 0 }));
-	GN_CHECK(unreadable.warnings == std::vector<std::string>{ "[questions] failed to read Discord replies: Concordia chat request to /v1/chat failed" });
+	const std::vector<std::string> unreadable_expected{ "[questions] failed to read Discord replies: Concordia chat request to /v1/chat failed" };
+	GN_CHECK(unreadable.warnings == unreadable_expected);
 
 	Recorder failing;
 	auto channel = std::make_shared<FakeChannel>();
@@ -403,21 +412,22 @@ GN_TEST("warns and counts nothing when replies cannot be read or an answer fails
 	DiscordQuestionRelay failing_relay({
 		.answer = [](const AnswerQuestionInput&) { throw std::runtime_error("LLM down"); },
 		.channel = channel,
-		.queue = queue_ports(failing, {}, 1'000, ours),
+		.queue = queue_ports(failing, NO_UNASKED, 1'000, ours),
 		.max_per_run = 5,
 		.decider_discord_user_id = "U-neco",
 		.warning_sink = [&failing](const std::string& message) { failing.warnings.push_back(message); },
 	});
 	GN_CHECK(failing_relay.run() == (DiscordQuestionRelayResult{ .asked = 0, .answered = 0 }));
-	GN_CHECK(failing.warnings == std::vector<std::string>{ "[questions] failed to apply the Discord answer to Q1: LLM down" });
+	const std::vector<std::string> failing_expected{ "[questions] failed to apply the Discord answer to Q1: LLM down" };
+	GN_CHECK(failing.warnings == failing_expected);
 }
 
 GN_TEST("requires a channel, every queue port and answer") {
 	Recorder recorder;
-	GN_CHECK_THROWS_WITH(DiscordQuestionRelay({ .answer = {}, .channel = std::make_shared<FakeChannel>(), .queue = queue_ports(recorder, {}, std::nullopt, ours),
+	GN_CHECK_THROWS_WITH(DiscordQuestionRelay({ .answer = {}, .channel = std::make_shared<FakeChannel>(), .queue = queue_ports(recorder, NO_UNASKED, std::nullopt, ours),
 							 .max_per_run = 1, .decider_discord_user_id = std::nullopt, .warning_sink = {} }),
 		std::invalid_argument, "answer");
-	GN_CHECK_THROWS_WITH(DiscordQuestionRelay({ .answer = [](const AnswerQuestionInput&) {}, .channel = nullptr, .queue = queue_ports(recorder, {}, std::nullopt, ours),
+	GN_CHECK_THROWS_WITH(DiscordQuestionRelay({ .answer = [](const AnswerQuestionInput&) {}, .channel = nullptr, .queue = queue_ports(recorder, NO_UNASKED, std::nullopt, ours),
 							 .max_per_run = 1, .decider_discord_user_id = std::nullopt, .warning_sink = {} }),
 		std::invalid_argument, "channel");
 }
