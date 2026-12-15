@@ -3,7 +3,7 @@
 Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの。計画・依存の方針・段取りは
 [`spec/plan/cpp-port.md`](../spec/plan/cpp-port.md)。切り替え (W6) までは Node 版が本番で、ここはまだ起動しない。
 
-## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b・W2c・W3a・W3b・W3c・W4a・PG-a〜c・W4b-1〜3a)
+## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b・W2c・W3a・W3b・W3c・W4a・PG-a〜c・W4b-1〜3b)
 
 | 場所 | 内容 |
 |---|---|
@@ -19,13 +19,13 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/embedding/` | ベクトルの codec・vec0 の保存と KNN・埋め込みキャッシュ・モデルの記録・ローカルの Ollama のクライアント・モデルの入れ替え (reembed) (`src/embedding/` の移植)。PostgreSQL 版 (`pg_*`、PG-c) は pgvector で、記憶の口 (`EmbeddingCacheStore`) と入れ替えの手順 (`reembed_core`) を SQLite 版と共有する |
 | `src/distill/` | 蒸留の LLM の backend (claude-cli は `lapilli::process` でシェルなしに起動、ollama は `portus::fetch`)・LLM の出力から JSON を取り出して検証し頼み直す (json-completion)・LLM が返すカードの検証 (zod と同じ issue を同じ順に出す)・カテゴリの語彙・公開の確認 (public gate)・蒸留のサービス (distillation-service) |
 | `src/classify/` | 判定 (yes/no とラベル選び)。ローカルのテキスト LLM だけ (Jev は使わない。設定が jev なら起動を止める) |
-| `src/outcome/` `src/seats/` `src/feedback/` | 判断の結果 (返信の読み方・訊く期間・一致率・「結果は?」の投稿文)・席 (判定のラベル・人間の確定)・評価のアーカイブの閾値。DB を使う部分 (評価の記録とアーカイブ・outcome の記録と一致率・「結果は?」の配信の記録・席の提案と確定) は PostgreSQL 版だけ (`pg_*` と `*_service`、W4b-1) |
-| `src/questions/` | 能動学習の質問: 型・入力と LLM の出力の検証 (DB を使わない部分) と、PostgreSQL 版のキュー・gap と矛盾の検出・質問の生成・回答からのカード (`pg_*` と `*_service`、W4b-2)、終わったセッションの質問の掃除と取り込みの後の処理 (W4b-3a)。Concordia / Discord との送受信は W4b-3b |
-| `src/ingest/` | 取り込みの失敗の分類 (本文を転記しない要約・絶対パスを伏せる)・終わったセッションの末尾の未回答の判断 (W4a)。取り込みの run (`IngestService`、run ごとのスレッド・リーダの時間切れ)・logs/ingest.jsonl・終わったセッションの蒸留・PostgreSQL 版の cursor・run・失敗した文書 (`pg_*`、W4b-3a) |
+| `src/outcome/` `src/seats/` `src/feedback/` | 判断の結果 (返信の読み方・訊く期間・一致率・「結果は?」の投稿文)・席 (判定のラベル・人間の確定)・評価のアーカイブの閾値。DB を使う部分 (評価の記録とアーカイブ・outcome の記録と一致率・「結果は?」の配信の記録・席の提案と確定) は PostgreSQL 版だけ (`pg_*` と `*_service`、W4b-1)。「結果は?」の配信と返信の取り込み (`OutcomeFollowupRelay`、W4b-3b) |
+| `src/questions/` | 能動学習の質問: 型・入力と LLM の出力の検証 (DB を使わない部分) と、PostgreSQL 版のキュー・gap と矛盾の検出・質問の生成・回答からのカード (`pg_*` と `*_service`、W4b-2)、終わったセッションの質問の掃除と取り込みの後の処理 (W4b-3a)、Concordia の genius のチャンネルと補完質問の Discord の中継 (W4b-3b) |
+| `src/ingest/` | 取り込みの失敗の分類 (本文を転記しない要約・絶対パスを伏せる)・終わったセッションの末尾の未回答の判断 (W4a)。取り込みの run (`IngestService`、run ごとのスレッド・リーダの時間切れ)・logs/ingest.jsonl・終わったセッションの蒸留・PostgreSQL 版の cursor・run・失敗した文書 (`pg_*`、W4b-3a)、失敗した run の Concordia への通知 (W4b-3b) |
 | `src/sessions/` | Concordia のセッションの終わりの状態 (`GET /v1/sessions/:id`、loopback だけ)・カードの source_ref から元のセッションを引く |
 | `src/net/` | HTTP の 1 往復の差し替え口・応答を `Response#json` と同じに読む・Ollama のモデル名の比べ方 |
 | `src/config/` | `genius.config.json` の読み込み・環境変数の上書き・検証・解決 (`src/config/` の移植)。port 4230 などはここから引く |
-| `src/elegantia/` | Excubitor catalog から Elegantia の port を読む限定パーサ (`src/elegantia/catalog-port.ts`)・カードを Elegantia のアンチパターンへ写す規則と対象の判定・保存したカードの受け口 (`SavedCardSink`、実装は W4b 以降) |
+| `src/elegantia/` | Excubitor catalog から Elegantia の port を読む限定パーサ (`src/elegantia/catalog-port.ts`)・カードを Elegantia のアンチパターンへ写す規則と対象の判定・保存したカードの受け口 (`SavedCardSink`)。Elegantia への登録のクライアント・outbox (PostgreSQL 版 `PgElegantiaOutbox`)・判定と送信 (`ElegantiaQualityRouter`、W4b-3b) |
 | `src/log/` | 運用者に見せる警告の受け口 (既定は stderr)・例外の型の名前 (警告に文面の代わりに載せる) |
 | `src/contracts/` `augur.contracts.json` `augur.inject.json` `augur_runtime/` | Augur の契約の C++ 版 (`native/` は別の Augur project、`augur ... --project native`)。`augur_runtime/` は `augur contracts runtime sync` の生成物なので手で直さない (SYSTEM include) |
 | `src/commands/` `src/main.cpp` | 実行ファイル `genius`。今は `genius migrate` (SQLite、`npm run migrate` = `src/db/migrate-cli.ts` と同じ出力) と `genius migrate --postgres` (`GENIUS_DATABASE_URL` の PostgreSQL) |
