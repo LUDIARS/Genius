@@ -14,5 +14,7 @@ std::span<const PgMigration> all_pg_migrations();
 const PgMigration& baseline_v13();
 //v14 カードの repository の書き込み版・改訂の記録順・カテゴリの初期の語彙 (v14_card_store.cpp)
 const PgMigration& v14_card_store();
+//v15 評価の記録順 (v15_feedback_order.cpp)
+const PgMigration& v15_feedback_order();
 
 }

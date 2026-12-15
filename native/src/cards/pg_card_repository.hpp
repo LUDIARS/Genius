@@ -45,6 +45,8 @@ public:
 
 	std::optional<domain::CloneCard> get_by_id(const std::string& id);
 	domain::CloneCard require_by_id(const std::string& id);	//無ければ std::runtime_error
+	//行を FOR UPDATE で押さえて読む (transaction の中で使う。SQLite 版の BEGIN IMMEDIATE に当たる、同じカードへの書き込みを順に並べる)
+	std::optional<domain::CloneCard> get_by_id_for_update(const std::string& id);
 
 	domain::CloneCard prepare_patch(const domain::CloneCard& card, const domain::CardPatch& patch);
 	domain::CloneCard update(const std::string& id, const domain::CardPatch& patch);

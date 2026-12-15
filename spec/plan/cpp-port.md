@@ -31,7 +31,7 @@ Node + TypeScript のサービス (`src/`) を C++ の実行ファイル (`nativ
 | 蒸留の LLM の認証 | 個人で蒸留するならサブスク (claude CLI のログイン) でよい (2026-12-14)。Nexus PR #1 は main に入った (`5b3074e`) |
 | outcome の確かめ方 | 行動ログ (Memoria のライフログ) を元にする (2026-12-14)。設計は `spec/feature/outcome-lifelog.md` |
 | 行動ログの読む範囲 | 読める行動ログは全部読む (位置・訪問・食事・Discord の動き・ブラウジング・アプリ・傾向も)。カードの domain を問わない。処理はローカルだけ (2026-12-14) |
-| 行動ログの outcome の実装先・確定の入口・既定値 | C++ 版だけ (PostgreSQL の版 15、W4b の後)。Node 版には作らず W7 で撤去。確定は Discord に限らない API (`/api/clone/outcome-proposals`) で、外へ転送してよいのは種類・件数・期間と verdict・確からしさだけ。既定値は 14 日・上位 30 件・類似度 0.35・下限なし (2026-12-15) |
+| 行動ログの outcome の実装先・確定の入口・既定値 | C++ 版だけ (PostgreSQL の版 16、W4b の後。版 15 は W4b-1 が使った)。Node 版には作らず W7 で撤去。確定は Discord に限らない API (`/api/clone/outcome-proposals`) で、外へ転送してよいのは種類・件数・期間と verdict・確からしさだけ。既定値は 14 日・上位 30 件・類似度 0.35・下限なし (2026-12-15) |
 | Node 版の撤去の時期 | C++ 版が動いた (W6 の切り替えで本番が C++ になり、起動スモークと 1 日分の ingest が通った) 後に W7 で消す。それまで Node 版には機能を足さない (2026-12-15) |
 | Memoria の notes | Tabula が local モードのときだけ読み、それ以外は警告して飛ばす (2026-12-14、8 の 9) |
 | catalog の port の先頭 0 | ConfigError で断る (2026-12-14)。YAML 1.1 は 8 進数として読むため。Node 版と C++ 版の両方 |
@@ -292,8 +292,9 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | PG-a | `gn::pg` (libpq で `portus::DbPool` を実装、Actio の方式)・PostgreSQL 版の v13 の基準スキーマとマイグレーションの実行 (advisory lock)・`genius migrate --postgres`・CI に PostgreSQL 16 + pgvector | 本物の PostgreSQL で制約違反・期限切れ・プールの上限・同時の migrate・スキーマの CHECK と外部キー・正確な L2 の近傍を確かめる (`gn.pg.*`) |
 | PG-b (済) | cards・categories・revisions の repository を PostgreSQL へ (`PgCardRepository`・`PgCardRevisionRepository`・`PgCategoryRepository`)。検証・整形・置き換えの鎖の検査は SQLite 版と同じ `cards/card_rules` を使う。PostgreSQL の版 14 (書き込み版の表とトリガ・改訂の挿入順の連番・カテゴリの初期の語彙) | W1c のテストを PostgreSQL で同名で通す (ケースは `*_cases.inc` を SQLite 版と共有)。SQLite と揃える所 (LIKE の ASCII だけの大文字小文字・wildcard・escape なし、COLLATE "C" のバイト順) をどちらの版でも同じケースで確かめる。別接続の commit を書き込み版が拾い、rollback は拾わない |
 | PG-c (済) | embedding (vector store・cache・model registry・reembed) を PostgreSQL へ (`PgVectorStore`・`PgEmbeddingCache`・`PgEmbeddingModelRegistry`・`PgReembedService`)。記憶は `EmbeddingCacheStore` の口、入れ替えの手順は `reembed_core` を SQLite 版と共有。`pg::Session::transaction` を入れ子にできるようにした (内側は SAVEPOINT) | 同じベクトルから SQLite 版 (vec0) と同じ近傍・距離を返す (ケースは `*_cases.inc` を SQLite 版と共有、float32 の L2 距離を 1e-6 で比べる)。記憶のバイト列が同じ。入れ替えの途中の失敗で古い索引とモデルが残る |
-| W4b〜 | ingest・questions・outcome・seats・elegantia・feedback・stats・query の DB を使う部分 (repository・service) を PostgreSQL で | ingest run の状態遷移と失敗の隔離 |
-| W4c | 行動ログからの outcome の案 (`spec/feature/outcome-lifelog.md`): PostgreSQL の版 15 (`card_outcome_proposals`)・Memoria の行動ログの読み手・ローカルの絞り込みと判定・確定の API。Node 版には作らない | 偽の Memoria と偽の Ollama で「外へ出る呼び出しが無い」こと、確定・修正・却下の記録 |
+| W4b-1 (済) | feedback・outcome・seats の repository と service を PostgreSQL で (`PgCardFeedbackRepository`・`CardFeedbackService`・`PgCardOutcomeRepository`・`PgOutcomeFollowupRepository`・`CardOutcomeService`・`PgSeatRepository`・`SeatProposalService`)。版 15 で `card_feedback.seq` (評価の新しい順の同じミリ秒の中、SQLite 版の rowid に当たる)。評価の記録はカードの行を `FOR UPDATE` で押さえる (Node 版の BEGIN IMMEDIATE に当たる)。SQLite 版は作らない | TS のケース (評価のアーカイブ・人が戻した後の抑止・同じミリ秒・public だけの経路・outcome の上書きと期間・席の提案と確定と進み具合) を PostgreSQL で通す。同じカードへの並んだ評価でアーカイブが 1 回だけ |
+| W4b-2〜4 | questions (W4b-2)・ingest と elegantia (W4b-3)・stats・query・services (W4b-4) の DB を使う部分を PostgreSQL で。「結果は?」の配信と返信の取り込み (relay) は W4b-3 | ingest run の状態遷移と失敗の隔離 |
+| W4c | 行動ログからの outcome の案 (`spec/feature/outcome-lifelog.md`): PostgreSQL の版 16 (`card_outcome_proposals`)・Memoria の行動ログの読み手・ローカルの絞り込みと判定・確定の API。Node 版には作らない | 偽の Memoria と偽の Ollama で「外へ出る呼び出しが無い」こと、確定・修正・却下の記録 |
 | W5 | HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP | golden 全件一致 (意図した差を除く) |
 | W6 | 切り替え: `excubitor.catalog.yaml` の `command` を C++ の実行ファイルに (他リポの慣行どおり `runtime: node` のまま)、`viewer` を外す、本社の Windows 確認、spec/README の更新 | 本社で起動スモークと 1 日分の ingest |
 | W7 | TS 版の撤去 (`src/`・`test/`・`ui/`・npm 依存)。golden の記録スクリプトだけ撤去時点の値で固定。**C++ 版が本番で動いたのを確かめた後** に行う (2026-12-15 決定)。hooks は Node のまま残す | W6 の起動スモークと 1 日分の ingest が通っていること |
@@ -325,11 +326,14 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
      pgvector が受けないので EmbeddingError (SQLite 版は Infinity のまま保存する。Ollama が返さない値なので意図した差)。KNN は k の 4 倍の
      候補を全件の正確な L2 距離で取り、active なカードと絞り込みで落として k 件に詰める (vec0 と同じ手順)。距離が厳密に等しい候補は
      card_id のバイト順 (vec0 は内部の rowid 順)。埋め込みの記憶の BYTEA は `encode` / `decode` の 16 進で受け渡す (`bytea_output` に依らない)。
+   - **SQLite に合わせる所 (W4b-1)**: 評価の新しい順の同じ created_at の中は rowid に代えて v15 の `card_feedback.seq`。評価の記録の
+     transaction はカードの行を `SELECT … FOR UPDATE` で押さえる (SQLite 版の BEGIN IMMEDIATE に当たる。同じカードへの評価が別の接続から
+     並んでも、記録の時刻の床・集計・アーカイブの判定が順に流れる)。id の並びは `COLLATE "C"`、複数のカードの一括取得は `IN ($1, …)`。
    - **ベクトル**: `clone_vec` は `vector(1024)`。vec0 の既定と同じ L2 距離 (`<->`) で、索引を張らずに全件の正確な距離で探す
      (Node 版と同じ近傍を返すため。HNSW などの近似索引は件数が増えてから判断する)。
    - **データの移行**: W6 の切り替えで SQLite → PostgreSQL を 1 回だけ流す。Node 版は切り替えまで SQLite のまま。W1a〜W1c の SQLite の実装は
      移行ツールの読み手として残し、既定の `genius migrate` も W6 までは SQLite (`--postgres` で PostgreSQL)。
-   - **段**: PG-a (ドライバ・スキーマ・migrate、済) → PG-b (cards・categories、済) → PG-c (embedding、済) → W4b〜 (7 章)。
+   - **段**: PG-a (ドライバ・スキーマ・migrate、済) → PG-b (cards・categories、済) → PG-c (embedding、済) → W4b-1 (feedback・outcome・seats、済) → W4b-2〜4 (7 章)。
    - **テスト**: `GN_TEST_DATABASE_URL` のサーバにテストごとの使い捨てスキーマを作る。URL が無ければ ctest で「飛ばした」(77) になり、
      CI は `GN_REQUIRE_TEST_DATABASE=1` で無いことを失敗にする (pgvector/pgvector:pg16 のサービス)。
 2. ~~MCP を手書きするか~~ → 手書き (4.6 の受け入れに含む)。
