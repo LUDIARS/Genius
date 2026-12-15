@@ -16,5 +16,7 @@ const PgMigration& baseline_v13();
 const PgMigration& v14_card_store();
 //v15 評価の記録順 (v15_feedback_order.cpp)
 const PgMigration& v15_feedback_order();
+//v16 質問の根拠の記録順 (v16_question_target_order.cpp)
+const PgMigration& v16_question_target_order();
 
 }

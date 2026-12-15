@@ -211,6 +211,7 @@ add_library(gn_pg STATIC
 	src/pg/migrations/migrations.cpp
 	src/pg/migrations/v14_card_store.cpp
 	src/pg/migrations/v15_feedback_order.cpp
+	src/pg/migrations/v16_question_target_order.cpp
 	src/pg/pool.cpp
 	src/pg/session.cpp
 	src/pg/values.cpp
@@ -256,6 +257,29 @@ add_library(gn_pg_judgment STATIC
 )
 target_link_libraries(gn_pg_judgment PUBLIC gn_pg_cards gn_feedback gn_outcome gn_seats)
 gn_target(gn_pg_judgment)
+
+#questions: 能動学習の質問の型・入力と LLM の出力の検証 (DB を使わない部分、W4b-2)
+add_library(gn_questions STATIC
+	src/questions/card_evidence.cpp
+	src/questions/generated_question_schema.cpp
+	src/questions/question_schema.cpp
+	src/questions/question_types.cpp
+	src/questions/shaped_answer_schema.cpp
+)
+target_link_libraries(gn_questions PUBLIC gn_distill gn_domain)
+gn_target(gn_questions)
+
+#pg_questions: 質問のキュー・gap と矛盾の検出・質問の生成・回答からのカードの PostgreSQL 版 (W4b-2)
+add_library(gn_pg_questions STATIC
+	src/questions/contradiction_detector.cpp
+	src/questions/pg_gap_repository.cpp
+	src/questions/pg_question_queue_repository.cpp
+	src/questions/pg_question_repository.cpp
+	src/questions/question_answer_service.cpp
+	src/questions/question_generation_service.cpp
+)
+target_link_libraries(gn_pg_questions PUBLIC gn_questions gn_pg_cards gn_classify gn_embedding)
+gn_target(gn_pg_questions)
 
 #commands: CLI のサブコマンド (migrate と migrate --postgres)
 add_library(gn_commands STATIC
