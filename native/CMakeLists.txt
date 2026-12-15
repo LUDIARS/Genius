@@ -308,6 +308,35 @@ add_library(gn_pg_ingest STATIC
 target_link_libraries(gn_pg_ingest PUBLIC gn_ingest gn_pg gn_pg_questions gn_sessions)
 gn_target(gn_pg_ingest)
 
+#elegantia_route: Elegantia への登録の outbox の口・クライアント・判定と送信 (W4b-3b、spec/feature/elegantia-route.md)
+add_library(gn_elegantia_route STATIC
+	src/elegantia/create_elegantia_route.cpp
+	src/elegantia/elegantia_client.cpp
+	src/elegantia/elegantia_outbox.cpp
+	src/elegantia/quality_router.cpp
+)
+target_link_libraries(gn_elegantia_route PUBLIC gn_elegantia gn_classify gn_ingest gn_net gn_config gn_json gn_text)
+gn_target(gn_elegantia_route)
+
+#pg_elegantia: Elegantia への登録の outbox の PostgreSQL 版 (W4b-3b)
+add_library(gn_pg_elegantia STATIC src/elegantia/pg_elegantia_outbox.cpp)
+target_link_libraries(gn_pg_elegantia PUBLIC gn_elegantia_route gn_pg)
+gn_target(gn_pg_elegantia)
+
+#relays: Concordia の genius のチャンネル (補完質問と「結果は?」の配信と返信の取り込み) と、失敗した run の通知 (W4b-3b)
+add_library(gn_relays STATIC
+	src/ingest/concordia_run_notifier.cpp
+	src/ingest/create_run_notifier.cpp
+	src/outcome/create_outcome_followup_relay.cpp
+	src/outcome/outcome_followup_relay.cpp
+	src/questions/concordia_chat_message.cpp
+	src/questions/concordia_question_channel.cpp
+	src/questions/create_question_relay.cpp
+	src/questions/discord_question_relay.cpp
+)
+target_link_libraries(gn_relays PUBLIC gn_pg_questions gn_pg_judgment gn_ingest gn_net gn_config gn_json gn_text)
+gn_target(gn_relays)
+
 #commands: CLI のサブコマンド (migrate と migrate --postgres)
 add_library(gn_commands STATIC
 	src/commands/migrate_command.cpp

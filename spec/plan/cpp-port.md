@@ -295,7 +295,7 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | W4b-1 (済) | feedback・outcome・seats の repository と service を PostgreSQL で (`PgCardFeedbackRepository`・`CardFeedbackService`・`PgCardOutcomeRepository`・`PgOutcomeFollowupRepository`・`CardOutcomeService`・`PgSeatRepository`・`SeatProposalService`)。版 15 で `card_feedback.seq` (評価の新しい順の同じミリ秒の中、SQLite 版の rowid に当たる)。評価の記録はカードの行を `FOR UPDATE` で押さえる (Node 版の BEGIN IMMEDIATE に当たる)。SQLite 版は作らない | TS のケース (評価のアーカイブ・人が戻した後の抑止・同じミリ秒・public だけの経路・outcome の上書きと期間・席の提案と確定と進み具合) を PostgreSQL で通す。同じカードへの並んだ評価でアーカイブが 1 回だけ |
 | W4b-2 (済) | questions の DB を使う中核を PostgreSQL で (`PgQuestionRepository`・`PgQuestionQueueRepository`・`PgGapRepository`・`ContradictionDetector`・`QuestionGenerationService`・`QuestionAnswerService`)。版 16 で `question_targets.seq` (根拠を記録した順に読む、SQLite 版の rowid に当たる)。追加は questions を EXCLUSIVE で、遷移は質問の行を FOR UPDATE で押さえる。矛盾の近傍は vec0 の一時表に代えてメモリの上で正確な L2 距離で取る。回答から作るカードはカードの書き込みの口 (`QuestionCardPort`) を通す (実体は W4b-4 のカードの service) | TS のケース (キューの選び方・遷移の拒否・回答の保存とやり直し・矛盾の負けの置き換え・整理の対象の置き換え・gap の優先順・public のゲート・上限・situation だけの近傍と judgment だけの類似度) を PostgreSQL で通す。2 本の接続から同時に足しても maxOpen を超えない |
 | W4b-3a (済) | ingest を PostgreSQL で (`PgIngestStateStore`・`PgIngestRunStore`・`PgIngestFailureStore`・`IngestService`・`JsonlIngestLogger`・`EndedSessionDistiller`)、Concordia のセッションの状態 (`ConcordiaSessionStatusClient`・`TranscriptSessionOrigins`)、終わったセッションの質問の掃除 (`EndedSessionQuestionSweeper`)・取り込みの後の処理 (`IngestQuestionHook`)。run はそれぞれ自分のスレッドで走り、store は呼び出しごとに pool から接続を借りる。リーダの呼び出しと jsonl の追記は別のスレッドで上限まで待つ。版 17 で `ingest_failures.mtime_ms` を小数の ms に | TS のケース (ingest-service・失敗の隔離・Elegantia の件数・jsonl の logger・終わったセッションの蒸留と質問の掃除・Concordia の状態) を同名で移す (ingest は PostgreSQL の store で)。run の進み具合が走っている間に見える、返らないリーダの呼び出しが run を止めない |
-| W4b-3b | elegantia の outbox・client・router、Concordia の質問の口、Discord への配信と返信の取り込み (質問と「結果は?」)、失敗した run の Concordia への通知 | 偽の Elegantia・Concordia・Discord で、送ってよい欄だけを送ること、届かないときに outbox に残ること |
+| W4b-3b (済) | Elegantia への登録 (`ElegantiaClient`・outbox の PostgreSQL 版 `PgElegantiaOutbox`・`ElegantiaQualityRouter`)、Concordia の genius のチャンネル (`ConcordiaQuestionChannel`)、補完質問の中継 (`DiscordQuestionRelay`) と「結果は?」の中継 (`OutcomeFollowupRelay`)、失敗した run の通知 (`ConcordiaRunNotifier`)、設定から組み立てる関数 (無効なら理由を 1 行出す)。DB の口は関数で受け取り、配線は W6 | TS のケース (elegantia-client・quality-router・concordia-run-notifier・discord-relay・outcome-followup の relay) を同名で移す (outbox と「結果は?」は PostgreSQL で)。送ってよい欄だけを送ること、届かないときに outbox に残ること、同時に走る flush が同じ行を二度判定しないこと |
 | W4b-4 | stats・query・services (カードの service = `QuestionCardPort` の実体、health など) の DB を使う部分を PostgreSQL で。蒸留のサービスを PostgreSQL のカードの service で組み、終わったセッションの末尾が discarded のカードになるまでを通しで見る | TS のケースを PostgreSQL で通す |
 | W4c | 行動ログからの outcome の案 (`spec/feature/outcome-lifelog.md`): PostgreSQL の次の版 (`card_outcome_proposals`)・Memoria の行動ログの読み手・ローカルの絞り込みと判定・確定の API。Node 版には作らない | 偽の Memoria と偽の Ollama で「外へ出る呼び出しが無い」こと、確定・修正・却下の記録 |
 | W5 | HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP | golden 全件一致 (意図した差を除く) |
@@ -343,11 +343,15 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
    - **C++ 版で変えた所 (W4b-3a)**: Node 版の Promise は C++ 版ではスレッド。時間切れにしたリーダの呼び出しは止められないので、戻るまで同じ
      リーダへ次の呼び出しを渡さない (その間の文書は「前の呼び出しが戻っていない」で失敗し、ingest_failures から --retry-failed で読み直せる)。
      jsonl の追記が返らないときは、その書き込みのスレッドを置き去りにして新しいスレッドで後ろの行を書く (Node 版のチェーンを進めるのと同じ)。
+   - **C++ 版で変えた所 (W4b-3b)**: Concordia の chat (質問の口・run の通知) は Node 版では待ちの上限が無いが、Portus は上限が要るので 10 秒にした
+     (loopback の相手に十分な長さ)。run の通知の再処理のコマンドは `node dist/cli.js ingest` ではなく `genius ingest` (C++ 版の 1 つの実行ファイル。
+     W5 の CLI がこの引数 `--sources`・`--tier2`・`--retry-failed` を受けること)。outbox の `last_error` に載せる例外の名前は名前空間を落とした型の
+     名前 (TS の error.name に揃える)。Elegantia の `timeoutMs` は組み立てのときに正の整数かを確かめる (Node 版は AbortSignal.timeout の中で落ちる)。
    - **ベクトル**: `clone_vec` は `vector(1024)`。vec0 の既定と同じ L2 距離 (`<->`) で、索引を張らずに全件の正確な距離で探す
      (Node 版と同じ近傍を返すため。HNSW などの近似索引は件数が増えてから判断する)。
    - **データの移行**: W6 の切り替えで SQLite → PostgreSQL を 1 回だけ流す。Node 版は切り替えまで SQLite のまま。W1a〜W1c の SQLite の実装は
      移行ツールの読み手として残し、既定の `genius migrate` も W6 までは SQLite (`--postgres` で PostgreSQL)。
-   - **段**: PG-a (ドライバ・スキーマ・migrate、済) → PG-b (cards・categories、済) → PG-c (embedding、済) → W4b-1 (feedback・outcome・seats、済) → W4b-2 (questions、済) → W4b-3a (ingest、済) → W4b-3b (外との送受信) → W4b-4 (7 章)。
+   - **段**: PG-a (ドライバ・スキーマ・migrate、済) → PG-b (cards・categories、済) → PG-c (embedding、済) → W4b-1 (feedback・outcome・seats、済) → W4b-2 (questions、済) → W4b-3a (ingest、済) → W4b-3b (外との送受信、済) → W4b-4 (7 章)。
    - **テスト**: `GN_TEST_DATABASE_URL` のサーバにテストごとの使い捨てスキーマを作る。URL が無ければ ctest で「飛ばした」(77) になり、
      CI は `GN_REQUIRE_TEST_DATABASE=1` で無いことを失敗にする (pgvector/pgvector:pg16 のサービス)。
 2. ~~MCP を手書きするか~~ → 手書き (4.6 の受け入れに含む)。
