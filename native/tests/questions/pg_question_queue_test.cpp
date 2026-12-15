@@ -176,7 +176,8 @@ GN_TEST("stores the answer verbatim and creates a card that points back at it") 
 	GN_CHECK_EQ(created.confidence, 1.0);
 	GN_CHECK_EQ(created.source_ref, "interview:" + id + "#" + result.answer.id);
 	GN_CHECK_EQ(created.situation, std::string("The reviewed situation"));
-	GN_CHECK(created.tags == (std::vector<std::string>{ "interview" }));
+	const std::vector<std::string> expected_tags{ "interview" };
+	GN_CHECK(created.tags == expected_tags);
 	const auto stored = f.queue.get(id);
 	GN_CHECK_EQ(stored->answers.at(0).text, std::string("We always take the reversible option."));
 	GN_CHECK(stored->answers.at(0).card_id == std::optional<std::string>("NEWCARD"));

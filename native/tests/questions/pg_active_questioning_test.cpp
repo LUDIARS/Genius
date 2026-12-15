@@ -135,7 +135,8 @@ GN_TEST("prioritizes retrieval misses, applies the public gate, and obeys both c
 	GN_CHECK_EQ(first.created[0].gap_kind, std::string("retrieval-miss"));
 	GN_CHECK_EQ(first.created[0].category, std::string("review"));
 	GN_CHECK_EQ(first.created[0].visibility, std::string("sensitive"));
-	GN_CHECK(first.created[0].targets == (std::vector<QuestionTarget>{ { "query_log", "LOG1" } }));
+	const std::vector<QuestionTarget> expected_targets{ { "query_log", "LOG1" } };
+	GN_CHECK(first.created[0].targets == expected_targets);
 	GN_CHECK(second.created.empty());
 	GN_CHECK_EQ(second.open_count, std::int64_t{ 1 });
 	GN_CHECK_EQ(llm.requests.size(), std::size_t{ 1 });
