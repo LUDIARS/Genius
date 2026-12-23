@@ -19,6 +19,7 @@ enum class DistillPurpose {
 	quality_route,
 	question_generation,
 	answer_shaping,
+	outcome_proposal,	//C++ 版だけ (行動ログからの outcome の案)
 };
 
 //Node 版の文字列 ("cards"・"sensitive-check" など)

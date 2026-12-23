@@ -7,23 +7,27 @@ Genius の Node + TypeScript 版 (`src/`) を C++ (`native/`) へ移す作業の
 ## 1. 今の状態
 
 - 作業中で push されていないものは無い。各段は main に入っている (`git log` で確かめる)。
-- **済んだ段**: W0・W1a〜c・W2a〜c・W3a〜c・W4a・PG-a〜c・W4b-1・W4b-2・W4b-3a・W4b-3b・W4b-4
+- **済んだ段**: W0・W1a〜c・W2a〜c・W3a〜c・W4a・PG-a〜c・W4b-1・W4b-2・W4b-3a・W4b-3b・W4b-4・W4c
   (中身は `cpp-port.md` 7 章の表の「(済)」の行)。
 - **残りの段** (`cpp-port.md` 7 章の表の順):
-  1. **W4c**: 行動ログからの outcome の案 (C++ 版だけ。Node 版には作らない。次はここから)
-  2. **W5**: HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP
-  3. **W6**: 本番の切り替え (catalog の `command` を C++ に向ける、SQLite → PostgreSQL のデータ移行、本社の Windows での確認)
-  4. **W7**: TS 版の撤去。**C++ 版が本番で動いた後** に限る (起動スモークと 1 日分の ingest が通ってから)
-- ローカルの検証 (W4b-4 の時点): Release・ASan+UBSan・TSan で全部通る (105 本。`gn.query.pg_query_performance` は本物の Ollama が要るので
-  `GENIUS_TEST_OLLAMA=1` のときだけ動く)。
+  1. **W5**: HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP (次はここから)
+  2. **W6**: 本番の切り替え (catalog の `command` を C++ に向ける、SQLite → PostgreSQL のデータ移行、本社の Windows での確認)
+  3. **W7**: TS 版の撤去。**C++ 版が本番で動いた後** に限る (起動スモークと 1 日分の ingest が通ってから)
+- 検証: CI の Release・ASan+UBSan・TSan を通してから main に入れている (`gn.query.pg_query_performance` は本物の Ollama が要るので
+  `GENIUS_TEST_OLLAMA=1` のときだけ動く。CI では飛ばす)。
 
-## 2. 次の段 W4c の始め方
+## 2. 次の段 W5 の始め方
 
-設計は [`spec/feature/outcome-lifelog.md`](../feature/outcome-lifelog.md)、決まったことは `cpp-port.md` の「決まったこと」の表の
-「行動ログの outcome …」の行。C++ 版だけに作る (Node 版に正解は無い)。
+移す元は `src/api/**`・`src/cli.ts`・`src/commands/*`・`src/client/*`・`src/mcp/*`・`src/runtime/*`・`src/server.ts`・`src/eval/*`、テストは
+`test/api/*`・`test/runtime/*` と CLI・client・MCP・eval のもの。正解は Node 版の応答 (golden) で、比べ方は `cpp-port.md` 4.6 と 6 章。
 
-使える部品 (W4b-4 まで): カードの service (`services/card_service`)、outcome の記録 (`outcome/card_outcome_service`)、判定
-(`classify/`)、埋め込みのクライアントと記憶 (`embedding/`)、HTTP の口 (`net/fetch`)、Memoria の読み手の作り (`readers/memoria_reader`)。
+Node 版に無い入口も W5 で足す (`spec/feature/outcome-lifelog.md` §6・§7):
+
+- `GET /api/clone/outcome-proposals`・`POST /api/clone/outcome-proposals/:cardId/decision`・`GET /api/clone/stats/outcome-proposals`
+- `genius outcome propose|proposals|confirm|correct|reject`
+
+中身は `outcome/outcome_proposal_service` (照会・確定・当たり具合) と `outcome/lifelog/create_outcome_proposer` (案づくり)。ingest の後の処理への
+配線は `IngestQuestionHookOptions::outcome_proposals` と `OutcomeFollowupRelayWiring::proposals`。
 
 ## 3. 進め方の決まり
 
@@ -66,7 +70,7 @@ Genius の Node + TypeScript 版 (`src/`) を C++ (`native/`) へ移す作業の
   - SQLite 版の文字列の並び (バイト順) に合わせるときは `COLLATE "C"` を付ける。
 - PostgreSQL のスキーマの版:
   - 13 は SQLite 版 v13 と同じ形の基準。
-  - 14〜17 は PostgreSQL 版だけ (書き込み版・挿入順・小数の mtime)。
+  - 14〜18 は PostgreSQL 版だけ (書き込み版・挿入順・小数の mtime・行動ログからの案)。
   - 新しい版は `native/src/pg/migrations/` に 1 本 = 1 ファイルで足し、`migrations.cpp` に登録する。テストの `migrate_test`・`pg_migrate_command_test` の期待値も直す。
 - **CI のコンパイラは GCC 15** (ubuntu-latest)。クラウドの手元は GCC 13 しか無い。
   - GCC 15 の TSan のビルドは、テストの中の一時的な vector (`GN_CHECK(x == std::vector<...>{...})` や、引数に `{}` で渡す vector) に対して、誤った `-Wfree-nonheap-object` を出すことがある。
@@ -83,7 +87,7 @@ Genius の Node + TypeScript 版 (`src/`) を C++ (`native/`) へ移す作業の
   - harness の hook は Node のまま残す。
 - **outcome**:
   - 確かめ方は行動ログ (Memoria のライフログ) を元にする。読める行動ログは全部読み、処理はローカルだけで行う。
-  - 実装は C++ 版だけ (W4c)。
+  - 実装は C++ 版だけ (W4c で済み)。設定の節 `outcome.lifelog` は Node 版が断るので、Node 版を止めてから書く。
   - 確定の入口は Discord に限らない API `GET/POST /api/clone/outcome-proposals`。外へ転送してよいのは種類・件数・期間と verdict・確からしさだけ。
   - 既定値は 14 日・上位 30 件・類似度 0.35・確からしさの下限なし。
 - **Node 版**: 新しい機能は足さない。撤去 (W7) は C++ 版が本番で動いてから行う。
@@ -94,4 +98,4 @@ Genius の Node + TypeScript 版 (`src/`) を C++ (`native/`) へ移す作業の
 
 ## 6. 本人の判断を待っていること
 
-今は無い (W4b-4 の時点)。W6 の切り替えとデータの移行、W7 の撤去は、始める前に本人に聞く。
+今は無い (W4c の時点)。W6 の切り替えとデータの移行、W7 の撤去は、始める前に本人に聞く。

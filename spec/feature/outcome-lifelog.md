@@ -1,7 +1,8 @@
 # 行動ログから判断の outcome を確かめる (案)
 
-status: design (2026-12-14 承認、2026-12-15 §9 確定、未実装。C++ 版だけに作る)
+status: 実装済み (C++ 版だけ、W4c、2026-12-24。HTTP と CLI の入口は W5)。設計は 2026-12-14 承認、2026-12-15 §9 確定。実装で決めた細部は §11
 親: `judgment-outcome.md` (outcome の記録・「結果は?」の後日配信・席別の一致率)
+Traceability ID: `SPEC-GENIUS-OUTCOME-LIFELOG`
 関連: `spec/plan/cpp-port.md` (決まったこと「outcome の確かめ方」)・`clone-db.md` (Memoria の読み取り)
 
 ## 1. 目的
@@ -160,3 +161,37 @@ Discord 専用の経路・書式を Genius の中に作らない。
 - 根拠が無いカードには案ができず、outcome も書かれない。
 - 案は人が確定するまで `card_outcomes` に入らない。確定・修正・却下がそれぞれ記録される。
 - 設定が ollama 以外なら起動時に ConfigError。
+
+## 11. 実装で決めた細部 (W4c)
+
+**設定** (`outcome.lifelog`): `enabled` (既定 `false`。個人の行動ログを読むので、使うと書いたときだけ)・`backend` (`"ollama"` だけ。ほかの値は
+ConfigError)・`model` (省略なら `distill.ollamaModel`)・`maxEvidence` (30)・`minSimilarity` (0.35)。Node 版の設定の検証は知らないキーを断るので、
+**この節は Node 版を止めてから** 共有の `genius.config.json` に書く。
+
+**集める** (`outcome/lifelog/memoria_lifelog_reader`、Memoria の実物の API に合わせた所):
+
+- 出来事は種類を指定せずに 1 日分を全部読む。Discord は本文を読まず、日ごと・種類ごとの件数にする。位置は `place_name` の付いた点だけを、
+  1 日 1 か所 1 件にする。閲覧は URL と題を使わず、ドメインとサイトの種類だけを読む。
+- `/api/visits/*` は読まない。Memoria では場所の訪問ではなく web の閲覧の候補で、`unsaved` は読むだけで Memoria が外へページの情報を取りに行く。
+- `/api/trends/*` は `work-hours` と `gps-walking` だけを、判断の前と後の 1 日の平均にして読む。`github` は Memoria が外へ問い合わせ、残りは
+  期間を区切れない。
+- 飛ばした種類は、API が無い (404) ものと、期間中に 1 件も無かったもの。`card_outcome_proposals.skipped_kinds` に残す。
+- まとめた数値 (作業時間・Discord の件数など) の `memoriaId` は null。
+- 埋め込みは記憶 (`embedding_cache`) を通さない (行動ログの痕跡を DB に残さない)。
+
+**案**: 出来事の番号は 1 から。verdict があっても根拠の番号が 1 つも無ければ unknown にする。
+
+**保存** (PostgreSQL の版 18):
+
+- `decided_verdict` を足した (人の決めた verdict。席の提案の `decided_seat` と同じ役)。§7 の当たり具合をここから数える: `confirmed` は verdict が
+  当たっていた案 (`confirm` と、文だけを直した `correct`)、`corrected` は人が verdict を変えた案、`rejected` は捨てた案。
+- 実行の記録は run ごとの件数ではなく、`card_outcome_proposal_attempts` に 1 枚の 1 回を 1 行で残す (結果・エラーの型・飛ばした種類・時刻だけ)。
+  件数だけでは「失敗したカードは次の回で拾い直し、unknown のカードは繰り返さない」ができない。`unknown` は、unknown と決まって案の無いカードの数。
+
+**回し方**: 対象は「結果は?」と同じ窓の active なカードで、outcome も案も無く、unknown と決まってもいないもの。試した回数の少ない順、同じなら
+古い順に `outcome.maxPerRun` 枚。「結果は?」を訊き終えたカードも、案づくりに失敗していれば窓の間は拾い直す。カードを指した作り直しは、unknown と
+捨てた案にはできる。人が `confirm`・`correct` で決めた案と、もう outcome のあるカードにはできない。
+
+**確定**: もう outcome のあるカードの案は確定できない (手で書いた outcome を案で上書きしない)。`correct` は 3 つの欄が全部要り、`confirm`・`reject` に
+欄を付けたら誤りにする。Discord の `却下` の後も配信は開いたままなので、続けて今の書式で返信すれば記録する。`確定`・`却下` は返信の全体が
+その語のときだけ読む。

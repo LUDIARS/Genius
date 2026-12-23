@@ -13,6 +13,7 @@ std::string_view purpose_name(DistillPurpose purpose) {
 	case DistillPurpose::quality_route: return "quality-route";
 	case DistillPurpose::question_generation: return "question-generation";
 	case DistillPurpose::answer_shaping: return "answer-shaping";
+	case DistillPurpose::outcome_proposal: return "outcome-proposal";
 	}
 	return "cards";
 }

@@ -90,4 +90,29 @@ GN_TEST("does not prune without a retention period and requires a generator") {
 		.relay = {}, .outcome_followups = {}, .warning_sink = {} }), std::invalid_argument, "requires generate");
 }
 
+GN_TEST("makes outcome proposals right before the follow-ups, and follows up even when proposing fails") {
+	std::vector<std::string> calls;
+	gn::test::Warnings warnings;
+	bool broken = false;
+	IngestQuestionHook hook({
+		.generate = [] { return two_created(); },
+		.sweep_ended_sessions = {},
+		.prune_query_log = {},
+		.retention_days = std::nullopt,
+		.relay = [&] { calls.emplace_back("relay"); return RelayRunCounts{}; },
+		.outcome_followups = [&] { calls.emplace_back("followups"); return OutcomeFollowupCounts{}; },
+		.warning_sink = warnings.sink(),
+		.outcome_proposals = [&] {
+			calls.emplace_back("proposals");
+			if (broken) throw std::runtime_error("no connection");
+			return OutcomeProposalCounts{ .proposed = 1, .unknown = 2, .failed = 0 };
+		},
+	});
+	(void)hook.on_run_completed("completed");
+	broken = true;
+	(void)hook.on_run_completed("completed");
+	GN_CHECK(calls == (std::vector<std::string>{ "relay", "proposals", "followups", "relay", "proposals", "followups" }));
+	GN_CHECK(warnings.messages() == (std::vector<std::string>{ "[outcome] proposals: proposed 1, unknown 2, failed 0", "[outcome] proposal run failed: no connection" }));
+}
+
 GN_TEST_MAIN()

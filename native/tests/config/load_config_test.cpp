@@ -189,7 +189,7 @@ GN_TEST("defaults the optional service sections when absent") {
 	GN_CHECK((config.query_log == gn::config::QueryLogConfig{ true, 30 }));
 	GN_CHECK((config.feedback == gn::config::FeedbackConfig{ 3, 0.6 }));
 	GN_CHECK((config.card_group_cache == gn::config::CardGroupCacheConfig{ 2, 64 }));
-	GN_CHECK((config.outcome == gn::config::OutcomeConfig{ true, 14, 7, 3 }));
+	GN_CHECK((config.outcome == gn::config::OutcomeConfig{ true, 14, 7, 3, { false, "test-local-model", 30, 0.35 } }));
 }
 
 GN_TEST("leaves the Elegantia route disabled when the section is absent") {
@@ -262,6 +262,21 @@ GN_TEST("allows null sources at load and fails only when selected") {
 }
 
 //--- ここから C++ 版で足したケース (TS には無いが、移植で崩れやすい所) ---
+
+GN_TEST("reads outcome.lifelog, off by default, and accepts no backend but the local Ollama") {
+	TempDir directory;
+	const auto defaults = load_config(at(write_config(directory.path()))).outcome.lifelog;
+	GN_CHECK(defaults == (gn::config::OutcomeLifelogConfig{ .enabled = false, .model = "test-local-model", .max_evidence = 30, .min_similarity = 0.35 }));
+
+	Json config = valid_config();
+	config.set("outcome", Json::object({ { "lifelog", Json::object({ { "enabled", true }, { "backend", "ollama" }, { "model", "judge" }, { "maxEvidence", 5 }, { "minSimilarity", 0.5 } }) } }));
+	const auto outcome = load_config(at(write_config(directory.path(), config))).outcome;
+	GN_CHECK(outcome.lifelog == (gn::config::OutcomeLifelogConfig{ .enabled = true, .model = "judge", .max_evidence = 5, .min_similarity = 0.5 }));
+	GN_CHECK_EQ(outcome.followup_delay_days, std::int64_t{ 14 });
+
+	config.set("outcome", Json::object({ { "lifelog", Json::object({ { "enabled", true }, { "backend", "claude-cli" } }) } }));
+	GN_CHECK_THROWS_WITH(load_config(at(write_config(directory.path(), config))), ConfigError, "outcome.lifelog");
+}
 
 GN_TEST("rejects unknown keys and wrong types, reporting every issue at once") {
 	TempDir directory;

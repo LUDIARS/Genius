@@ -20,5 +20,7 @@ const PgMigration& v15_feedback_order();
 const PgMigration& v16_question_target_order();
 //v17 失敗した文書の mtime を小数の ms で (v17_ingest_failure_mtime.cpp)
 const PgMigration& v17_ingest_failure_mtime();
+//v18 行動ログからの outcome の案 (v18_outcome_proposals.cpp)
+const PgMigration& v18_outcome_proposals();
 
 }

@@ -19,6 +19,7 @@ struct OutcomeFollowupRelayWiring {
 	net::Fetch fetch{};	//Concordia への HTTP。空なら portus::fetch
 	clock::Clock clock{};
 	log::WarningSink warning_sink;	//空なら stderr
+	std::optional<OutcomeProposalPorts> proposals{};	//行動ログからの案が無効なら無い
 };
 
 //無効なら警告を 1 行出して nullptr。有効なら Concordia の genius のチャンネルへ出す relay

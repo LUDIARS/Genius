@@ -363,13 +363,26 @@ FeedbackConfig parse_feedback(const Json* section, std::vector<std::string>& iss
 	return f;
 }
 
-OutcomeConfig parse_outcome(const Json* section, std::vector<std::string>& issues) {
-	ObjectReader r(or_empty(section), "outcome", issues, { "followupEnabled", "followupDelayDays", "followupWindowDays", "maxPerRun" });
+//backend は "ollama" だけを受ける: 行動ログを claude-cli へ流さない (outcome-lifelog.md §5.1)。ほかの値は ConfigError
+OutcomeLifelogConfig parse_outcome_lifelog(const Json* section, const DistillConfig& distill, std::vector<std::string>& issues) {
+	ObjectReader r(or_empty(section), "outcome.lifelog", issues, { "enabled", "backend", "model", "maxEvidence", "minSimilarity" });
+	OutcomeLifelogConfig l;
+	l.enabled = r.boolean("enabled", false);
+	(void)r.enumeration("backend", { "ollama" }, "ollama");
+	l.model = r.string_or("model", distill.ollama_model);
+	l.max_evidence = r.integer("maxEvidence", { .ge = 1, .le = 200 }, 30);
+	l.min_similarity = r.number("minSimilarity", { .ge = 0, .lt = 1 }, 0.35);
+	return l;
+}
+
+OutcomeConfig parse_outcome(const Json* section, const DistillConfig& distill, std::vector<std::string>& issues) {
+	ObjectReader r(or_empty(section), "outcome", issues, { "followupEnabled", "followupDelayDays", "followupWindowDays", "maxPerRun", "lifelog" });
 	OutcomeConfig o;
 	o.followup_enabled = r.boolean("followupEnabled", true);
 	o.followup_delay_days = r.integer("followupDelayDays", { .ge = 1, .le = 365 }, 14);
 	o.followup_window_days = r.integer("followupWindowDays", { .ge = 1, .le = 365 }, 7);
 	o.max_per_run = r.integer("maxPerRun", { .ge = 1, .le = 50 }, 3);
+	o.lifelog = parse_outcome_lifelog(r.section("lifelog", true), distill, issues);
 	return o;
 }
 
@@ -415,7 +428,7 @@ ParsedConfig parse_config(const Json& root, const std::string& config_path) {
 	c.contradiction = parse_contradiction(r.section("contradiction", true), issues);
 	c.query_log = parse_query_log(r.section("queryLog", true), issues);
 	c.feedback = parse_feedback(r.section("feedback", true), issues);
-	c.outcome = parse_outcome(r.section("outcome", true), issues);
+	c.outcome = parse_outcome(r.section("outcome", true), c.distill, issues);
 	c.card_group_cache = parse_card_group_cache(r.section("cardGroupCache", true), issues);
 	parsed.elegantia = parse_elegantia(r.section("elegantia", true), issues);
 

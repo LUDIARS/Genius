@@ -32,12 +32,28 @@ ingest::IngestRunQuestions IngestQuestionHook::on_run_completed(std::string_view
 		result = options_.generate();
 	} catch (...) {
 		relay_to_discord();
+		run_outcome_proposals();
 		run_outcome_followups();
 		throw;
 	}
 	relay_to_discord();
+	run_outcome_proposals();
 	run_outcome_followups();
 	return { .created = static_cast<std::int64_t>(result.created.size()), .open_count = result.open_count };
+}
+
+void IngestQuestionHook::run_outcome_proposals() {
+	//案ができなくても「結果は?」の配信はいつもどおり出す (outcome-lifelog.md §8)
+	if (!options_.outcome_proposals) return;
+	try {
+		const auto counts = options_.outcome_proposals();
+		if (counts.proposed > 0 || counts.unknown > 0 || counts.failed > 0) {
+			options_.warning_sink("[outcome] proposals: proposed " + std::to_string(counts.proposed) + ", unknown " + std::to_string(counts.unknown) + ", failed "
+				+ std::to_string(counts.failed));
+		}
+	} catch (...) {
+		options_.warning_sink("[outcome] proposal run failed: " + current_message());
+	}
 }
 
 void IngestQuestionHook::run_outcome_followups() {
