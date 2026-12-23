@@ -198,13 +198,25 @@ if(GN_NODE_COMPAT_TESTS)
 
 	#カードの service・検索・重複の検出・統計・書き出し: 同じ手順を Node 版 (SQLite) と C++ 版 (PostgreSQL) で動かして比べる
 	set(_gn_services_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/services.json)
+	set(_gn_migration_db ${CMAKE_CURRENT_BINARY_DIR}/node-compat/data-migration.db)
 	add_test(NAME gn.services.node_compat.setup
-		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/services-compat.ts ${_gn_services_json}
+		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/services-compat.ts ${_gn_services_json} ${_gn_migration_db}
 		WORKING_DIRECTORY ${GN_REPO_ROOT})
 	set_tests_properties(gn.services.node_compat.setup PROPERTIES FIXTURES_SETUP gn_services_compat)
 	gn_add_test(services node_compat gn_pg_services)
 	set_tests_properties(gn.services.node_compat PROPERTIES FIXTURES_REQUIRED gn_services_compat
 		SKIP_RETURN_CODE 77 RESOURCE_LOCK gn_postgres ENVIRONMENT "GN_SERVICES_COMPAT_JSON=${_gn_services_json}")
+
+	#データの移行 (W6): 上の手順を終えた Node 版の DB に残りの表の行を足し、genius migrate-data で移した先が同じ答えを返すか
+	set(_gn_migration_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/data-migration.json)
+	add_test(NAME gn.data_migration.node_compat.setup
+		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/data-migration-compat.ts ${_gn_migration_db} ${_gn_migration_json}
+		WORKING_DIRECTORY ${GN_REPO_ROOT})
+	set_tests_properties(gn.data_migration.node_compat.setup PROPERTIES FIXTURES_REQUIRED gn_services_compat FIXTURES_SETUP gn_data_migration_compat)
+	gn_add_test(data_migration node_compat gn_api gn_commands gn_pg_services)
+	set_tests_properties(gn.data_migration.node_compat PROPERTIES FIXTURES_REQUIRED "gn_services_compat;gn_data_migration_compat"
+		SKIP_RETURN_CODE 77 RESOURCE_LOCK gn_postgres
+		ENVIRONMENT "GN_SERVICES_COMPAT_JSON=${_gn_services_json};GN_DATA_MIGRATION_DB=${_gn_migration_db};GN_DATA_MIGRATION_JSON=${_gn_migration_json}")
 
 	#HTTP の経路の突き合わせ (偽の services の上。DB は使わない)
 	set(_gn_api_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/api.json)
@@ -301,3 +313,5 @@ gn_add_pg_test(runtime pg_clone_api gn_runtime)
 gn_add_pg_test(runtime pg_genius_runtime gn_runtime)
 gn_add_pg_test(commands pg_serve_command gn_commands)
 gn_add_pg_test(commands pg_cli gn_commands)
+gn_add_test(data_migration row_encoding gn_data_migration)
+gn_add_pg_test(data_migration pg_data_migration gn_commands)

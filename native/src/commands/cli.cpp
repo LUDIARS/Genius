@@ -44,6 +44,7 @@ std::string cli_usage() {
 		   "  genius mcp                  Run the MCP stdio server against the running Genius API\n"
 		   "  genius migrate              Apply database migrations to the configured data directory (SQLite)\n"
 		   "  genius migrate --postgres   Apply database migrations to GENIUS_DATABASE_URL (PostgreSQL)\n"
+		   "  genius migrate-data --from <genius.db>   Copy a Node version database into an empty GENIUS_DATABASE_URL (PostgreSQL)\n"
 		   "  genius query \"<text>\" [--domain work|hobby] [--visibility public|sensitive] [--categories a,b] [-k 8]\n"
 		   "  genius ingest [--sources memory,review] [--tier2 [--budget-files 500]] [--allow-missing] [--retry-failed]\n"
 		   "  genius stats\n"

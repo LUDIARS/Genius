@@ -128,6 +128,7 @@ genius seats propose [--limit 100]
 genius seats list [--status proposed|confirmed|rejected]
 genius seats confirm <cardId> [--seat <seat>|none] --by <id>
 genius seats reject <cardId> --by <id>
+genius migrate-data --from <genius.db>   # C++ 版だけ。Node 版の DB を空の GENIUS_DATABASE_URL (PostgreSQL) へ移す (spec/plan/cpp-port-cutover.md 3 章)
 ```
 
 C++ 版 (`native/`) だけのコマンド:

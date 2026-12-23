@@ -35,7 +35,8 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/client/` | Genius 自身の HTTP API のクライアント (loopback だけ、W5b)。入力と応答の約束の検証・接続先の決め方。CLI・評価・MCP が使う |
 | `src/mcp/` | 標準入出力の MCP サーバ (`genius mcp`、手書きの JSON-RPC、W5c)。道具は `genius_query` と `genius_card_feedback`。public のカードだけを id・出典なしで返す |
 | `src/runtime/` | 設定から全部を組み立てる (`GeniusRuntime`、W5b)・取り込みの後の処理の配線・Portus の `HttpServer` から `ApiApp` を呼ぶ通信の層 (`HttpTransport`)・終了の順番と合図 |
-| `src/commands/` `src/main.cpp` | 実行ファイル `genius`: `serve`・`query`・`ingest`・`stats`・`feedback`・`outcome …`・`seats …`・`reembed`・`categorize`・`eval`・`mcp`・`migrate` (SQLite) と `migrate --postgres`。使い方は `genius --help`。引数の読み方 (`parse_args`) は node:util の `parseArgs` と同じ |
+| `src/data_migration/` | Node 版の DB (SQLite、版 13) の中身を PostgreSQL へ移して両側を比べる (切り替えの時に 1 度だけ使う。[`cpp-port-cutover.md`](../spec/plan/cpp-port-cutover.md) の 3 章) |
+| `src/commands/` `src/main.cpp` | 実行ファイル `genius`: `serve`・`query`・`ingest`・`stats`・`feedback`・`outcome …`・`seats …`・`reembed`・`categorize`・`eval`・`mcp`・`migrate` (SQLite) と `migrate --postgres`・`migrate-data` (Node 版の DB を PostgreSQL へ移す)。使い方は `genius --help`。引数の読み方 (`parse_args`) は node:util の `parseArgs` と同じ |
 | `tests/` | `check.hpp` (最小のテストの枠)、TS のテストを同名で移したもの (DB・マイグレーション・設定・catalog・`genius migrate`・domain・cards・categories・embedding)、Portus のテスト、Node 版との互換テスト |
 
 `gn.db.node_compat` は Node 版で 2 つの DB (全マイグレーション済み / 版 8 まで + 旧版の行) を作り、

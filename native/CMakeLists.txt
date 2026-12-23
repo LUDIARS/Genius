@@ -436,6 +436,15 @@ add_library(gn_runtime STATIC
 target_link_libraries(gn_runtime PUBLIC gn_api gn_pg_services gn_pg_ingest gn_pg_elegantia gn_outcome_lifelog gn_relays gn_classify gn_distill gn_sessions)
 gn_target(gn_runtime)
 
+#data_migration: Node 版の DB (SQLite) の中身を PostgreSQL へ移す (W6 の切り替えで 1 度だけ使う)
+add_library(gn_data_migration STATIC
+	src/data_migration/data_migration.cpp
+	src/data_migration/row_encoding.cpp
+	src/data_migration/table_specs.cpp
+)
+target_link_libraries(gn_data_migration PUBLIC gn_db gn_pg_embedding)
+gn_target(gn_data_migration)
+
 #commands: CLI のサブコマンド
 add_library(gn_commands STATIC
 	src/commands/api_commands.cpp
@@ -445,6 +454,7 @@ add_library(gn_commands STATIC
 	src/commands/eval_command.cpp
 	src/commands/mcp_command.cpp
 	src/commands/migrate_command.cpp
+	src/commands/migrate_data_command.cpp
 	src/commands/outcome_commands.cpp
 	src/commands/parse_args.cpp
 	src/commands/pg_migrate_command.cpp
@@ -452,7 +462,7 @@ add_library(gn_commands STATIC
 	src/commands/seat_commands.cpp
 	src/commands/serve_command.cpp
 )
-target_link_libraries(gn_commands PUBLIC gn_client gn_config gn_db gn_eval gn_mcp gn_pg gn_runtime)
+target_link_libraries(gn_commands PUBLIC gn_client gn_config gn_data_migration gn_db gn_eval gn_mcp gn_pg gn_runtime)
 gn_target(gn_commands)
 
 #genius の実行ファイル

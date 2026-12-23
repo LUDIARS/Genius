@@ -9,8 +9,10 @@ Genius の Node + TypeScript 版 (`src/`) を C++ (`native/`) へ移す作業の
 - 作業中で push されていないものは無い。各段は main に入っている (`git log` で確かめる)。
 - **済んだ段**: W0・W1a〜c・W2a〜c・W3a〜c・W4a・PG-a〜c・W4b-1・W4b-2・W4b-3a・W4b-3b・W4b-4・W4c・W5a・W5b・W5c
   (中身は `cpp-port.md` 7 章の表の「(済)」の行)。
+- **W6 の準備** (2026-12-24 に本人の返事をもらって始めた。本番のサービスとデータには触らない): データの移行の道具 `genius migrate-data` は済み。
+  残りは本社の Windows でのビルドと、合成データでの動作の確認 (`cpp-port-cutover.md` 4 章の 1〜4)。
 - **残りの段** (`cpp-port.md` 7 章の表の順。どちらも本人の返事をもらってから始める):
-  1. **W6**: 本番の切り替え (catalog の `command` を C++ に向ける、SQLite → PostgreSQL のデータ移行、本社の Windows での確認)
+  1. **W6**: 本番の切り替え (catalog の `command` を C++ に向ける、本番のデータの移行)。本番の DB の写しで試すことも含む
   2. **W7**: TS 版の撤去。**C++ 版が本番で動いた後** に限る (起動スモークと 1 日分の ingest が通ってから)
 - 検証: CI の Release・ASan+UBSan・TSan を通してから main に入れている (`gn.query.pg_query_performance` は本物の Ollama が要るので
   `GENIUS_TEST_OLLAMA=1` のときだけ動く。CI では飛ばす)。
@@ -20,7 +22,7 @@ Genius の Node + TypeScript 版 (`src/`) を C++ (`native/`) へ移す作業の
 準備と手順は [`cpp-port-cutover.md`](cpp-port-cutover.md) (切り替え・データの移行・戻し方・TS 版の撤去)。**本番に触る作業なので、始める前に本人に聞く。**
 
 コードの入口: サーバの組み立ては `runtime::GeniusRuntime` (設定 → マイグレーション → モデルの確認 → service → 取り込み)、`genius serve` は
-`commands/serve_command`、CLI の振り分けは `commands/cli`、MCP は `commands/mcp_command` と `mcp/`。
+`commands/serve_command`、データの移行は `data_migration/` (移す表と列の一覧は `table_specs.cpp`)、CLI の振り分けは `commands/cli`、MCP は `commands/mcp_command` と `mcp/`。
 
 ## 3. 進め方の決まり
 
@@ -91,4 +93,4 @@ Genius の Node + TypeScript 版 (`src/`) を C++ (`native/`) へ移す作業の
 
 ## 6. 本人の判断を待っていること
 
-W6 (本番の切り替えとデータの移行) を始めてよいか、W7 (TS 版の撤去) をいつ行うか。
+本番の DB の写しで移行を試してよいか、W6 (本番の切り替えとデータの移行) をいつ行うか、W7 (TS 版の撤去) をいつ行うか。

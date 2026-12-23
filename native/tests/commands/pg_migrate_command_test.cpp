@@ -1,27 +1,13 @@
 //genius migrate --postgres (gn::commands::run_pg_migrate_command) を本物の PostgreSQL で確かめる
-#include <cstdlib>
 #include <sstream>
 #include <string>
 
 #include "check.hpp"
 #include "commands/pg_migrate_command.hpp"
+#include "database_url_env.hpp"
 #include "pg_test_database.hpp"
 
-namespace {
-
-void set_database_url(const std::string& value) {
-#ifdef _WIN32
-	_putenv_s(gn::pg::DATABASE_URL_ENV, value.c_str());
-#else
-	if (value.empty()) {
-		unsetenv(gn::pg::DATABASE_URL_ENV);
-	} else {
-		setenv(gn::pg::DATABASE_URL_ENV, value.c_str(), 1);
-	}
-#endif
-}
-
-}
+using gn::test::set_database_url;
 
 GN_TEST("applies migrations to GENIUS_DATABASE_URL and prints them as one JSON line without the URL") {
 	gn::test::TestSchema schema;
