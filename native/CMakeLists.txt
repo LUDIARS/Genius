@@ -403,7 +403,10 @@ gn_target(gn_api)
 add_library(gn_runtime STATIC
 	src/runtime/api_backend.cpp
 	src/runtime/genius_runtime.cpp
+	src/runtime/http_transport.cpp
 	src/runtime/post_ingest_pipeline.cpp
+	src/runtime/shutdown_resources.cpp
+	src/runtime/stop_signal.cpp
 )
 target_link_libraries(gn_runtime PUBLIC gn_api gn_pg_services gn_pg_ingest gn_pg_elegantia gn_outcome_lifelog gn_relays gn_classify gn_distill gn_sessions)
 gn_target(gn_runtime)
@@ -412,8 +415,9 @@ gn_target(gn_runtime)
 add_library(gn_commands STATIC
 	src/commands/migrate_command.cpp
 	src/commands/pg_migrate_command.cpp
+	src/commands/serve_command.cpp
 )
-target_link_libraries(gn_commands PUBLIC gn_config gn_db gn_pg)
+target_link_libraries(gn_commands PUBLIC gn_config gn_db gn_pg gn_runtime)
 gn_target(gn_commands)
 
 #genius の実行ファイル
