@@ -4,8 +4,8 @@
 //   無ければ DB の要る所は skip と出す。空でない DB は migrate-data が断るので、既にあるデータは書き換えない。
 // Ollama はこのスクリプトの中の偽物を使い、claude CLI・Memoria・Concordia・Elegantia には繋がない。ポートは空いているものを使う。
 // Node 22.13 以上だけで動く (npm の依存は要らない)。設定と DB は一時フォルダに作り、終わったら消す (--keep で残す)。
-import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createTcpServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -136,19 +136,30 @@ const cards = [
 ];
 const source = join(folder, "データ", "genius.db");
 
+// PowerShell に頼む。このプロセスには偽の Ollama がいるので、待つ間も止めない (spawnSync を使わない)
+function powershell(script, env = {}) {
+  return new Promise((done, fail) => {
+    const encoded = Buffer.from(script, "utf16le").toString("base64");
+    // 出力の管は渡さない (起こしたサーバに引き継がれて、終わりを待てなくなる)
+    const child = spawn("powershell", ["-NoProfile", "-EncodedCommand", encoded], { stdio: "ignore", windowsHide: true, env: { ...process.env, ...env } });
+    child.once("error", fail);
+    child.once("exit", done);
+  });
+}
+
 async function startServer() {
   const log = join(folder, "serve.log");
   let pid;
   if (windows) {
     // 自分のコンソールを持たせる (Ctrl+C を、このスクリプトを巻き込まずに送るため)
-    const started = spawnSync("powershell", ["-NoProfile", "-Command",
-      "(Start-Process -FilePath $env:SMOKE_EXE -ArgumentList serve -WorkingDirectory $env:SMOKE_FOLDER"
-        + " -RedirectStandardError $env:SMOKE_LOG -WindowStyle Hidden -PassThru).Id"],
-    { encoding: "utf8", env: { ...process.env, SMOKE_EXE: exe, SMOKE_FOLDER: folder, SMOKE_LOG: log } });
-    pid = Number(started.stdout.trim());
-    expect(started.status === 0 && Number.isInteger(pid) && pid > 0, `could not start the server: ${started.stderr}`);
+    const pidFile = join(folder, "serve.pid");
+    const code = await powershell(`
+$server = Start-Process -FilePath $env:SMOKE_EXE -ArgumentList serve -WorkingDirectory $env:SMOKE_FOLDER -RedirectStandardError $env:SMOKE_LOG -WindowStyle Hidden -PassThru
+[System.IO.File]::WriteAllText($env:SMOKE_PID, [string]$server.Id)
+`, { SMOKE_EXE: exe, SMOKE_FOLDER: folder, SMOKE_LOG: log, SMOKE_PID: pidFile });
+    pid = existsSync(pidFile) ? Number(readFileSync(pidFile, "utf8")) : Number.NaN;
+    expect(code === 0 && Number.isInteger(pid) && pid > 0, `could not start the server (powershell exit ${code})`);
   } else {
-    const { openSync } = await import("node:fs");
     pid = spawn(exe, ["serve"], { cwd: folder, stdio: ["ignore", "ignore", openSync(log, "w")] }).pid;
   }
   return { pid, log: () => (existsSync(log) ? readFileSync(log, "utf8") : "") };
@@ -161,9 +172,12 @@ function running(pid) {
     return false;
   }
 }
-function sendCtrlC(pid) {
-  if (!windows) return process.kill(pid, "SIGINT");
-  const script = `
+async function sendCtrlC(pid) {
+  if (!windows) {
+    process.kill(pid, "SIGINT");
+    return;
+  }
+  const code = await powershell(`
 $api = Add-Type -PassThru -Name Console -Namespace Smoke -MemberDefinition @'
 [DllImport("kernel32.dll", SetLastError = true)] public static extern bool FreeConsole();
 [DllImport("kernel32.dll", SetLastError = true)] public static extern bool AttachConsole(uint pid);
@@ -175,9 +189,8 @@ if (-not $api::AttachConsole(${pid})) { exit 2 }
 [void]$api::SetConsoleCtrlHandler([System.IntPtr]::Zero, $true)
 if (-not $api::GenerateConsoleCtrlEvent(0, 0)) { exit 3 }
 Start-Sleep -Milliseconds 500
-`;
-  const sent = spawnSync("powershell", ["-NoProfile", "-EncodedCommand", Buffer.from(script, "utf16le").toString("base64")], { encoding: "utf8" });
-  expect(sent.status === 0, `could not send Ctrl+C (exit ${sent.status}): ${sent.stderr}`);
+`);
+  expect(code === 0, `could not send Ctrl+C (powershell exit ${code})`);
 }
 async function get(path) {
   const response = await fetch(`http://127.0.0.1:${port}${path}`, { signal: AbortSignal.timeout(10_000) });
@@ -243,7 +256,7 @@ async function withDatabase() {
       return `${tools.length} 個の道具`;
     });
     await check("停止 (Ctrl+C で [shutdown])", async () => {
-      sendCtrlC(server.pid);
+      await sendCtrlC(server.pid);
       for (let attempt = 0; running(server.pid); attempt += 1) {
         expect(attempt < 80, "still running 20 s after Ctrl+C");
         await sleep(250);
