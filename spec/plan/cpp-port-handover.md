@@ -7,24 +7,24 @@ Genius の Node + TypeScript 版 (`src/`) を C++ (`native/`) へ移す作業の
 ## 1. 今の状態
 
 - 作業中で push されていないものは無い。各段は main に入っている (`git log` で確かめる)。
-- **済んだ段**: W0・W1a〜c・W2a〜c・W3a〜c・W4a・PG-a〜c・W4b-1・W4b-2・W4b-3a・W4b-3b・W4b-4・W4c
+- **済んだ段**: W0・W1a〜c・W2a〜c・W3a〜c・W4a・PG-a〜c・W4b-1・W4b-2・W4b-3a・W4b-3b・W4b-4・W4c・W5a
   (中身は `cpp-port.md` 7 章の表の「(済)」の行)。
 - **残りの段** (`cpp-port.md` 7 章の表の順):
-  1. **W5**: HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP (次はここから)
+  1. **W5b**: HTTP の通信の層・service の組み立て・`genius serve`・CLI (次はここから)、**W5c**: MCP (stdio)
   2. **W6**: 本番の切り替え (catalog の `command` を C++ に向ける、SQLite → PostgreSQL のデータ移行、本社の Windows での確認)
   3. **W7**: TS 版の撤去。**C++ 版が本番で動いた後** に限る (起動スモークと 1 日分の ingest が通ってから)
 - 検証: CI の Release・ASan+UBSan・TSan を通してから main に入れている (`gn.query.pg_query_performance` は本物の Ollama が要るので
   `GENIUS_TEST_OLLAMA=1` のときだけ動く。CI では飛ばす)。
 
-## 2. 次の段 W5 の始め方
+## 2. 次の段 W5b・W5c の始め方
 
-移す元は `src/api/**`・`src/cli.ts`・`src/commands/*`・`src/client/*`・`src/mcp/*`・`src/runtime/*`・`src/server.ts`・`src/eval/*`、テストは
+HTTP の経路は W5a で済んでいる: `api::ApiApp::handle(ApiRequest)` が Node 版の `createApp` に当たり、ソケットを開かずに動く。W5b では
+`api::ApiServices` (`src/api/services.hpp` の口) に本物の service をつなぎ、Portus の `HttpServer` から `ApiApp` を呼ぶ。
+
+移す元は `src/cli.ts`・`src/commands/*`・`src/client/*`・`src/mcp/*`・`src/runtime/*`・`src/server.ts`・`src/eval/*`、テストは
 `test/api/*`・`test/runtime/*` と CLI・client・MCP・eval のもの。正解は Node 版の応答 (golden) で、比べ方は `cpp-port.md` 4.6 と 6 章。
 
-Node 版に無い入口も W5 で足す (`spec/feature/outcome-lifelog.md` §6・§7):
-
-- `GET /api/clone/outcome-proposals`・`POST /api/clone/outcome-proposals/:cardId/decision`・`GET /api/clone/stats/outcome-proposals`
-- `genius outcome propose|proposals|confirm|correct|reject`
+Node 版に無い CLI も W5b で足す (`spec/feature/outcome-lifelog.md` §6・§7): `genius outcome propose|proposals|confirm|correct|reject`。
 
 中身は `outcome/outcome_proposal_service` (照会・確定・当たり具合) と `outcome/lifelog/create_outcome_proposer` (案づくり)。ingest の後の処理への
 配線は `IngestQuestionHookOptions::outcome_proposals` と `OutcomeFollowupRelayWiring::proposals`。
