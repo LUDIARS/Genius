@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <variant>
 #include <vector>
 
@@ -18,14 +19,20 @@ public:
 	using Array = std::vector<Value>;
 	using Object = std::vector<Member>;
 
-	Value() = default;	//null
-	Value(std::nullptr_t) {}
-	Value(bool value) : data_(value) {}
-	Value(double value) : data_(value) {}
-	Value(int value) : data_(static_cast<double>(value)) {}
-	Value(std::string value) : data_(std::move(value)) {}
-	Value(const char* value) : data_(std::string(value)) {}
-	Value(Array value) : data_(std::move(value)) {}
+	//定義は下 (Member が揃ってから)。クラスの中で定義すると MSVC が未完成の Member の vector の破棄を求めて止まる
+	Value();	//null
+	Value(std::nullptr_t);
+	Value(bool value);
+	Value(double value);
+	Value(int value);
+	Value(std::string value);
+	Value(const char* value);
+	Value(Array value);
+	Value(const Value& other);
+	Value(Value&& other) noexcept;
+	Value& operator=(const Value& other);
+	Value& operator=(Value&& other) noexcept;
+	~Value();
 
 	static Value object();
 
@@ -62,6 +69,20 @@ struct Member {
 
 	bool operator==(const Member&) const = default;
 };
+
+inline Value::Value() = default;
+inline Value::Value(std::nullptr_t) {}
+inline Value::Value(bool value) : data_(value) {}
+inline Value::Value(double value) : data_(value) {}
+inline Value::Value(int value) : data_(static_cast<double>(value)) {}
+inline Value::Value(std::string value) : data_(std::move(value)) {}
+inline Value::Value(const char* value) : data_(std::string(value)) {}
+inline Value::Value(Array value) : data_(std::move(value)) {}
+inline Value::Value(const Value& other) = default;
+inline Value::Value(Value&& other) noexcept = default;
+inline Value& Value::operator=(const Value& other) = default;
+inline Value& Value::operator=(Value&& other) noexcept = default;
+inline Value::~Value() = default;
 
 //JS の配列 index になる key か ("0" または先頭が 0 でない 10 進で 4294967294 以下)
 bool is_array_index_key(std::string_view key);
