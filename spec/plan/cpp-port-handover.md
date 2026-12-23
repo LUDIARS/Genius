@@ -1,4 +1,4 @@
-# C++ 移行の引き継ぎ書 (2026-12-15)
+# C++ 移行の引き継ぎ書 (2026-12-24)
 
 Genius の Node + TypeScript 版 (`src/`) を C++ (`native/`) へ移す作業の引き継ぎ。
 計画の正本は [`cpp-port.md`](cpp-port.md)、C++ 版の構成とビルドは [`native/README.md`](../../native/README.md)。
@@ -6,34 +6,24 @@ Genius の Node + TypeScript 版 (`src/`) を C++ (`native/`) へ移す作業の
 
 ## 1. 今の状態
 
-- main の最新は `9d3b53b` (PR #29 のマージ)。作業中で push されていないものは無い。
-- **済んだ段**: W0・W1a〜c・W2a〜c・W3a〜c・W4a・PG-a〜c・W4b-1・W4b-2・W4b-3a・W4b-3b
+- 作業中で push されていないものは無い。各段は main に入っている (`git log` で確かめる)。
+- **済んだ段**: W0・W1a〜c・W2a〜c・W3a〜c・W4a・PG-a〜c・W4b-1・W4b-2・W4b-3a・W4b-3b・W4b-4
   (中身は `cpp-port.md` 7 章の表の「(済)」の行)。
 - **残りの段** (`cpp-port.md` 7 章の表の順):
-  1. **W4b-4**: stats・query・services の DB を使う部分を PostgreSQL へ移す (次はここから)
-  2. **W4c**: 行動ログからの outcome の案 (C++ 版だけ。Node 版には作らない)
-  3. **W5**: HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP
-  4. **W6**: 本番の切り替え (catalog の `command` を C++ に向ける、SQLite → PostgreSQL のデータ移行、本社の Windows での確認)
-  5. **W7**: TS 版の撤去。**C++ 版が本番で動いた後** に限る (起動スモークと 1 日分の ingest が通ってから)
-- ローカルの検証 (W4b-3b の時点): Release・ASan+UBSan・TSan で 93/93。CI は 5 ジョブとも緑
-  (verify 22/24、native release/asan-ubsan/tsan)。
+  1. **W4c**: 行動ログからの outcome の案 (C++ 版だけ。Node 版には作らない。次はここから)
+  2. **W5**: HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP
+  3. **W6**: 本番の切り替え (catalog の `command` を C++ に向ける、SQLite → PostgreSQL のデータ移行、本社の Windows での確認)
+  4. **W7**: TS 版の撤去。**C++ 版が本番で動いた後** に限る (起動スモークと 1 日分の ingest が通ってから)
+- ローカルの検証 (W4b-4 の時点): Release・ASan+UBSan・TSan で全部通る (105 本。`gn.query.pg_query_performance` は本物の Ollama が要るので
+  `GENIUS_TEST_OLLAMA=1` のときだけ動く)。
 
-## 2. 次の段 W4b-4 の始め方
+## 2. 次の段 W4c の始め方
 
-TS 側の対象 (合計で約 1100 行):
+設計は [`spec/feature/outcome-lifelog.md`](../feature/outcome-lifelog.md)、決まったことは `cpp-port.md` の「決まったこと」の表の
+「行動ログの outcome …」の行。C++ 版だけに作る (Node 版に正解は無い)。
 
-| TS | 内容 |
-|---|---|
-| `src/stats/stats-repository.ts` | 統計の集計 |
-| `src/query/query-log-store.ts`・`create-query-log-store.ts` | query_log (保持期間の削除は `IngestQuestionHook` の `prune_query_log` の口がすでに待っている) |
-| `src/query/query-service.ts`・`src/services/query-vector-port.ts` | 検索 (埋め込みはローカルの Ollama だけ) |
-| `src/services/card-service.ts` | カードの service。C++ 版では `questions::QuestionCardPort` の実体にする |
-| `src/services/distillation-card-gateway.ts` | 蒸留とカードの service のつなぎ |
-| `src/services/categorize-backfill.ts`・`health-service.ts`・`question-queue-service.ts` | カテゴリの埋め戻し・health・キューの service |
-
-テスト: `test/services/*`・`test/query-log.test.ts`・`test/performance/query-performance.test.ts` などを同名で移す。
-終わりの条件 (計画書より): 蒸留のサービスを PostgreSQL のカードの service で組み、終わったセッションの末尾が discarded の
-カードになるところまでを通しで見る (W4b-3a ではカードの保存を偽物にして確かめただけなので、ここで本物にする)。
+使える部品 (W4b-4 まで): カードの service (`services/card_service`)、outcome の記録 (`outcome/card_outcome_service`)、判定
+(`classify/`)、埋め込みのクライアントと記憶 (`embedding/`)、HTTP の口 (`net/fetch`)、Memoria の読み手の作り (`readers/memoria_reader`)。
 
 ## 3. 進め方の決まり
 
@@ -67,7 +57,11 @@ TS 側の対象 (合計で約 1100 行):
   - 枠は `tests/pg_migrated_session.hpp` (1 本の Session) と `tests/ingest/pg_ingest_harness.hpp` (ingest 用)。
 - `gn::pg`:
   - `Session(pool)` は 1 本の接続を持つ。入れ子にできる transaction は SAVEPOINT で実現している。
-  - 別々のスレッドから呼ばれる store は、呼び出しごとに pool から接続を借りる (ingest・Elegantia の outbox がこの形)。
+  - 別々のスレッドから呼ばれる store と service は、呼び出しごとに pool から接続を借りる (ingest・Elegantia の outbox・`services/` がこの形)。
+    LLM や埋め込みを待つ間は接続を返しておく (pool の上限は 4 本)。
+  - clone_cards を書くと書き込み版 (`genius_write_versions`) の行を transaction の終わりまで押さえる。1 つの transaction で複数のカードを
+    書くときは、先に既にあるカードの行を `FOR UPDATE` で押さえてから足す (逆の順だと評価のアーカイブと待ち合う)。
+  - 1 回の結果は 1024 行・16 MiB まで。増え続ける表はページに分けて読む。
   - 1 つの問い合わせに渡せる値は **64 個まで** (Portus の `db_max_params`)。id の一覧は `IN ($1..$n)` ではなく、`pg::Params::text_array` と `= ANY($1::text[])` で渡す。
   - SQLite 版の文字列の並び (バイト順) に合わせるときは `COLLATE "C"` を付ける。
 - PostgreSQL のスキーマの版:
@@ -100,4 +94,4 @@ TS 側の対象 (合計で約 1100 行):
 
 ## 6. 本人の判断を待っていること
 
-今は無い (W4b-3b の報告の時点)。
+今は無い (W4b-4 の時点)。W6 の切り替えとデータの移行、W7 の撤去は、始める前に本人に聞く。

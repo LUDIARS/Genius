@@ -296,7 +296,7 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | W4b-2 (済) | questions の DB を使う中核を PostgreSQL で (`PgQuestionRepository`・`PgQuestionQueueRepository`・`PgGapRepository`・`ContradictionDetector`・`QuestionGenerationService`・`QuestionAnswerService`)。版 16 で `question_targets.seq` (根拠を記録した順に読む、SQLite 版の rowid に当たる)。追加は questions を EXCLUSIVE で、遷移は質問の行を FOR UPDATE で押さえる。矛盾の近傍は vec0 の一時表に代えてメモリの上で正確な L2 距離で取る。回答から作るカードはカードの書き込みの口 (`QuestionCardPort`) を通す (実体は W4b-4 のカードの service) | TS のケース (キューの選び方・遷移の拒否・回答の保存とやり直し・矛盾の負けの置き換え・整理の対象の置き換え・gap の優先順・public のゲート・上限・situation だけの近傍と judgment だけの類似度) を PostgreSQL で通す。2 本の接続から同時に足しても maxOpen を超えない |
 | W4b-3a (済) | ingest を PostgreSQL で (`PgIngestStateStore`・`PgIngestRunStore`・`PgIngestFailureStore`・`IngestService`・`JsonlIngestLogger`・`EndedSessionDistiller`)、Concordia のセッションの状態 (`ConcordiaSessionStatusClient`・`TranscriptSessionOrigins`)、終わったセッションの質問の掃除 (`EndedSessionQuestionSweeper`)・取り込みの後の処理 (`IngestQuestionHook`)。run はそれぞれ自分のスレッドで走り、store は呼び出しごとに pool から接続を借りる。リーダの呼び出しと jsonl の追記は別のスレッドで上限まで待つ。版 17 で `ingest_failures.mtime_ms` を小数の ms に | TS のケース (ingest-service・失敗の隔離・Elegantia の件数・jsonl の logger・終わったセッションの蒸留と質問の掃除・Concordia の状態) を同名で移す (ingest は PostgreSQL の store で)。run の進み具合が走っている間に見える、返らないリーダの呼び出しが run を止めない |
 | W4b-3b (済) | Elegantia への登録 (`ElegantiaClient`・outbox の PostgreSQL 版 `PgElegantiaOutbox`・`ElegantiaQualityRouter`)、Concordia の genius のチャンネル (`ConcordiaQuestionChannel`)、補完質問の中継 (`DiscordQuestionRelay`) と「結果は?」の中継 (`OutcomeFollowupRelay`)、失敗した run の通知 (`ConcordiaRunNotifier`)、設定から組み立てる関数 (無効なら理由を 1 行出す)。DB の口は関数で受け取り、配線は W6 | TS のケース (elegantia-client・quality-router・concordia-run-notifier・discord-relay・outcome-followup の relay) を同名で移す (outbox と「結果は?」は PostgreSQL で)。送ってよい欄だけを送ること、届かないときに outbox に残ること、同時に走る flush が同じ行を二度判定しないこと |
-| W4b-4 | stats・query・services (カードの service = `QuestionCardPort` の実体、health など) の DB を使う部分を PostgreSQL で。蒸留のサービスを PostgreSQL のカードの service で組み、終わったセッションの末尾が discarded のカードになるまでを通しで見る | TS のケースを PostgreSQL で通す |
+| W4b-4 (済) | stats・query・services を PostgreSQL で (`PgStatsRepository`・`QueryService`・`PgQueryLogStore`・`PgQueryVectorPort`・`CardService`・`PgDistillationCardGateway`・`CategorizeBackfillService`・`HealthService`・`QuestionQueueService`)。`CardService` が `QuestionCardPort` の実体で、service はどれも呼び出しごとに pool から接続を借りる (LLM と埋め込みを待つ間は返しておく)。recall@k の計算 (`eval/recall`) も入れた | TS のケース (`test/services/*`・`query-log`・`ingest-idempotency`・`ended-session-discard` の取り込み) を同名で PostgreSQL で通す。transcript → リーダ → 蒸留 → カードの service → PostgreSQL を通しで動かし、終わったセッションの末尾が discarded のカードになる。`gn.services.node_compat` で本物の CardService・QueryService・重複の検出・統計・書き出しを同じ手順で Node 版 (SQLite) と C++ 版 (PostgreSQL) で動かし、1 手ごとの結果と失敗の文面を比べる |
 | W4c | 行動ログからの outcome の案 (`spec/feature/outcome-lifelog.md`): PostgreSQL の次の版 (`card_outcome_proposals`)・Memoria の行動ログの読み手・ローカルの絞り込みと判定・確定の API。Node 版には作らない | 偽の Memoria と偽の Ollama で「外へ出る呼び出しが無い」こと、確定・修正・却下の記録 |
 | W5 | HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP | golden 全件一致 (意図した差を除く) |
 | W6 | 切り替え: `excubitor.catalog.yaml` の `command` を C++ の実行ファイルに (他リポの慣行どおり `runtime: node` のまま)、`viewer` を外す、本社の Windows 確認、spec/README の更新 | 本社で起動スモークと 1 日分の ingest |
@@ -347,11 +347,19 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
      (loopback の相手に十分な長さ)。run の通知の再処理のコマンドは `node dist/cli.js ingest` ではなく `genius ingest` (C++ 版の 1 つの実行ファイル。
      W5 の CLI がこの引数 `--sources`・`--tier2`・`--retry-failed` を受けること)。outbox の `last_error` に載せる例外の名前は名前空間を落とした型の
      名前 (TS の error.name に揃える)。Elegantia の `timeoutMs` は組み立てのときに正の整数かを確かめる (Node 版は AbortSignal.timeout の中で落ちる)。
+   - **SQLite に合わせる所 (W4b-4)**: カードを足す・置き換える transaction は、Node 版の BEGIN IMMEDIATE に代えて advisory lock で 1 本ずつ流す
+     (`cards/pg_card_store_lock`)。置き換えは前のカードの行を先に押さえてから足す (評価のアーカイブと待ち合わないため)。検索の候補は近い順に
+     k の 4 倍を取ってから絞り込む (足りなくなっても取り直さない)。重複の検出は pgvector のコサイン距離 (`<=>`、`vec_distance_cosine` と同じ 1 - cos)。
+     同じ距離・同じ created_at の並びは id のバイト順で決める (SQLite 版は入れた順)。統計は 1 つの文でまとめて数え、書き出しと埋め戻しは
+     1 つの snapshot をページに分けて読む (Portus の 1 回の結果の上限は 1024 行・16 MiB)。
+   - **C++ 版で変えた所 (W4b-4)**: 重複の閾値がちょうど 1 のとき、Node 版は丸めで距離が -1e-8 になった同じベクトルを拾うことがあるが、C++ 版は
+     拾わない (pgvector が 0 に詰める)。検索の点が同じ 2 枚の並びは id のバイト順 (Node 版は localeCompare。ULID では同じ)。`query_log` の読み出しは
+     1 回 1024 件まで。警告の文面の例外の名前は C++ の型の名前 (`std::runtime_error` など)。
    - **ベクトル**: `clone_vec` は `vector(1024)`。vec0 の既定と同じ L2 距離 (`<->`) で、索引を張らずに全件の正確な距離で探す
      (Node 版と同じ近傍を返すため。HNSW などの近似索引は件数が増えてから判断する)。
    - **データの移行**: W6 の切り替えで SQLite → PostgreSQL を 1 回だけ流す。Node 版は切り替えまで SQLite のまま。W1a〜W1c の SQLite の実装は
      移行ツールの読み手として残し、既定の `genius migrate` も W6 までは SQLite (`--postgres` で PostgreSQL)。
-   - **段**: PG-a (ドライバ・スキーマ・migrate、済) → PG-b (cards・categories、済) → PG-c (embedding、済) → W4b-1 (feedback・outcome・seats、済) → W4b-2 (questions、済) → W4b-3a (ingest、済) → W4b-3b (外との送受信、済) → W4b-4 (7 章)。
+   - **段**: PG-a (ドライバ・スキーマ・migrate、済) → PG-b (cards・categories、済) → PG-c (embedding、済) → W4b-1 (feedback・outcome・seats、済) → W4b-2 (questions、済) → W4b-3a (ingest、済) → W4b-3b (外との送受信、済) → W4b-4 (services・query・stats、済)。
    - **テスト**: `GN_TEST_DATABASE_URL` のサーバにテストごとの使い捨てスキーマを作る。URL が無ければ ctest で「飛ばした」(77) になり、
      CI は `GN_REQUIRE_TEST_DATABASE=1` で無いことを失敗にする (pgvector/pgvector:pg16 のサービス)。
 2. ~~MCP を手書きするか~~ → 手書き (4.6 の受け入れに含む)。

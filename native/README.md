@@ -3,7 +3,7 @@
 Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの。計画・依存の方針・段取りは
 [`spec/plan/cpp-port.md`](../spec/plan/cpp-port.md)。切り替え (W6) までは Node 版が本番で、ここはまだ起動しない。
 
-## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b・W2c・W3a・W3b・W3c・W4a・PG-a〜c・W4b-1〜3b)
+## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b・W2c・W3a・W3b・W3c・W4a・PG-a〜c・W4b-1〜4)
 
 | 場所 | 内容 |
 |---|---|
@@ -21,6 +21,9 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/classify/` | 判定 (yes/no とラベル選び)。ローカルのテキスト LLM だけ (Jev は使わない。設定が jev なら起動を止める) |
 | `src/outcome/` `src/seats/` `src/feedback/` | 判断の結果 (返信の読み方・訊く期間・一致率・「結果は?」の投稿文)・席 (判定のラベル・人間の確定)・評価のアーカイブの閾値。DB を使う部分 (評価の記録とアーカイブ・outcome の記録と一致率・「結果は?」の配信の記録・席の提案と確定) は PostgreSQL 版だけ (`pg_*` と `*_service`、W4b-1)。「結果は?」の配信と返信の取り込み (`OutcomeFollowupRelay`、W4b-3b) |
 | `src/questions/` | 能動学習の質問: 型・入力と LLM の出力の検証 (DB を使わない部分) と、PostgreSQL 版のキュー・gap と矛盾の検出・質問の生成・回答からのカード (`pg_*` と `*_service`、W4b-2)、終わったセッションの質問の掃除と取り込みの後の処理 (W4b-3a)、Concordia の genius のチャンネルと補完質問の Discord の中継 (W4b-3b) |
+| `src/query/` | 検索 (点の付け方・1 回の埋め込みでまとめて引く `query_many`・検索ミスの計測の記録点) と、query_log の PostgreSQL 版・起動時の保持期間の削除 (W4b-4) |
+| `src/services/` | PostgreSQL 版の service (W4b-4): カード (`CardService`、公開の確認 → 埋め込み → カードとベクトルを 1 つの transaction で)・蒸留の保存先・検索のベクトルの口・カテゴリの埋め戻し・死活と準備・質問のキュー。どれも呼び出しごとに pool から接続を借り、別々のスレッドから呼んでよい |
+| `src/stats/` `src/eval/` | 統計の集計と公開の書き出し (PostgreSQL 版)・検索の再現率 recall@k の計算 (gold の読み込みと CLI は W5) |
 | `src/ingest/` | 取り込みの失敗の分類 (本文を転記しない要約・絶対パスを伏せる)・終わったセッションの末尾の未回答の判断 (W4a)。取り込みの run (`IngestService`、run ごとのスレッド・リーダの時間切れ)・logs/ingest.jsonl・終わったセッションの蒸留・PostgreSQL 版の cursor・run・失敗した文書 (`pg_*`、W4b-3a)、失敗した run の Concordia への通知 (W4b-3b) |
 | `src/sessions/` | Concordia のセッションの終わりの状態 (`GET /v1/sessions/:id`、loopback だけ)・カードの source_ref から元のセッションを引く |
 | `src/net/` | HTTP の 1 往復の差し替え口・応答を `Response#json` と同じに読む・Ollama のモデル名の比べ方 |

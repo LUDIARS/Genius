@@ -49,6 +49,7 @@ gn_add_test(outcome outcome_followup gn_outcome)
 gn_add_test(outcome seat_proposal gn_seats)
 gn_add_test(feedback card_feedback gn_feedback)
 gn_add_test(questions question_types gn_questions)
+gn_add_test(eval recall gn_query)
 target_compile_definitions(gn_test_distill_prompt_calibration PRIVATE GN_DISTILL_PROMPT="${CMAKE_CURRENT_SOURCE_DIR}/../../prompts/distill.md")
 #偽の claude CLI (test/fixtures/fake-claude.mjs と同じ振る舞い)
 add_executable(gn_fake_claude distill/fake_claude.cpp)
@@ -194,6 +195,16 @@ if(GN_NODE_COMPAT_TESTS)
 	set_tests_properties(gn.outcome.judgment_compat PROPERTIES FIXTURES_REQUIRED gn_judgment_compat
 		ENVIRONMENT "GN_JUDGMENT_COMPAT_JSON=${_gn_judgment_json}")
 
+	#カードの service・検索・重複の検出・統計・書き出し: 同じ手順を Node 版 (SQLite) と C++ 版 (PostgreSQL) で動かして比べる
+	set(_gn_services_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/services.json)
+	add_test(NAME gn.services.node_compat.setup
+		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/services-compat.ts ${_gn_services_json}
+		WORKING_DIRECTORY ${GN_REPO_ROOT})
+	set_tests_properties(gn.services.node_compat.setup PROPERTIES FIXTURES_SETUP gn_services_compat)
+	gn_add_test(services node_compat gn_pg_services)
+	set_tests_properties(gn.services.node_compat PROPERTIES FIXTURES_REQUIRED gn_services_compat
+		SKIP_RETURN_CODE 77 RESOURCE_LOCK gn_postgres ENVIRONMENT "GN_SERVICES_COMPAT_JSON=${_gn_services_json}")
+
 	#URL 検査の突き合わせ (Node 版の WHATWG URL と C++ 版)
 	set(_gn_url_cases_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/url-cases.json)
 	add_test(NAME gn.config.url_compat.setup
@@ -237,3 +248,12 @@ gn_add_pg_test(ingest pg_ingest_service gn_pg_ingest)
 gn_add_pg_test(ingest pg_ingest_failure_isolation gn_pg_ingest)
 gn_add_pg_test(elegantia pg_quality_router gn_pg_elegantia gn_pg_cards)
 gn_add_pg_test(outcome pg_outcome_followup_relay gn_relays gn_pg_ingest)
+gn_add_pg_test(services pg_card_discard gn_pg_services gn_pg_judgment gn_elegantia)
+gn_add_pg_test(services pg_card_retirement gn_pg_services)
+gn_add_pg_test(services pg_card_service_atomicity gn_pg_services gn_pg_judgment)
+gn_add_pg_test(services pg_categorize_backfill gn_pg_services)
+gn_add_pg_test(services pg_queue_and_health gn_pg_services)
+gn_add_pg_test(query pg_query_log gn_pg_services)
+gn_add_pg_test(query pg_query_performance gn_pg_services)
+gn_add_pg_test(ingest pg_ended_session_discard gn_pg_services gn_pg_ingest)
+gn_add_pg_test(ingest pg_ingest_idempotency gn_pg_services gn_pg_ingest)
