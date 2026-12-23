@@ -261,6 +261,7 @@ add_library(gn_pg_embedding STATIC
 	src/embedding/pg_reembed.cpp
 	src/embedding/pg_vector_store.cpp
 	src/embedding/pg_vector_text.cpp
+	src/embedding/pooled_embedding_cache.cpp
 )
 target_link_libraries(gn_pg_embedding PUBLIC gn_embedding gn_pg_cards)
 gn_target(gn_pg_embedding)
@@ -397,6 +398,15 @@ add_library(gn_api STATIC
 )
 target_link_libraries(gn_api PUBLIC gn_pg_services gn_pg_judgment gn_pg_questions gn_ingest gn_readers gn_net gn_config gn_json gn_text gn_support)
 gn_target(gn_api)
+
+#runtime: 設定から全部を組み立てる (service・ingest・後の処理・ApiApp、W5b)
+add_library(gn_runtime STATIC
+	src/runtime/api_backend.cpp
+	src/runtime/genius_runtime.cpp
+	src/runtime/post_ingest_pipeline.cpp
+)
+target_link_libraries(gn_runtime PUBLIC gn_api gn_pg_services gn_pg_ingest gn_pg_elegantia gn_outcome_lifelog gn_relays gn_classify gn_distill gn_sessions)
+gn_target(gn_runtime)
 
 #commands: CLI のサブコマンド (migrate と migrate --postgres)
 add_library(gn_commands STATIC

@@ -271,3 +271,6 @@ gn_add_pg_test(query pg_query_log gn_pg_services)
 gn_add_pg_test(query pg_query_performance gn_pg_services)
 gn_add_pg_test(ingest pg_ended_session_discard gn_pg_services gn_pg_ingest)
 gn_add_pg_test(ingest pg_ingest_idempotency gn_pg_services gn_pg_ingest)
+
+gn_add_pg_test(runtime pg_clone_api gn_runtime)
+gn_add_pg_test(runtime pg_genius_runtime gn_runtime)
