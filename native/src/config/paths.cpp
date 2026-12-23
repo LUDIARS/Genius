@@ -25,7 +25,8 @@ std::string resolve_path(const std::string& base, std::initializer_list<std::str
 }
 
 std::string resolve_from(const std::string& directory, const std::string& value) {
-	if (std::filesystem::path(value).is_absolute()) return value;
+	//Node の path.isAbsolute と同じ見方。Windows では、ドライブの無い "/dir" も絶対 (is_absolute は偽)、"C:dir" は相対
+	if (std::filesystem::path(value).has_root_directory()) return value;
 	return resolve_path(directory, { value });
 }
 
