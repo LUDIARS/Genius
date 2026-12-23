@@ -1,5 +1,5 @@
 //genius の実行ファイル。サブコマンドを振り分ける (src/cli.ts・src/server.ts・src/db/migrate-cli.ts・src/eval/cli.ts・src/mcp/server.ts の入口に当たる)
-//  serve・migrate・eval・mcp は起動のしかたと失敗の文面が違うのでここで分け、残りは commands::run_cli に任せる
+//  serve・migrate・migrate-data・eval・mcp は起動のしかたと失敗の文面が違うのでここで分け、残りは commands::run_cli に任せる
 #include <exception>
 #include <iostream>
 #include <stdexcept>
@@ -10,6 +10,7 @@
 #include "commands/eval_command.hpp"
 #include "commands/mcp_command.hpp"
 #include "commands/migrate_command.hpp"
+#include "commands/migrate_data_command.hpp"
 #include "commands/pg_migrate_command.hpp"
 #include "commands/process_io.hpp"
 #include "commands/serve_command.hpp"
@@ -59,6 +60,7 @@ int main(int argc, char** argv) {
 	const std::string command = argv_utf8.empty() ? "" : argv_utf8[0];
 	const Args rest(argv_utf8.empty() ? argv_utf8.begin() : argv_utf8.begin() + 1, argv_utf8.end());
 	if (command == "migrate") return run_migrate(rest);
+	if (command == "migrate-data") return gn::commands::run_migrate_data_command(rest, std::cout, std::cerr);
 	if (command == "serve") return run_serve(rest);
 	if (command == "eval") return guarded("Genius evaluation failed", [&] { return gn::commands::run_eval_command(rest); });
 	if (command == "mcp") return guarded("Genius MCP server failed", [&] { return run_mcp(rest); });

@@ -1,9 +1,10 @@
 // カードの service・検索・重複の検出・統計・書き出しの Node 版と C++ 版の互換 (spec/plan/cpp-port.md の W4b-4)。
-//   npx tsx native/tests/tools/services-compat.ts <出力先の .json>
+//   npx tsx native/tests/tools/services-compat.ts <出力先の .json> [<DB の写しの .db>]
+//   2 つ目を付けると、手順を終えた DB を写す (データの移行のテスト data-migration-compat.ts が続きを足す)。
 // 本物の CardService・QueryService・SqliteQueryVectorPort・SqliteDistillationCardGateway・StatsRepository を SQLite の上で
 // 1 本の手順で動かし、手順と 1 手ごとの結果 (か失敗の文面) を書き出す。C++ 版 (native/tests/services/node_compat_test.cpp) が
 // 同じ手順を PostgreSQL の上で動かして比べる。id は連番、時計は手順の番号 × 1000、埋め込みは文ごとに決めた疎なベクトル。
-import { writeFileSync } from "node:fs";
+import { rmSync, writeFileSync } from "node:fs";
 
 import { CardRepository } from "../../../src/cards/card-repository.js";
 import { openDatabase } from "../../../src/db/database.js";
@@ -17,8 +18,8 @@ import { SqliteDistillationCardGateway } from "../../../src/services/distillatio
 import { SqliteQueryVectorPort } from "../../../src/services/query-vector-port.js";
 import { StatsRepository } from "../../../src/stats/stats-repository.js";
 
-const [target] = process.argv.slice(2);
-if (target === undefined) throw new Error("usage: services-compat.ts <output.json>");
+const [target, copy] = process.argv.slice(2);
+if (target === undefined) throw new Error("usage: services-compat.ts <output.json> [<copy.db>]");
 
 const DIMENSION = 1024;
 type Sparse = Array<[number, number]>;
@@ -214,3 +215,7 @@ for (const card of cards.list({ includeSuperseded: true, includeRetired: true, i
   embeddings[cardEmbeddingText(card)] ??= sparseFor(cardEmbeddingText(card));
 }
 writeFileSync(target, JSON.stringify({ embeddings, steps }));
+if (copy !== undefined) {
+  for (const suffix of ["", "-wal", "-shm"]) rmSync(`${copy}${suffix}`, { force: true });
+  database.prepare("VACUUM INTO ?").run(copy);
+}
