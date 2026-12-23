@@ -139,6 +139,7 @@ genius outcome proposals [--status proposed|confirmed|rejected] [--limit 50] [--
 genius outcome confirm|reject <cardId> --by <id>
 genius outcome correct <cardId> --verdict match|mismatch --adopted <text> --result <text> --by <id>
 genius eval [--gold eval/gold.jsonl]   # npm run eval と同じ
+genius mcp                      # 標準入出力の MCP サーバ (npm run mcp と同じ)
 ```
 
 `categorize --missing` は再蒸留・再 embedding を行わず、既存カード本文

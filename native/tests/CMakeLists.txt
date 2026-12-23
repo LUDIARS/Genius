@@ -226,6 +226,16 @@ if(GN_NODE_COMPAT_TESTS)
 	set_tests_properties(gn.commands.cli_node_compat PROPERTIES FIXTURES_REQUIRED gn_cli_compat
 		ENVIRONMENT "GN_CLI_COMPAT_JSON=${_gn_cli_json}")
 
+	#MCP の突き合わせ (本物の SDK のサーバに同じ行を渡す。DB は使わない)
+	set(_gn_mcp_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/mcp.json)
+	add_test(NAME gn.mcp.node_compat.setup
+		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/mcp-compat.ts ${_gn_mcp_json}
+		WORKING_DIRECTORY ${GN_REPO_ROOT})
+	set_tests_properties(gn.mcp.node_compat.setup PROPERTIES FIXTURES_SETUP gn_mcp_compat)
+	gn_add_test(mcp node_compat gn_commands)
+	set_tests_properties(gn.mcp.node_compat PROPERTIES FIXTURES_REQUIRED gn_mcp_compat
+		ENVIRONMENT "GN_MCP_COMPAT_JSON=${_gn_mcp_json}")
+
 	#URL 検査の突き合わせ (Node 版の WHATWG URL と C++ 版)
 	set(_gn_url_cases_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/url-cases.json)
 	add_test(NAME gn.config.url_compat.setup
@@ -241,6 +251,7 @@ endif()
 
 gn_add_test(api app gn_api)
 gn_add_test(client client_http gn_client)
+gn_add_test(mcp mcp_smoke gn_commands)
 gn_add_test(commands eval_command gn_commands)
 
 #PostgreSQL に繋ぐテスト。GN_TEST_DATABASE_URL が無ければ 77 で「飛ばした」になる (tests/pg_test_database.hpp)
