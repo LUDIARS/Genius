@@ -31,6 +31,7 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/elegantia/` | Excubitor catalog から Elegantia の port を読む限定パーサ (`src/elegantia/catalog-port.ts`)・カードを Elegantia のアンチパターンへ写す規則と対象の判定・保存したカードの受け口 (`SavedCardSink`)。Elegantia への登録のクライアント・outbox (PostgreSQL 版 `PgElegantiaOutbox`)・判定と送信 (`ElegantiaQualityRouter`、W4b-3b) |
 | `src/log/` | 運用者に見せる警告の受け口 (既定は stderr)・例外の型の名前 (警告に文面の代わりに載せる) |
 | `src/contracts/` `augur.contracts.json` `augur.inject.json` `augur_runtime/` | Augur の契約の C++ 版 (`native/` は別の Augur project、`augur ... --project native`)。`augur_runtime/` は `augur contracts runtime sync` の生成物なので手で直さない (SYSTEM include) |
+| `src/api/` `src/api/routes/` | HTTP の経路 (W5a)。`ApiApp::handle` が要求 1 件を応答にする (Origin・Content-Type・本文の上限・経路・入力の検証・応答の JSON)。通信の層と service の実体は知らない (`ApiServices` の口で受ける)。`/ui/` は無い |
 | `src/commands/` `src/main.cpp` | 実行ファイル `genius`。今は `genius migrate` (SQLite、`npm run migrate` = `src/db/migrate-cli.ts` と同じ出力) と `genius migrate --postgres` (`GENIUS_DATABASE_URL` の PostgreSQL) |
 | `tests/` | `check.hpp` (最小のテストの枠)、TS のテストを同名で移したもの (DB・マイグレーション・設定・catalog・`genius migrate`・domain・cards・categories・embedding)、Portus のテスト、Node 版との互換テスト |
 

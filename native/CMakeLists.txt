@@ -376,6 +376,28 @@ add_library(gn_pg_services STATIC
 target_link_libraries(gn_pg_services PUBLIC gn_query gn_pg_cards gn_pg_embedding gn_pg_questions gn_distill gn_classify gn_config gn_json)
 gn_target(gn_pg_services)
 
+#api: HTTP の経路・入力の検証・応答の形 (通信の層に依らない部分、W5)
+add_library(gn_api STATIC
+	src/api/app.cpp
+	src/api/dto.cpp
+	src/api/http_message.cpp
+	src/api/input_reader.cpp
+	src/api/router.cpp
+	src/api/routes/card_routes.cpp
+	src/api/routes/category_routes.cpp
+	src/api/routes/feedback_routes.cpp
+	src/api/routes/health_routes.cpp
+	src/api/routes/ingest_routes.cpp
+	src/api/routes/outcome_proposal_routes.cpp
+	src/api/routes/outcome_routes.cpp
+	src/api/routes/query_routes.cpp
+	src/api/routes/question_routes.cpp
+	src/api/routes/seat_routes.cpp
+	src/api/routes/stats_routes.cpp
+)
+target_link_libraries(gn_api PUBLIC gn_pg_services gn_pg_judgment gn_pg_questions gn_ingest gn_readers gn_net gn_config gn_json gn_text gn_support)
+gn_target(gn_api)
+
 #commands: CLI のサブコマンド (migrate と migrate --postgres)
 add_library(gn_commands STATIC
 	src/commands/migrate_command.cpp

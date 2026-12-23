@@ -1,6 +1,6 @@
 # 行動ログから判断の outcome を確かめる (案)
 
-status: 実装済み (C++ 版だけ、W4c、2026-12-24。HTTP と CLI の入口は W5)。設計は 2026-12-14 承認、2026-12-15 §9 確定。実装で決めた細部は §11
+status: 実装済み (C++ 版だけ、W4c、2026-12-24。HTTP の経路は W5a、CLI の入口は W5b)。設計は 2026-12-14 承認、2026-12-15 §9 確定。実装で決めた細部は §11
 親: `judgment-outcome.md` (outcome の記録・「結果は?」の後日配信・席別の一致率)
 Traceability ID: `SPEC-GENIUS-OUTCOME-LIFELOG`
 関連: `spec/plan/cpp-port.md` (決まったこと「outcome の確かめ方」)・`clone-db.md` (Memoria の読み取り)

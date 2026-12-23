@@ -234,6 +234,11 @@ Node 版と挙動を変えたところ。入力の扱いは「Node 版が受け�
 | PG-a | カードのカテゴリの存在の検査 | トリガー (`RAISE(ABORT, 'clone_cards.category must exist in card_categories')`) | 本物の外部キー `clone_cards_category_fkey` (SQLSTATE 23503)。カテゴリの削除・改名も断る | SQLite は ALTER で外部キーを足せないのでトリガーにしていた。カテゴリを消す・改名する処理はどちらにも無い |
 | PG-a | DB のエラー文 | SQLite のエラー文 (値を含むことがある) | `PostgreSQL statement rejected (SQLSTATE …, constraint …)` だけ (サーバの文面は載せない) | 値 (カードの本文など) をログや応答へ漏らさない。repository は SQLSTATE と制約名で振り分ける |
 | W2c | Memoria の応答の大きさ | 上限なし | 16 MiB を超えたら「Memoria GET failed」 | Portus の fetch の上限 (外から増える入力に上限を置く)。一覧は 200 件ずつ、詳細は 1 件なので届かない |
+| W5a | `GET /api/clone/stats/outcome` の `from`・`to` に ISO 8601 でない日付 (`1.5`・`-1`・`Dec 1 2026` など) | V8 の古い書式の解釈で読めるものは受ける (`-1` は 2001 年になる) | `Invalid instant: …` で 400 | 誤った日時が別の年として集計に入るのを防ぐ。epoch ms の整数と ISO 8601 の日付・日時は同じ |
+| W5a | 入力の誤りの文面のうち、配列の欄に `length` という key を持つ object を渡したとき | `expected array, received object; Too small: expected unknown to be >=1` (zod の検査の副作用) | `expected array, received object` だけ | どちらも 400 |
+| W5a | 対になっていないサロゲート (`"\ud800"`) を含む本文 | 応答にはそのまま返し、保存は U+FFFD | 読んだ時点で U+FFFD | 保存される値は同じ |
+| W5a | `/ui/` と `/ui` | 画面を配る | 404 | UI は移さない (「決まったこと」) |
+| W5a | `/readyz` の `buildStale` | `dist/` が `src/` より古い疑いがあれば true | いつも false | 1 つの実行ファイルなので、動いているソースとの食い違いが起きない |
 
 ---
 
@@ -298,7 +303,9 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | W4b-3b (済) | Elegantia への登録 (`ElegantiaClient`・outbox の PostgreSQL 版 `PgElegantiaOutbox`・`ElegantiaQualityRouter`)、Concordia の genius のチャンネル (`ConcordiaQuestionChannel`)、補完質問の中継 (`DiscordQuestionRelay`) と「結果は?」の中継 (`OutcomeFollowupRelay`)、失敗した run の通知 (`ConcordiaRunNotifier`)、設定から組み立てる関数 (無効なら理由を 1 行出す)。DB の口は関数で受け取り、配線は W6 | TS のケース (elegantia-client・quality-router・concordia-run-notifier・discord-relay・outcome-followup の relay) を同名で移す (outbox と「結果は?」は PostgreSQL で)。送ってよい欄だけを送ること、届かないときに outbox に残ること、同時に走る flush が同じ行を二度判定しないこと |
 | W4b-4 (済) | stats・query・services を PostgreSQL で (`PgStatsRepository`・`QueryService`・`PgQueryLogStore`・`PgQueryVectorPort`・`CardService`・`PgDistillationCardGateway`・`CategorizeBackfillService`・`HealthService`・`QuestionQueueService`)。`CardService` が `QuestionCardPort` の実体で、service はどれも呼び出しごとに pool から接続を借りる (LLM と埋め込みを待つ間は返しておく)。recall@k の計算 (`eval/recall`) も入れた | TS のケース (`test/services/*`・`query-log`・`ingest-idempotency`・`ended-session-discard` の取り込み) を同名で PostgreSQL で通す。transcript → リーダ → 蒸留 → カードの service → PostgreSQL を通しで動かし、終わったセッションの末尾が discarded のカードになる。`gn.services.node_compat` で本物の CardService・QueryService・重複の検出・統計・書き出しを同じ手順で Node 版 (SQLite) と C++ 版 (PostgreSQL) で動かし、1 手ごとの結果と失敗の文面を比べる |
 | W4c (済) | 行動ログからの outcome の案 (`spec/feature/outcome-lifelog.md`、細部は §11): PostgreSQL の版 18 (`card_outcome_proposals`・`card_outcome_proposal_attempts`)、Memoria の行動ログの読み手 (`MemoriaLifelogReader`)、ローカルの絞り込みと判定 (`OutcomeProposer`)、確定の service (`OutcomeProposalService`)、「結果は?」の配信への案の欄と `確定`・`却下` の返信。HTTP と CLI の入口は W5。Node 版には作らない | 偽の Memoria と偽の Ollama で「外へ出る呼び出しが無い」こと、本文が DB に残らないこと、確定・修正・却下の記録 (`gn.outcome.lifelog_reader`・`gn.outcome.pg_outcome_proposal`) |
-| W5 | HTTP API (`/ui/` を除く)・`/healthz` `/readyz`・CLI・MCP | golden 全件一致 (意図した差を除く) |
+| W5a (済) | HTTP API の経路・入力の検証・応答の形 (`src/api/`、通信の層に依らない部分)。`/ui/` は除く。Node 版に無い `outcome-proposals` の 3 本 (`spec/feature/outcome-lifelog.md` §6・§7) を足す | 偽の services の上で 300 余りの要求の status・本文の綴り・services が受けた入力が Node 版と全件一致 (`gn.api.node_compat`、意図した差を除く) |
+| W5b | 通信の層 (Portus の `HttpServer`)・service の組み立て・`genius serve`・`/healthz` `/readyz`・CLI | golden 全件一致 (意図した差を除く)、`test/api/clone-api.test.ts`・`test/runtime/*` の移植 |
+| W5c | MCP (stdio、手書き) | golden 全件一致 (意図した差を除く) |
 | W6 | 切り替え: `excubitor.catalog.yaml` の `command` を C++ の実行ファイルに (他リポの慣行どおり `runtime: node` のまま)、`viewer` を外す、本社の Windows 確認、spec/README の更新 | 本社で起動スモークと 1 日分の ingest |
 | W7 | TS 版の撤去 (`src/`・`test/`・`ui/`・npm 依存)。golden の記録スクリプトだけ撤去時点の値で固定。**C++ 版が本番で動いたのを確かめた後** に行う (2026-12-15 決定)。hooks は Node のまま残す | W6 の起動スモークと 1 日分の ingest が通っていること |
 
