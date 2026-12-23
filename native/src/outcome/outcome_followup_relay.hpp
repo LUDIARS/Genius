@@ -14,6 +14,7 @@
 #include "clock/now_ms.hpp"
 #include "domain/card.hpp"
 #include "domain/outcome.hpp"
+#include "domain/outcome_proposal.hpp"
 #include "log/warning_sink.hpp"
 #include "outcome/followup_window.hpp"
 #include "outcome/pg_outcome_followup_repository.hpp"
@@ -37,6 +38,12 @@ struct OutcomeFollowupPorts {
 	std::function<std::optional<std::int64_t>()> earliest_outstanding_asked_at;
 };
 
+//行動ログからの案の口 (OutcomeProposalService の同名のメソッド、spec/feature/outcome-lifelog.md §6.2)
+struct OutcomeProposalPorts {
+	std::function<std::optional<domain::OutcomeProposal>(const std::string& card_id)> get;
+	std::function<void(const std::string& card_id, const domain::OutcomeProposalDecision& decision)> decide;
+};
+
 struct OutcomeFollowupRelayOptions {
 	std::shared_ptr<questions::GeniusChatChannel> channel;	//空なら std::invalid_argument
 	OutcomeFollowupPorts followups;
@@ -50,6 +57,8 @@ struct OutcomeFollowupRelayOptions {
 	std::optional<std::string> decider_discord_user_id;
 	clock::Clock clock{};
 	log::WarningSink warning_sink;	//空なら stderr
+	//無ければ案の欄を出さず、返信は今の書式だけを読む (Node 版と同じ動き)
+	std::optional<OutcomeProposalPorts> proposals{};
 };
 
 class OutcomeFollowupRelay {
@@ -63,6 +72,11 @@ public:
 private:
 	std::int64_t publish();
 	std::int64_t collect();
+	std::string followup_text(const domain::CloneCard& card);
+	//案への返信なら当てて true を recorded に返す。案への返信でなければ nullopt
+	std::optional<bool> apply_proposal_reply(const std::string& card_id, const std::string& text);
+	//確定を待つ案があれば correct として、無ければ今までどおり outcome に書く
+	void record(const std::string& card_id, const domain::RecordOutcomeInput& input);
 
 	OutcomeFollowupRelayOptions options_;
 };

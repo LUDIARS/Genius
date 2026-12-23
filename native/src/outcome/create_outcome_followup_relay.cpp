@@ -36,6 +36,7 @@ std::unique_ptr<OutcomeFollowupRelay> create_outcome_followup_relay(const config
 		.decider_discord_user_id = config.questions.decider_discord_user_id,
 		.clock = std::move(wiring.clock),
 		.warning_sink = warn,
+		.proposals = std::move(wiring.proposals),
 	});
 }
 

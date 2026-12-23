@@ -1,8 +1,10 @@
 #include "text/js_date.hpp"
 
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <ctime>
+#include <string>
 #include <vector>
 
 #include "text/code_points.hpp"
@@ -163,6 +165,23 @@ std::optional<Fields> parse_space_separated(std::string_view text) {
 	return f;
 }
 
+struct Civil {
+	long long year;
+	int month;	//1〜12
+	int day;	//1〜31
+};
+
+Civil civil_from_days(long long days) {
+	const long long z = days + 719468;
+	const long long era = (z >= 0 ? z : z - 146096) / 146097;
+	const long long doe = z - era * 146097;
+	const long long yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+	const long long doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+	const long long mp = (5 * doy + 2) / 153;
+	const int month = static_cast<int>(mp < 10 ? mp + 3 : mp - 9);
+	return { yoe + era * 400 + (month <= 2 ? 1 : 0), month, static_cast<int>(doy - (153 * mp + 2) / 5 + 1) };
+}
+
 //この TZ での utc_ms の時点の時差 (分ではなく ms)
 double local_offset_ms(double utc_ms) {
 	const auto seconds = static_cast<std::time_t>(std::floor(utc_ms / 1000.0));
@@ -213,19 +232,23 @@ std::optional<double> js_date_parse(std::string_view text) {
 	return value;
 }
 
+long long local_day_number(double epoch_ms) {
+	return static_cast<long long>(std::floor((epoch_ms + local_offset_ms(epoch_ms)) / MS_PER_DAY));
+}
+
 LocalYearMonth local_year_month(double epoch_ms) {
-	const double local = epoch_ms + local_offset_ms(epoch_ms);
-	const auto days = static_cast<long long>(std::floor(local / MS_PER_DAY));
-	//civil_from_days
-	const long long z = days + 719468;
-	const long long era = (z >= 0 ? z : z - 146096) / 146097;
-	const long long doe = z - era * 146097;
-	const long long yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-	const long long doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-	const long long mp = (5 * doy + 2) / 153;
-	const int month = static_cast<int>(mp < 10 ? mp + 3 : mp - 9);
-	const long long year = yoe + era * 400 + (month <= 2 ? 1 : 0);
-	return { year, month };
+	const Civil civil = civil_from_days(local_day_number(epoch_ms));
+	return { civil.year, civil.month };
+}
+
+std::string iso_date_of_day(long long day) {
+	const Civil civil = civil_from_days(day);
+	const auto padded = [](long long value, std::size_t width) {
+		std::string text = std::to_string(value);
+		if (text.size() < width) text.insert(0, width - text.size(), '0');
+		return text;
+	};
+	return padded(civil.year, 4) + "-" + padded(civil.month, 2) + "-" + padded(civil.day, 2);
 }
 
 }

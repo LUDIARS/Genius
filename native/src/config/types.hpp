@@ -118,11 +118,23 @@ struct FeedbackConfig {
 	bool operator==(const FeedbackConfig&) const = default;
 };
 
+//行動ログからの outcome の案 (spec/feature/outcome-lifelog.md)。C++ 版だけの節で、Node 版の設定の検証は知らないキーとして断る。
+//共有の genius.config.json に書くのは Node 版を止めてから
+struct OutcomeLifelogConfig {
+	bool enabled = false;	//既定は無効 (個人の行動ログを読むので、使うと書いたときだけ)
+	std::string model;		//ローカルの Ollama のモデル。省略なら distill.ollamaModel
+	std::int64_t max_evidence = 0;
+	double min_similarity = 0;
+
+	bool operator==(const OutcomeLifelogConfig&) const = default;
+};
+
 struct OutcomeConfig {
 	bool followup_enabled = false;
 	std::int64_t followup_delay_days = 0;
 	std::int64_t followup_window_days = 0;
 	std::int64_t max_per_run = 0;
+	OutcomeLifelogConfig lifelog{};
 
 	bool operator==(const OutcomeConfig&) const = default;
 };

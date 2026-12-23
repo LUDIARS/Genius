@@ -9,6 +9,7 @@
 #include "check.hpp"
 #include "outcome/card_outcome_service.hpp"
 #include "outcome/outcome_followup_relay.hpp"
+#include "outcome/outcome_proposal_service.hpp"
 #include "outcome/pg_card_outcome_repository.hpp"
 #include "outcome/pg_outcome_followup_repository.hpp"
 #include "pg_migrated_session.hpp"
@@ -178,6 +179,95 @@ GN_TEST("is run by the ingest hook independently of the question relay") {
 
 	GN_CHECK(std::find(messages.begin(), messages.end(), "[outcome] follow-ups: asked 2, recorded 0") != messages.end());
 	GN_CHECK_EQ(f.channel->posted.size(), std::size_t{ 2 });
+}
+
+//C++ 版で足したケース: 行動ログからの案 (spec/feature/outcome-lifelog.md §6.2、W4c)
+
+namespace {
+
+//案の口を足した relay。TS から移したケースは案の口なし (Node 版と同じ動き) で動かす
+OutcomeFollowupRelay relay_with_proposals(Fixture& f, OutcomeProposalService& service) {
+	return OutcomeFollowupRelay({
+		.channel = f.channel,
+		.followups = {
+			.list_due = [&f](const FollowupWindow& window, std::int64_t limit) { return f.followups.list_due(window, limit); },
+			.mark_asked = [&f](const std::string& card_id, const std::string& message_id) { f.followups.mark_asked(card_id, message_id); },
+			.find_by_discord_message_id = [&f](const std::string& message_id) { return f.followups.find_by_discord_message_id(message_id); },
+			.mark_answered = [&f](const std::string& card_id) { f.followups.mark_answered(card_id); },
+			.earliest_outstanding_asked_at = [&f] { return f.followups.earliest_outstanding_asked_at(); },
+		},
+		.card_by_id = [&f](const std::string& card_id) { return f.cards.get_by_id(card_id); },
+		.record_outcome = [&f](const std::string& card_id, const gn::domain::RecordOutcomeInput& in, const std::string& via) { (void)f.outcomes.record(card_id, in, via); },
+		.delay_days = 14,
+		.window_days = 7,
+		.max_per_run = 2,
+		.decider_discord_user_id = DECIDER,
+		.clock = [&f] { return f.now; },
+		.warning_sink = [&f](const std::string& message) { f.warnings.push_back(message); },
+		.proposals = OutcomeProposalPorts{
+			.get = [&service](const std::string& card_id) { return service.get(card_id); },
+			.decide = [&service](const std::string& card_id, const gn::domain::OutcomeProposalDecision& decision) { (void)service.decide(card_id, decision); },
+		},
+	});
+}
+
+void propose(Fixture& f, const std::string& card_id) {
+	gn::domain::OutcomeProposalDraft draft;
+	draft.card_id = card_id;
+	draft.verdict = "match";
+	draft.adopted_decision = "SECRET adopted";
+	draft.actual_result = "SECRET result";
+	draft.evidence.push_back({ .kind = "git_commit", .date = "1970-03-28", .memoria_id = "SECRET-ID" });
+	draft.confidence = 0.8;
+	draft.model = "local-model";
+	GN_CHECK(PgOutcomeProposalRepository(f.session, [&f] { return f.now; }).save(draft));
+}
+
+}
+
+GN_TEST("shows a proposal in the follow-up without its text, and 確定 records it") {
+	Fixture f;
+	OutcomeProposalService service(f.session, [&f] { return f.now; });
+	propose(f, "card-2");
+	GN_CHECK_EQ(relay_with_proposals(f, service).run().asked, std::int64_t{ 2 });
+	GN_CHECK(f.channel->posted[0].find("案: 一致 (確からしさ 0.8)\n根拠: コミット 1 件 (03/28)") != std::string::npos);
+	GN_CHECK(f.channel->posted[0].find("SECRET") == std::string::npos);
+	GN_CHECK(f.channel->posted[1].find("案:") == std::string::npos);
+
+	//案の無いカードへの「確定」は、推測で記録せずに読めない返信のまま残す
+	f.channel->next_replies = { f.reply(101, "確定") };
+	f.channel->next_replies.push_back(f.reply(102, "確定"));
+	GN_CHECK_EQ(relay_with_proposals(f, service).run().recorded, std::int64_t{ 1 });
+	GN_CHECK_EQ(f.outcomes.get("card-2")->actual_result, std::string("SECRET result"));
+	GN_CHECK_EQ(f.outcomes.get("card-2")->recorded_via, std::string("discord"));
+	GN_CHECK_EQ(service.get("card-2")->status, std::string("confirmed"));
+	GN_CHECK(!f.outcomes.get("card-3").has_value());
+	GN_CHECK(f.warned("could not read the reply for card card-3"));
+}
+
+GN_TEST("却下 keeps the outcome empty and open, and the usual reply format corrects a proposal") {
+	Fixture f;
+	OutcomeProposalService service(f.session, [&f] { return f.now; });
+	propose(f, "card-2");
+	propose(f, "card-3");
+	(void)relay_with_proposals(f, service).run();
+
+	f.channel->next_replies = { f.reply(101, "却下") };
+	f.channel->next_replies.push_back(f.reply(102, "不一致\n1 週間遅れた"));
+	GN_CHECK_EQ(relay_with_proposals(f, service).run().recorded, std::int64_t{ 1 });
+	GN_CHECK(!f.outcomes.get("card-2").has_value());
+	GN_CHECK_EQ(service.get("card-2")->status, std::string("rejected"));
+	GN_CHECK_EQ(f.outcomes.get("card-3")->verdict, std::string("mismatch"));
+	GN_CHECK(service.get("card-3")->decided_verdict == std::optional<std::string>("mismatch"));
+
+	//次の回も同じ「却下」が読まれるが、何も起きず警告も出ない。続けて書いた結果は記録する
+	const std::size_t warnings = f.warnings.size();
+	f.channel->next_replies = { f.reply(101, "却下") };
+	f.channel->next_replies.push_back(f.reply(101, "一致\nそのまま出せた"));
+	GN_CHECK_EQ(relay_with_proposals(f, service).run().recorded, std::int64_t{ 1 });
+	GN_CHECK_EQ(f.warnings.size(), warnings);
+	GN_CHECK_EQ(f.outcomes.get("card-2")->verdict, std::string("match"));
+	GN_CHECK(service.stats() == (gn::domain::OutcomeProposalStats{ .proposed = 0, .confirmed = 0, .corrected = 1, .rejected = 1, .unknown = 0 }));
 }
 
 //C++ 版で足したケース: 投稿の失敗と返信の読み込みの失敗はほかを止めない

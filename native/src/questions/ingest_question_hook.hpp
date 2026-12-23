@@ -26,6 +26,12 @@ struct OutcomeFollowupCounts {
 	std::int64_t recorded = 0;
 };
 
+struct OutcomeProposalCounts {
+	std::int64_t proposed = 0;
+	std::int64_t unknown = 0;
+	std::int64_t failed = 0;
+};
+
 struct IngestQuestionHookOptions {
 	std::function<QuestionGenerationResult()> generate;	//必須
 	//空 = 終わったセッションの質問を外さない (Concordia を設定していない)。答えの見込みの無い質問で maxOpen が埋まるのを防ぐ
@@ -36,6 +42,8 @@ struct IngestQuestionHookOptions {
 	std::function<RelayRunCounts()> relay;	//空 = Discord の経路が無効 (Q6)
 	std::function<OutcomeFollowupCounts()> outcome_followups;	//空 = 「結果は?」の後日の配信が無効 (judgment-outcome.md §3)
 	log::WarningSink warning_sink;
+	//空 = 行動ログからの案が無効 (outcome-lifelog.md §2)。「結果は?」の配信の直前に回し、できた案を配信に載せる
+	std::function<OutcomeProposalCounts()> outcome_proposals{};
 };
 
 class IngestQuestionHook final : public ingest::IngestCompletionHook {
@@ -49,6 +57,7 @@ private:
 	void prune_query_log();
 	void sweep_ended_sessions();
 	void relay_to_discord();
+	void run_outcome_proposals();
 	void run_outcome_followups();
 
 	IngestQuestionHookOptions options_;

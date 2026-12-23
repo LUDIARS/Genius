@@ -8,6 +8,7 @@
 //  日は 31 まで受けて月をまたいで数える (2026-02-30 は 3 月 2 日、V8 と同じ)。24:00 は 24:00:00.000 だけ
 //  ローカル時刻の夏時間の切り替わりは V8 と同じに扱う: 重なる時刻は早い方 (夏時間)、飛ぶ時刻は切り替わり前の時差
 #include <optional>
+#include <string>
 #include <string_view>
 
 namespace gn::text {
@@ -21,5 +22,9 @@ struct LocalYearMonth {
 
 //epoch からの ms をこのプロセスのタイムゾーン (TZ) のローカル時刻の年と月にする (Date#getFullYear / getMonth + 1)
 LocalYearMonth local_year_month(double epoch_ms);
+
+//同じローカル時刻での日の通し番号 (1970-01-01 = 0) と、その YYYY-MM-DD。日付を 1 日ずつ数えるのに使う
+long long local_day_number(double epoch_ms);
+std::string iso_date_of_day(long long day);
 
 }

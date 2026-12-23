@@ -61,7 +61,7 @@ target_link_libraries(gn_support PUBLIC portus::portus)
 gn_target(gn_support)
 
 #domain: カード・カテゴリの型と検証 (src/domain/ の移植)
-add_library(gn_domain STATIC src/domain/card.cpp src/domain/card_schema.cpp src/domain/category_schema.cpp src/domain/distilled_card_json.cpp src/domain/outcome.cpp)
+add_library(gn_domain STATIC src/domain/card.cpp src/domain/card_schema.cpp src/domain/category_schema.cpp src/domain/distilled_card_json.cpp src/domain/outcome.cpp src/domain/outcome_proposal.cpp)
 target_include_directories(gn_domain PUBLIC src)
 target_link_libraries(gn_domain PUBLIC gn_json)
 gn_target(gn_domain)
@@ -185,6 +185,7 @@ add_library(gn_outcome STATIC
 	src/outcome/followup_window.cpp
 	src/outcome/outcome_reply.cpp
 	src/outcome/outcome_stats.cpp
+	src/outcome/proposal_message.cpp
 )
 target_link_libraries(gn_outcome PUBLIC gn_domain)
 gn_target(gn_outcome)
@@ -229,6 +230,7 @@ add_library(gn_pg STATIC
 	src/pg/migrations/v15_feedback_order.cpp
 	src/pg/migrations/v16_question_target_order.cpp
 	src/pg/migrations/v17_ingest_failure_mtime.cpp
+	src/pg/migrations/v18_outcome_proposals.cpp
 	src/pg/pool.cpp
 	src/pg/session.cpp
 	src/pg/values.cpp
@@ -268,8 +270,10 @@ add_library(gn_pg_judgment STATIC
 	src/feedback/card_feedback_service.cpp
 	src/feedback/pg_card_feedback_repository.cpp
 	src/outcome/card_outcome_service.cpp
+	src/outcome/outcome_proposal_service.cpp
 	src/outcome/pg_card_outcome_repository.cpp
 	src/outcome/pg_outcome_followup_repository.cpp
+	src/outcome/pg_outcome_proposal_repository.cpp
 	src/seats/pg_seat_repository.cpp
 	src/seats/seat_proposal_service.cpp
 )
@@ -324,6 +328,19 @@ gn_target(gn_elegantia_route)
 add_library(gn_pg_elegantia STATIC src/elegantia/pg_elegantia_outbox.cpp)
 target_link_libraries(gn_pg_elegantia PUBLIC gn_elegantia_route gn_pg)
 gn_target(gn_pg_elegantia)
+
+#outcome_lifelog: 行動ログからの outcome の案 (Memoria の読み手・ローカルの絞り込みと判定、W4c)。Node 版には無い
+add_library(gn_outcome_lifelog STATIC
+	src/outcome/lifelog/create_outcome_proposer.cpp
+	src/outcome/lifelog/evidence_filter.cpp
+	src/outcome/lifelog/lifelog_event_mapping.cpp
+	src/outcome/lifelog/memoria_lifelog_client.cpp
+	src/outcome/lifelog/memoria_lifelog_reader.cpp
+	src/outcome/lifelog/outcome_proposer.cpp
+	src/outcome/lifelog/proposal_completion.cpp
+)
+target_link_libraries(gn_outcome_lifelog PUBLIC gn_pg_judgment gn_embedding gn_distill gn_net gn_config gn_json gn_text gn_support)
+gn_target(gn_outcome_lifelog)
 
 #relays: Concordia の genius のチャンネル (補完質問と「結果は?」の配信と返信の取り込み) と、失敗した run の通知 (W4b-3b)
 add_library(gn_relays STATIC

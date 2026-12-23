@@ -33,14 +33,14 @@ const char* INSERT_CARD = "INSERT INTO clone_cards (id, domain, visibility, situ
 
 }
 
-GN_TEST("applies the v13 baseline and v14 to v17 once and records them") {
+GN_TEST("applies the v13 baseline and v14 to v18 once and records them") {
 	gn::test::TestSchema schema;
 	auto pool = schema.pool();
-	GN_CHECK(gn::pg::run_pg_migrations(*pool, gn::pg::all_pg_migrations(), [] { return std::int64_t{ 1234 }; }) == (std::vector<int>{ 13, 14, 15, 16, 17 }));
+	GN_CHECK(gn::pg::run_pg_migrations(*pool, gn::pg::all_pg_migrations(), [] { return std::int64_t{ 1234 }; }) == (std::vector<int>{ 13, 14, 15, 16, 17, 18 }));
 	GN_CHECK(gn::pg::run_pg_migrations(*pool).empty());
 	gn::pg::Session session(*pool);
 	const auto rows = session.query("SELECT version, name, applied_at FROM schema_migrations ORDER BY version");
-	GN_CHECK_EQ(rows.size(), std::size_t{ 5 });
+	GN_CHECK_EQ(rows.size(), std::size_t{ 6 });
 	GN_CHECK_EQ(*rows[0][0], std::string("13"));
 	GN_CHECK_EQ(*rows[0][1], std::string("baseline_from_sqlite_v13"));
 	GN_CHECK_EQ(*rows[0][2], std::string("1234"));
@@ -49,9 +49,10 @@ GN_TEST("applies the v13 baseline and v14 to v17 once and records them") {
 	GN_CHECK_EQ(*rows[2][1], std::string("card_feedback_insert_order"));
 	GN_CHECK_EQ(*rows[3][1], std::string("question_targets_insert_order"));
 	GN_CHECK_EQ(*rows[4][1], std::string("ingest_failures_fractional_mtime"));
+	GN_CHECK_EQ(*rows[5][1], std::string("card_outcome_proposals"));
 }
 
-GN_TEST("creates the same tables as SQLite v13 (vec0 shadow tables aside) plus the v14 write versions") {
+GN_TEST("creates the same tables as SQLite v13 (vec0 shadow tables aside) plus the v14 write versions and the v18 outcome proposals") {
 	gn::test::TestSchema schema;
 	auto pool = schema.pool();
 	(void)gn::pg::run_pg_migrations(*pool);
@@ -60,7 +61,8 @@ GN_TEST("creates the same tables as SQLite v13 (vec0 shadow tables aside) plus t
 		{ std::string_view(schema.name()) });
 	std::vector<std::string> names;
 	for (const auto& row : rows) names.push_back(*row[0]);
-	const std::vector<std::string> expected{ "card_categories", "card_feedback", "card_outcome_followups", "card_outcomes",
+	const std::vector<std::string> expected{ "card_categories", "card_feedback", "card_outcome_followups", "card_outcome_proposal_attempts",
+		"card_outcome_proposals", "card_outcomes",
 		"card_seat_proposals", "card_seats", "clone_card_revisions", "clone_cards", "clone_vec", "distill_runs", "elegantia_outbox",
 		"embedding_cache", "embedding_meta", "genius_write_versions", "ingest_failures", "ingest_state", "query_log", "question_answers", "question_targets",
 		"questions", "schema_migrations" };
