@@ -14,6 +14,12 @@ namespace {
 
 void write(const std::string& path, const std::string& text) { std::ofstream(path, std::ios::binary) << text; }
 
+std::vector<std::string> gold_option(const std::string& path) {
+	std::vector<std::string> args;
+	args.push_back("--gold=" + path);
+	return args;
+}
+
 struct Run {
 	std::string output;
 	int queries = 0;
@@ -65,7 +71,7 @@ GN_TEST("fails before querying when an existing gold file is malformed") {
 	const std::string path = directory.file("gold.jsonl");
 	write(path, "{\"query\":\"missing expected refs\"}\n");
 	Run run;
-	GN_CHECK_THROWS_WITH(commands::run_eval_command({ "--gold", path }, run.dependencies(directory)), eval::GoldRecordError, "expectedSourceRefs");
+	GN_CHECK_THROWS_WITH(commands::run_eval_command(gold_option(path), run.dependencies(directory)), eval::GoldRecordError, "expectedSourceRefs");
 	GN_CHECK_EQ(run.queries, 0);
 }
 
@@ -88,7 +94,7 @@ GN_TEST("動いているサーバへ 1 回でまとめて送り、再現率を�
 		response.body = R"({"results":[{"cards":[)" + card("memory:a") + R"(],"tookMs":1},{"cards":[)" + card("memory:b") + R"(],"tookMs":1}]})";
 		return response;
 	};
-	GN_CHECK_EQ(commands::run_eval_command({ "--gold=gold.jsonl" }, std::move(dependencies)), 0);
+	GN_CHECK_EQ(commands::run_eval_command(gold_option("gold.jsonl"), std::move(dependencies)), 0);
 	GN_CHECK_EQ(sent, std::string("http://127.0.0.1:4230/api/clone/query-batch {\"queries\":[{\"text\":\"a\",\"k\":8},{\"text\":\"b\",\"k\":8}]}\n"));
 	GN_CHECK_EQ(run.output, std::string("recall@8: 0.6667 (2/3, queries=2)\n"));
 }

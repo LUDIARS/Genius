@@ -239,6 +239,14 @@ Node 版と挙動を変えたところ。入力の扱いは「Node 版が受け�
 | W5a | 対になっていないサロゲート (`"\ud800"`) を含む本文 | 応答にはそのまま返し、保存は U+FFFD | 読んだ時点で U+FFFD | 保存される値は同じ |
 | W5a | `/ui/` と `/ui` | 画面を配る | 404 | UI は移さない (「決まったこと」) |
 | W5a | `/readyz` の `buildStale` | `dist/` が `src/` より古い疑いがあれば true | いつも false | 1 つの実行ファイルなので、動いているソースとの食い違いが起きない |
+| W5b | `genius query` と検索の応答の読み方 (`client/`) | 応答の契約が `.strict()` で、サーバが 2026-09 に足した `decidedBy`・`discardedAt`・`discardReason` を知らない。カードを 1 枚でも返すと `Genius query returned an invalid response` で落ちる (MCP と評価も同じ) | 3 つの項目を読み、ほかの知らない項目は捨てて読む | 項目を足しただけで使う側が止まらないように。必ずある項目と値の範囲の検査は同じ |
+| W5b | 待ち受けを止めるとき (`SIGINT`・`SIGTERM`) に届いた新しい要求 | 接続を断る | 受けた要求の応答が終わるまで `503 {"error":"Server is shutting down"}` | 今の Portus には待ち受けだけを止める口が無い。受けた要求の応答と、走っている取り込みを待つのは同じ |
+| W5b | 本文が 1 MiB を超える要求・`Transfer-Encoding: chunked` の要求 | JSON の 413・受ける | 平文の 413・411 | Portus の `HttpServer` が経路の前で断る。512 KiB〜1 MiB は Node 版と同じ JSON の 413 |
+| W5b | 同じ名前が 2 度あるクエリ | 最初の値 | 最後の値 | Portus の読み方。使う側はどれも 1 度しか付けない |
+| W5b | 同時に終わった取り込みの後の処理 (質問の生成など) | 重なった方を `already running` で落とす | 順に 1 本ずつ流す | 後から終わった run で動いた分も拾う |
+| W5b | DB を直接使うコマンド (`reembed`・`categorize`・`seats propose`・`outcome followup`) の DB | `dataDir` の SQLite | `GENIUS_DATABASE_URL` の PostgreSQL | DB の決定 (8 の 1)。`genius migrate` だけは W6 まで SQLite が既定 |
+| W5b | CLI の失敗の文面 | スタックまで出す。語彙の外の値は zod の問題の JSON の配列 | `Genius CLI failed: <文面>` の 1 行。語彙の外の値は `--domain: Invalid option: …` | 直し方が読めれば足りる。`parseArgs` の文面は同じ |
+| W5b | 入口 | `node dist/cli.js`・`dist/server.js`・`src/eval/cli.ts` | 1 つの実行ファイルの `genius <command>`・`genius serve`・`genius eval` | |
 
 ---
 
@@ -304,7 +312,7 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | W4b-4 (済) | stats・query・services を PostgreSQL で (`PgStatsRepository`・`QueryService`・`PgQueryLogStore`・`PgQueryVectorPort`・`CardService`・`PgDistillationCardGateway`・`CategorizeBackfillService`・`HealthService`・`QuestionQueueService`)。`CardService` が `QuestionCardPort` の実体で、service はどれも呼び出しごとに pool から接続を借りる (LLM と埋め込みを待つ間は返しておく)。recall@k の計算 (`eval/recall`) も入れた | TS のケース (`test/services/*`・`query-log`・`ingest-idempotency`・`ended-session-discard` の取り込み) を同名で PostgreSQL で通す。transcript → リーダ → 蒸留 → カードの service → PostgreSQL を通しで動かし、終わったセッションの末尾が discarded のカードになる。`gn.services.node_compat` で本物の CardService・QueryService・重複の検出・統計・書き出しを同じ手順で Node 版 (SQLite) と C++ 版 (PostgreSQL) で動かし、1 手ごとの結果と失敗の文面を比べる |
 | W4c (済) | 行動ログからの outcome の案 (`spec/feature/outcome-lifelog.md`、細部は §11): PostgreSQL の版 18 (`card_outcome_proposals`・`card_outcome_proposal_attempts`)、Memoria の行動ログの読み手 (`MemoriaLifelogReader`)、ローカルの絞り込みと判定 (`OutcomeProposer`)、確定の service (`OutcomeProposalService`)、「結果は?」の配信への案の欄と `確定`・`却下` の返信。HTTP と CLI の入口は W5。Node 版には作らない | 偽の Memoria と偽の Ollama で「外へ出る呼び出しが無い」こと、本文が DB に残らないこと、確定・修正・却下の記録 (`gn.outcome.lifelog_reader`・`gn.outcome.pg_outcome_proposal`) |
 | W5a (済) | HTTP API の経路・入力の検証・応答の形 (`src/api/`、通信の層に依らない部分)。`/ui/` は除く。Node 版に無い `outcome-proposals` の 3 本 (`spec/feature/outcome-lifelog.md` §6・§7) を足す | 偽の services の上で 300 余りの要求の status・本文の綴り・services が受けた入力が Node 版と全件一致 (`gn.api.node_compat`、意図した差を除く) |
-| W5b | 通信の層 (Portus の `HttpServer`)・service の組み立て・`genius serve`・`/healthz` `/readyz`・CLI | golden 全件一致 (意図した差を除く)、`test/api/clone-api.test.ts`・`test/runtime/*` の移植 |
+| W5b (済) | 通信の層 (Portus の `HttpServer`、`runtime/http_transport`)・service と取り込みの組み立て (`runtime/genius_runtime`)・`genius serve`・`/healthz` `/readyz`・Genius 自身の API のクライアント (`client/`)・CLI の全コマンドと、Node 版に無い `outcome propose|proposals|confirm|correct|reject`・`genius eval` | `test/api/clone-api.test.ts`・`test/runtime/*`・`test/cli.test.ts`・`test/client-http.test.ts`・`test/eval-recall.test.ts` を同名で移植。100 余りのコマンドの送る要求・標準出力・終了コード・文面と、応答・接続先・正解データの読み方が Node 版と一致 (`gn.commands.cli_node_compat`)。本物の DB とソケットの上でサーバと CLI を往復させる (`gn.commands.pg_cli`) |
 | W5c | MCP (stdio、手書き) | golden 全件一致 (意図した差を除く) |
 | W6 | 切り替え: `excubitor.catalog.yaml` の `command` を C++ の実行ファイルに (他リポの慣行どおり `runtime: node` のまま)、`viewer` を外す、本社の Windows 確認、spec/README の更新 | 本社で起動スモークと 1 日分の ingest |
 | W7 | TS 版の撤去 (`src/`・`test/`・`ui/`・npm 依存)。golden の記録スクリプトだけ撤去時点の値で固定。**C++ 版が本番で動いたのを確かめた後** に行う (2026-12-15 決定)。hooks は Node のまま残す | W6 の起動スモークと 1 日分の ingest が通っていること |

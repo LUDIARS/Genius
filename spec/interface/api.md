@@ -130,6 +130,17 @@ genius seats confirm <cardId> [--seat <seat>|none] --by <id>
 genius seats reject <cardId> --by <id>
 ```
 
+C++ 版 (`native/`) だけのコマンド:
+
+```
+genius serve                    # HTTP サーバ (PostgreSQL)
+genius outcome propose [--card <id> | --limit <n>]   # 行動ログから outcome の案を作る
+genius outcome proposals [--status proposed|confirmed|rejected] [--limit 50] [--offset 0]
+genius outcome confirm|reject <cardId> --by <id>
+genius outcome correct <cardId> --verdict match|mismatch --adopted <text> --result <text> --by <id>
+genius eval [--gold eval/gold.jsonl]   # npm run eval と同じ
+```
+
 `categorize --missing` は再蒸留・再 embedding を行わず、既存カード本文
 (situation+judgment) を蒸留 backend の安価パス (sensitiveCheckModel 相当) で
 統制語彙 1 値に分類し、進捗を stdout に出す。

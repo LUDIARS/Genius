@@ -1,6 +1,6 @@
 # 行動ログから判断の outcome を確かめる (案)
 
-status: 実装済み (C++ 版だけ、W4c、2026-12-24。HTTP の経路は W5a、CLI の入口は W5b)。設計は 2026-12-14 承認、2026-12-15 §9 確定。実装で決めた細部は §11
+status: 実装済み (C++ 版だけ、W4c、2026-12-24。HTTP の経路は W5a、CLI は W5b)。設計は 2026-12-14 承認、2026-12-15 §9 確定。実装で決めた細部は §11
 親: `judgment-outcome.md` (outcome の記録・「結果は?」の後日配信・席別の一致率)
 Traceability ID: `SPEC-GENIUS-OUTCOME-LIFELOG`
 関連: `spec/plan/cpp-port.md` (決まったこと「outcome の確かめ方」)・`clone-db.md` (Memoria の読み取り)
@@ -195,3 +195,7 @@ ConfigError)・`model` (省略なら `distill.ollamaModel`)・`maxEvidence` (30)
 **確定**: もう outcome のあるカードの案は確定できない (手で書いた outcome を案で上書きしない)。`correct` は 3 つの欄が全部要り、`confirm`・`reject` に
 欄を付けたら誤りにする。Discord の `却下` の後も配信は開いたままなので、続けて今の書式で返信すれば記録する。`確定`・`却下` は返信の全体が
 その語のときだけ読む。
+
+**CLI** (W5b): `propose` は DB・Memoria・Ollama を直接使い、`proposals`・`confirm`・`correct`・`reject` は動いているサーバの API を叩く。
+`propose --card` は案か `null` を、`--card` なしは `proposed`・`unknown`・`failed` の件数を出す (`--card` と `--limit` は一緒に使えない)。無効なら理由を
+1 行出して終了コード 1。`correct` は `--verdict`・`--adopted`・`--result` が全部要り、`confirm`・`reject` はどれも受けない。

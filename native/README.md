@@ -1,9 +1,9 @@
 # Genius C++ 版 (`native/`、移行中)
 
 Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの。計画・依存の方針・段取りは
-[`spec/plan/cpp-port.md`](../spec/plan/cpp-port.md)。切り替え (W6) までは Node 版が本番で、ここはまだ起動しない。
+[`spec/plan/cpp-port.md`](../spec/plan/cpp-port.md)。切り替え (W6) までは Node 版が本番。`genius serve` は動くが、本番ではまだ起動しない。
 
-## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b・W2c・W3a・W3b・W3c・W4a・PG-a〜c・W4b-1〜4)
+## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b・W2c・W3a・W3b・W3c・W4a・PG-a〜c・W4b-1〜4・W4c・W5a・W5b)
 
 | 場所 | 内容 |
 |---|---|
@@ -23,7 +23,7 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/questions/` | 能動学習の質問: 型・入力と LLM の出力の検証 (DB を使わない部分) と、PostgreSQL 版のキュー・gap と矛盾の検出・質問の生成・回答からのカード (`pg_*` と `*_service`、W4b-2)、終わったセッションの質問の掃除と取り込みの後の処理 (W4b-3a)、Concordia の genius のチャンネルと補完質問の Discord の中継 (W4b-3b) |
 | `src/query/` | 検索 (点の付け方・1 回の埋め込みでまとめて引く `query_many`・検索ミスの計測の記録点) と、query_log の PostgreSQL 版・起動時の保持期間の削除 (W4b-4) |
 | `src/services/` | PostgreSQL 版の service (W4b-4): カード (`CardService`、公開の確認 → 埋め込み → カードとベクトルを 1 つの transaction で)・蒸留の保存先・検索のベクトルの口・カテゴリの埋め戻し・死活と準備・質問のキュー。どれも呼び出しごとに pool から接続を借り、別々のスレッドから呼んでよい |
-| `src/stats/` `src/eval/` | 統計の集計と公開の書き出し (PostgreSQL 版)・検索の再現率 recall@k の計算 (gold の読み込みと CLI は W5) |
+| `src/stats/` `src/eval/` | 統計の集計と公開の書き出し (PostgreSQL 版)・検索の再現率 recall@k の計算と正解データ (JSONL) の読み込み |
 | `src/ingest/` | 取り込みの失敗の分類 (本文を転記しない要約・絶対パスを伏せる)・終わったセッションの末尾の未回答の判断 (W4a)。取り込みの run (`IngestService`、run ごとのスレッド・リーダの時間切れ)・logs/ingest.jsonl・終わったセッションの蒸留・PostgreSQL 版の cursor・run・失敗した文書 (`pg_*`、W4b-3a)、失敗した run の Concordia への通知 (W4b-3b) |
 | `src/sessions/` | Concordia のセッションの終わりの状態 (`GET /v1/sessions/:id`、loopback だけ)・カードの source_ref から元のセッションを引く |
 | `src/net/` | HTTP の 1 往復の差し替え口・応答を `Response#json` と同じに読む・Ollama のモデル名の比べ方 |
@@ -32,7 +32,9 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/log/` | 運用者に見せる警告の受け口 (既定は stderr)・例外の型の名前 (警告に文面の代わりに載せる) |
 | `src/contracts/` `augur.contracts.json` `augur.inject.json` `augur_runtime/` | Augur の契約の C++ 版 (`native/` は別の Augur project、`augur ... --project native`)。`augur_runtime/` は `augur contracts runtime sync` の生成物なので手で直さない (SYSTEM include) |
 | `src/api/` `src/api/routes/` | HTTP の経路 (W5a)。`ApiApp::handle` が要求 1 件を応答にする (Origin・Content-Type・本文の上限・経路・入力の検証・応答の JSON)。通信の層と service の実体は知らない (`ApiServices` の口で受ける)。`/ui/` は無い |
-| `src/commands/` `src/main.cpp` | 実行ファイル `genius`。今は `genius migrate` (SQLite、`npm run migrate` = `src/db/migrate-cli.ts` と同じ出力) と `genius migrate --postgres` (`GENIUS_DATABASE_URL` の PostgreSQL) |
+| `src/client/` | Genius 自身の HTTP API のクライアント (loopback だけ、W5b)。入力と応答の約束の検証・接続先の決め方。CLI・評価・MCP が使う |
+| `src/runtime/` | 設定から全部を組み立てる (`GeniusRuntime`、W5b)・取り込みの後の処理の配線・Portus の `HttpServer` から `ApiApp` を呼ぶ通信の層 (`HttpTransport`)・終了の順番と合図 |
+| `src/commands/` `src/main.cpp` | 実行ファイル `genius`: `serve`・`query`・`ingest`・`stats`・`feedback`・`outcome …`・`seats …`・`reembed`・`categorize`・`eval`・`migrate` (SQLite) と `migrate --postgres`。使い方は `genius --help`。引数の読み方 (`parse_args`) は node:util の `parseArgs` と同じ |
 | `tests/` | `check.hpp` (最小のテストの枠)、TS のテストを同名で移したもの (DB・マイグレーション・設定・catalog・`genius migrate`・domain・cards・categories・embedding)、Portus のテスト、Node 版との互換テスト |
 
 `gn.db.node_compat` は Node 版で 2 つの DB (全マイグレーション済み / 版 8 まで + 旧版の行) を作り、
