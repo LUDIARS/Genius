@@ -14,7 +14,7 @@ Genius の Node + TypeScript 版 (`src/`) を C++ (`native/`) へ移す作業の
 - **残りの段** (`cpp-port.md` 7 章の表の順。どちらも本人の返事をもらってから始める):
   1. **W6**: 本番の切り替え (catalog の `command` を C++ に向ける、本番のデータの移行)。本番の DB の写しで試すことも含む
   2. **W7**: TS 版の撤去。**C++ 版が本番で動いた後** に限る (起動スモークと 1 日分の ingest が通ってから)
-- 検証: CI の Release・ASan+UBSan・TSan を通してから main に入れている (`gn.query.pg_query_performance` は本物の Ollama が要るので
+- 検証: CI の Linux の Release・ASan+UBSan・TSan と Windows (MSVC) の Release を通してから main に入れている (`gn.query.pg_query_performance` は本物の Ollama が要るので
   `GENIUS_TEST_OLLAMA=1` のときだけ動く。CI では飛ばす)。
 
 ## 2. 次の段 W6 の始め方
@@ -87,7 +87,7 @@ Genius の Node + TypeScript 版 (`src/`) を C++ (`native/`) へ移す作業の
   - 既定値は 14 日・上位 30 件・類似度 0.35・確からしさの下限なし。
 - **Node 版**: 新しい機能は足さない。撤去 (W7) は C++ 版が本番で動いてから行う。
 - **その他**:
-  - Windows での確認は、本人が後で実機で行う。
+  - Windows は CI (`native (windows)`) でビルド・テスト・本物のプロセスの確認まで見る。本社の実機での確認は別に行う。
   - Memoria の notes は、Tabula が local モードのときだけ読む。
   - catalog の port に先頭の 0 があれば断る。
 
