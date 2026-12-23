@@ -5,7 +5,7 @@
 // Ollama はこのスクリプトの中の偽物を使い、claude CLI・Memoria・Concordia・Elegantia には繋がない。ポートは空いているものを使う。
 // Node 22.13 以上だけで動く (npm の依存は要らない)。設定と DB は一時フォルダに作り、終わったら消す (--keep で残す)。
 import { spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createServer as createTcpServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -83,7 +83,9 @@ await new Promise((done) => probe.close(done));
 const ollamaUrl = `http://127.0.0.1:${await listen(ollama)}`;
 const memory = join(folder, "メモ");
 mkdirSync(memory);
-cpSync(fileURLToPath(new URL("../../../prompts", import.meta.url)), join(folder, "prompts"), { recursive: true });
+// cpSync は使わない (Windows の Node 22 で、日本語のフォルダへ写したはずのものがそこに無かった)
+mkdirSync(join(folder, "prompts"));
+writeFileSync(join(folder, "prompts", "distill.md"), readFileSync(fileURLToPath(new URL("../../../prompts/distill.md", import.meta.url))));
 writeFileSync(join(folder, "genius.config.json"), JSON.stringify({
   port,
   server: { bindHost: "127.0.0.1", allowedOrigins: [] },
