@@ -101,6 +101,17 @@ cmake --build native/build
 ctest --test-dir native/build --output-on-failure
 ```
 
+Windows (MSVC) では Visual Studio の既定の generator でも Ninja でもよい。OpenSSL 3 と PostgreSQL の開発用の部品の場所が標準と違えば
+`-DOPENSSL_ROOT_DIR=…`・`-DPostgreSQL_ROOT=…` で渡し、動かすときは両方の `bin` を PATH に足す。CI の `native (windows)` が
+Windows Server 2025 + PostgreSQL 17 で同じことをする (Node 版との突き合わせだけは Linux の job で見る)。
+
+本物のプロセスを起こす確認。日本語のフォルダと引数で、移行 → 埋め込み → サーバ → 検索 → MCP → Ctrl+C での停止まで通す。
+Ollama は偽物で、外のサービスには繋がない。`GENIUS_DATABASE_URL` は空の試験用の DB に向ける (無ければ DB の要る所を飛ばす)。
+
+```sh
+GENIUS_DATABASE_URL=postgres://…/genius_smoke node native/tests/tools/process-smoke.mjs native/build/genius
+```
+
 変更したらサニタイザ付きでも通す (別のビルドディレクトリで)。
 
 ```sh

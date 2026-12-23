@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
 
+# 同じ PR に新しい版が来たら、古い版の回は止める (main の回は止めない)
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     strategy:
@@ -86,3 +91,72 @@ jobs:
           GN_TEST_DATABASE_URL: postgres://genius:genius@127.0.0.1:5432/genius_test
           # URL が無くて PostgreSQL のテストが黙って「飛ばした」にならないよう、CI では無いことを失敗にする
           GN_REQUIRE_TEST_DATABASE: "1"
+      # 本物のプロセスを起こして、移行・検索・MCP・停止まで見る (別の空の DB を使う)
+      - name: process smoke
+        if: matrix.name == 'release'
+        run: |
+          PGPASSWORD=genius psql -h 127.0.0.1 -U genius -d genius_test -c "CREATE DATABASE genius_smoke"
+          node native/tests/tools/process-smoke.mjs native/build/genius
+        env:
+          GENIUS_DATABASE_URL: postgres://genius:genius@127.0.0.1:5432/genius_smoke
+
+  # 本番の PC と同じ Windows (MSVC)。PostgreSQL 16 以上が入っている runner を選ぶ。OpenSSL と PostgreSQL は runner に入っているものを使い、pgvector だけ固定した版から作る
+  native-windows:
+    name: native (windows)
+    runs-on: windows-2025
+    permissions:
+      contents: read
+    env:
+      PGVECTOR_VERSION: v0.8.1
+      GN_TEST_DATABASE_URL: postgres://genius:genius@127.0.0.1:5432/genius_test
+      GN_REQUIRE_TEST_DATABASE: "1"
+    steps:
+      # 試験のデータと prompts の改行を変えない
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: installed parts
+        shell: pwsh
+        run: |
+          Get-ChildItem Env:PG*, Env:OPENSSL* | Format-Table -AutoSize
+          Get-Service postgresql* | Format-Table -AutoSize
+          & "$env:PGBIN\postgres.exe" --version
+          Get-ChildItem "$env:ProgramFiles\OpenSSL*" -ErrorAction SilentlyContinue | Select-Object FullName
+          cmake --version
+      # Node 版との突き合わせは Linux の job で見る (better-sqlite3 をこの runner の Visual Studio で組めない)
+      # Ninja は、1 つのライブラリが失敗しても残りを全部組んで、エラーを 1 度に出せる
+      - name: configure and build
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          cmake -S native -B native/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGN_WARNINGS_AS_ERRORS=ON -DGN_NODE_COMPAT_TESTS=OFF "-DPostgreSQL_ROOT=%PGROOT%"
+          if errorlevel 1 exit /b 1
+          cmake --build native/build --parallel 4 -- -k 0
+      - name: pgvector
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat"
+          git clone --quiet --depth 1 --branch %PGVECTOR_VERSION% https://github.com/pgvector/pgvector.git "%RUNNER_TEMP%\pgvector"
+          cd /d "%RUNNER_TEMP%\pgvector"
+          nmake /NOLOGO /F Makefile.win
+          if errorlevel 1 exit /b 1
+          nmake /NOLOGO /F Makefile.win install
+      - name: start PostgreSQL
+        shell: pwsh
+        run: |
+          $service = Get-Service postgresql* | Select-Object -First 1
+          Set-Service $service.Name -StartupType Manual
+          Start-Service $service.Name
+          $env:PGPASSWORD = "root"
+          & "$env:PGBIN\psql.exe" -h 127.0.0.1 -U postgres -v ON_ERROR_STOP=1 -c "CREATE ROLE genius LOGIN SUPERUSER PASSWORD 'genius'" -c "CREATE DATABASE genius_test OWNER genius ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C' TEMPLATE template0" -c "CREATE DATABASE genius_smoke OWNER genius ENCODING 'UTF8' LC_COLLATE 'C' LC_CTYPE 'C' TEMPLATE template0"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          "$env:PGBIN" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+      - run: ctest --test-dir native/build --output-on-failure
+      - name: process smoke
+        run: node native/tests/tools/process-smoke.mjs native/build/genius.exe
+        env:
+          GENIUS_DATABASE_URL: postgres://genius:genius@127.0.0.1:5432/genius_smoke

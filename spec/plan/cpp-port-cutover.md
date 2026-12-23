@@ -7,8 +7,8 @@ status: 案 (2026-12-24)。移行の道具は作った。切り替えと本番�
 
 | もの | 状態 |
 |---|---|
-| サーバ・CLI・MCP・取り込みの C++ 版 | 済み (W5c まで)。クラウドの Linux で CI の Release・ASan+UBSan・TSan を通している |
-| 本社の Windows でのビルドとテスト | **まだ**。MSVC でビルドしたことが無い |
+| サーバ・CLI・MCP・取り込みの C++ 版 | 済み (W5c まで)。CI で Linux の Release・ASan+UBSan・TSan と、Windows の Release を通している |
+| Windows でのビルドとテスト | クラウドの Windows Server 2025 (MSVC、PostgreSQL 17) の CI で通している。本社の PC では **まだ** |
 | 本物の相手との通し (Ollama・claude CLI・Memoria・Concordia・Elegantia) | **まだ**。テストは偽物で行っている |
 | 本物の件数での検索の速さ | **まだ** (`gn.query.pg_query_performance` は本物の Ollama が要る) |
 | SQLite → PostgreSQL のデータの移行の道具 | 済み (`genius migrate-data`、3 章)。本番のデータではまだ試していない |
@@ -54,6 +54,7 @@ status: 案 (2026-12-24)。移行の道具は作った。切り替えと本番�
 **5 と 6 は本番の DB の写しを使うので、始める前に別に返事をもらう。**
 
 1. ビルド: MSVC (C++23)・CMake・OpenSSL 3・libpq。`cmake -S native -B native/build -DGN_WARNINGS_AS_ERRORS=ON` → ビルド → `ctest`。
+   2〜4 の大半は `node native/tests/tools/process-smoke.mjs <genius.exe>` が続けて確かめる (Ollama は偽物、DB は空の試験用)。
 2. 日本語: `genius query "日本語"` の引数と出力、日本語を含むフォルダの `genius.config.json`。
 3. 起動: `GENIUS_DATABASE_URL` を試験用の DB に向けて `genius migrate --postgres` → `genius serve`。`/healthz` と `/readyz` が 200。
 4. 止め方: Ctrl+C と、Excubitor が使う止め方で、`[shutdown]` の行を出して終わる。
