@@ -114,8 +114,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci --include=dev
       - name: installed parts
         shell: pwsh
         run: |
@@ -124,10 +122,11 @@ jobs:
           & "$env:PGBIN\postgres.exe" --version
           Get-ChildItem "$env:ProgramFiles\OpenSSL*" -ErrorAction SilentlyContinue | Select-Object FullName
           cmake --version
+      # Node 版との突き合わせは Linux の job で見る (better-sqlite3 をこの runner の Visual Studio で組めない)
       - name: configure
         shell: pwsh
         run: >-
-          cmake -S native -B native/build -DGN_WARNINGS_AS_ERRORS=ON -DGN_NODE_COMPAT_TESTS=ON
+          cmake -S native -B native/build -DGN_WARNINGS_AS_ERRORS=ON -DGN_NODE_COMPAT_TESTS=OFF
           "-DPostgreSQL_ROOT=$env:PGROOT"
       - run: cmake --build native/build --config Release --parallel 4 -- /p:ContinueOnError=false
       - name: pgvector
