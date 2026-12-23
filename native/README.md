@@ -3,7 +3,7 @@
 Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの。計画・依存の方針・段取りは
 [`spec/plan/cpp-port.md`](../spec/plan/cpp-port.md)。切り替え (W6) までは Node 版が本番。`genius serve` は動くが、本番ではまだ起動しない。
 
-## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b・W2c・W3a・W3b・W3c・W4a・PG-a〜c・W4b-1〜4・W4c・W5a・W5b)
+## 今あるもの (W0・W1a・W1b・W1c・W2a・W2b・W2c・W3a・W3b・W3c・W4a・PG-a〜c・W4b-1〜4・W4c・W5a〜c)
 
 | 場所 | 内容 |
 |---|---|
@@ -33,8 +33,9 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/contracts/` `augur.contracts.json` `augur.inject.json` `augur_runtime/` | Augur の契約の C++ 版 (`native/` は別の Augur project、`augur ... --project native`)。`augur_runtime/` は `augur contracts runtime sync` の生成物なので手で直さない (SYSTEM include) |
 | `src/api/` `src/api/routes/` | HTTP の経路 (W5a)。`ApiApp::handle` が要求 1 件を応答にする (Origin・Content-Type・本文の上限・経路・入力の検証・応答の JSON)。通信の層と service の実体は知らない (`ApiServices` の口で受ける)。`/ui/` は無い |
 | `src/client/` | Genius 自身の HTTP API のクライアント (loopback だけ、W5b)。入力と応答の約束の検証・接続先の決め方。CLI・評価・MCP が使う |
+| `src/mcp/` | 標準入出力の MCP サーバ (`genius mcp`、手書きの JSON-RPC、W5c)。道具は `genius_query` と `genius_card_feedback`。public のカードだけを id・出典なしで返す |
 | `src/runtime/` | 設定から全部を組み立てる (`GeniusRuntime`、W5b)・取り込みの後の処理の配線・Portus の `HttpServer` から `ApiApp` を呼ぶ通信の層 (`HttpTransport`)・終了の順番と合図 |
-| `src/commands/` `src/main.cpp` | 実行ファイル `genius`: `serve`・`query`・`ingest`・`stats`・`feedback`・`outcome …`・`seats …`・`reembed`・`categorize`・`eval`・`migrate` (SQLite) と `migrate --postgres`。使い方は `genius --help`。引数の読み方 (`parse_args`) は node:util の `parseArgs` と同じ |
+| `src/commands/` `src/main.cpp` | 実行ファイル `genius`: `serve`・`query`・`ingest`・`stats`・`feedback`・`outcome …`・`seats …`・`reembed`・`categorize`・`eval`・`mcp`・`migrate` (SQLite) と `migrate --postgres`。使い方は `genius --help`。引数の読み方 (`parse_args`) は node:util の `parseArgs` と同じ |
 | `tests/` | `check.hpp` (最小のテストの枠)、TS のテストを同名で移したもの (DB・マイグレーション・設定・catalog・`genius migrate`・domain・cards・categories・embedding)、Portus のテスト、Node 版との互換テスト |
 
 `gn.db.node_compat` は Node 版で 2 つの DB (全マイグレーション済み / 版 8 まで + 旧版の行) を作り、

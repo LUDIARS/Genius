@@ -41,6 +41,7 @@ Command find_command(std::string_view name) {
 std::string cli_usage() {
 	return "Usage:\n"
 		   "  genius serve                Run the HTTP API and the ingest pipeline (PostgreSQL)\n"
+		   "  genius mcp                  Run the MCP stdio server against the running Genius API\n"
 		   "  genius migrate              Apply database migrations to the configured data directory (SQLite)\n"
 		   "  genius migrate --postgres   Apply database migrations to GENIUS_DATABASE_URL (PostgreSQL)\n"
 		   "  genius query \"<text>\" [--domain work|hobby] [--visibility public|sensitive] [--categories a,b] [-k 8]\n"

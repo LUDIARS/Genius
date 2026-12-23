@@ -397,6 +397,11 @@ add_library(gn_client STATIC
 target_link_libraries(gn_client PUBLIC gn_input gn_config gn_net gn_json gn_domain gn_readers)
 gn_target(gn_client)
 
+#mcp: 標準入出力の MCP サーバ (手書きの JSON-RPC、W5c)。Genius へは gn_client で繋ぐ
+add_library(gn_mcp STATIC src/mcp/genius_tools.cpp src/mcp/stdio_server.cpp src/mcp/tool_definitions.cpp)
+target_link_libraries(gn_mcp PUBLIC gn_client gn_input gn_domain gn_json gn_support gn_text)
+gn_target(gn_mcp)
+
 #api: HTTP の経路・入力の検証・応答の形 (通信の層に依らない部分、W5)
 add_library(gn_api STATIC
 	src/api/app.cpp
@@ -438,6 +443,7 @@ add_library(gn_commands STATIC
 	src/commands/cli.cpp
 	src/commands/cli_context.cpp
 	src/commands/eval_command.cpp
+	src/commands/mcp_command.cpp
 	src/commands/migrate_command.cpp
 	src/commands/outcome_commands.cpp
 	src/commands/parse_args.cpp
@@ -446,7 +452,7 @@ add_library(gn_commands STATIC
 	src/commands/seat_commands.cpp
 	src/commands/serve_command.cpp
 )
-target_link_libraries(gn_commands PUBLIC gn_client gn_config gn_db gn_eval gn_pg gn_runtime)
+target_link_libraries(gn_commands PUBLIC gn_client gn_config gn_db gn_eval gn_mcp gn_pg gn_runtime)
 gn_target(gn_commands)
 
 #genius の実行ファイル

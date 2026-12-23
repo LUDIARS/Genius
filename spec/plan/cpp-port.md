@@ -247,6 +247,8 @@ Node 版と挙動を変えたところ。入力の扱いは「Node 版が受け�
 | W5b | DB を直接使うコマンド (`reembed`・`categorize`・`seats propose`・`outcome followup`) の DB | `dataDir` の SQLite | `GENIUS_DATABASE_URL` の PostgreSQL | DB の決定 (8 の 1)。`genius migrate` だけは W6 まで SQLite が既定 |
 | W5b | CLI の失敗の文面 | スタックまで出す。語彙の外の値は zod の問題の JSON の配列 | `Genius CLI failed: <文面>` の 1 行。語彙の外の値は `--domain: Invalid option: …` | 直し方が読めれば足りる。`parseArgs` の文面は同じ |
 | W5b | 入口 | `node dist/cli.js`・`dist/server.js`・`src/eval/cli.ts` | 1 つの実行ファイルの `genius <command>`・`genius serve`・`genius eval` | |
+| W5c | MCP の入力の誤りの文面 | zod の問題の JSON の配列 (`tools/call` は isError の結果、`initialize` などは -32603) | 同じ場所・同じ番号で、文面は `text: Too small: …` の形の 1 行 | 読んで直せれば足りる。断る入力は同じ |
+| W5c | MCP の道具の呼び出しの並び | 数の上限なし | 同時に 4 本まで。残りは順番を待つ (その間も `ping` には答える) | スレッドの数に上限を置く |
 
 ---
 
@@ -313,7 +315,7 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
 | W4c (済) | 行動ログからの outcome の案 (`spec/feature/outcome-lifelog.md`、細部は §11): PostgreSQL の版 18 (`card_outcome_proposals`・`card_outcome_proposal_attempts`)、Memoria の行動ログの読み手 (`MemoriaLifelogReader`)、ローカルの絞り込みと判定 (`OutcomeProposer`)、確定の service (`OutcomeProposalService`)、「結果は?」の配信への案の欄と `確定`・`却下` の返信。HTTP と CLI の入口は W5。Node 版には作らない | 偽の Memoria と偽の Ollama で「外へ出る呼び出しが無い」こと、本文が DB に残らないこと、確定・修正・却下の記録 (`gn.outcome.lifelog_reader`・`gn.outcome.pg_outcome_proposal`) |
 | W5a (済) | HTTP API の経路・入力の検証・応答の形 (`src/api/`、通信の層に依らない部分)。`/ui/` は除く。Node 版に無い `outcome-proposals` の 3 本 (`spec/feature/outcome-lifelog.md` §6・§7) を足す | 偽の services の上で 300 余りの要求の status・本文の綴り・services が受けた入力が Node 版と全件一致 (`gn.api.node_compat`、意図した差を除く) |
 | W5b (済) | 通信の層 (Portus の `HttpServer`、`runtime/http_transport`)・service と取り込みの組み立て (`runtime/genius_runtime`)・`genius serve`・`/healthz` `/readyz`・Genius 自身の API のクライアント (`client/`)・CLI の全コマンドと、Node 版に無い `outcome propose|proposals|confirm|correct|reject`・`genius eval` | `test/api/clone-api.test.ts`・`test/runtime/*`・`test/cli.test.ts`・`test/client-http.test.ts`・`test/eval-recall.test.ts` を同名で移植。100 余りのコマンドの送る要求・標準出力・終了コード・文面と、応答・接続先・正解データの読み方が Node 版と一致 (`gn.commands.cli_node_compat`)。本物の DB とソケットの上でサーバと CLI を往復させる (`gn.commands.pg_cli`) |
-| W5c | MCP (stdio、手書き) | golden 全件一致 (意図した差を除く) |
+| W5c (済) | MCP (`genius mcp`、stdio、手書きの JSON-RPC)。`initialize`・`ping`・`tools/list`・`tools/call`・`notifications/cancelled` | `test/mcp-smoke.test.ts` を同名で移植。40 余りの行を本物の SDK のサーバと C++ 版に渡し、応答の行の綴り (`tools/list` の JSON Schema を含む) と Genius への要求が一致 (`gn.mcp.node_compat`)。SDK のクライアントから C++ の実行ファイルに繋いで `mcp-smoke` が通ることも手元で確かめた |
 | W6 | 切り替え: `excubitor.catalog.yaml` の `command` を C++ の実行ファイルに (他リポの慣行どおり `runtime: node` のまま)、`viewer` を外す、本社の Windows 確認、spec/README の更新 | 本社で起動スモークと 1 日分の ingest |
 | W7 | TS 版の撤去 (`src/`・`test/`・`ui/`・npm 依存)。golden の記録スクリプトだけ撤去時点の値で固定。**C++ 版が本番で動いたのを確かめた後** に行う (2026-12-15 決定)。hooks は Node のまま残す | W6 の起動スモークと 1 日分の ingest が通っていること |
 

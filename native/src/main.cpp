@@ -1,12 +1,14 @@
-//genius の実行ファイル。サブコマンドを振り分ける (src/cli.ts・src/server.ts・src/db/migrate-cli.ts・src/eval/cli.ts の入口に当たる)
-//  serve・migrate・eval は起動のしかたと失敗の文面が違うのでここで分け、残りは commands::run_cli に任せる
+//genius の実行ファイル。サブコマンドを振り分ける (src/cli.ts・src/server.ts・src/db/migrate-cli.ts・src/eval/cli.ts・src/mcp/server.ts の入口に当たる)
+//  serve・migrate・eval・mcp は起動のしかたと失敗の文面が違うのでここで分け、残りは commands::run_cli に任せる
 #include <exception>
 #include <iostream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
 #include "commands/cli.hpp"
 #include "commands/eval_command.hpp"
+#include "commands/mcp_command.hpp"
 #include "commands/migrate_command.hpp"
 #include "commands/pg_migrate_command.hpp"
 #include "commands/process_io.hpp"
@@ -33,6 +35,11 @@ int run_serve(const Args& args) {
 	return gn::commands::run_serve_command({}, std::cerr);
 }
 
+int run_mcp(const Args& args) {
+	if (!args.empty()) throw std::invalid_argument("mcp takes no arguments");
+	return gn::commands::run_mcp_command(std::cin, std::cout);	//標準出力は JSON-RPC だけに使う
+}
+
 //失敗は "<label>: <理由>" を標準エラーに出して 1
 template <class Run>
 int guarded(const char* label, Run run) {
@@ -54,5 +61,6 @@ int main(int argc, char** argv) {
 	if (command == "migrate") return run_migrate(rest);
 	if (command == "serve") return run_serve(rest);
 	if (command == "eval") return guarded("Genius evaluation failed", [&] { return gn::commands::run_eval_command(rest); });
+	if (command == "mcp") return guarded("Genius MCP server failed", [&] { return run_mcp(rest); });
 	return guarded("Genius CLI failed", [&] { return gn::commands::run_cli(argv_utf8); });
 }
