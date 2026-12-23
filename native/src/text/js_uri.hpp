@@ -9,5 +9,7 @@
 namespace gn::text {
 
 std::string js_encode_uri_component(std::string_view value);
+//URLSearchParams の書き出し (application/x-www-form-urlencoded): A-Z a-z 0-9 と * - . _ はそのまま、空白は "+"、ほかは %XX
+std::string js_encode_form_component(std::string_view value);
 
 }
