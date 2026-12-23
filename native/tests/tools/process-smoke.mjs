@@ -19,6 +19,10 @@ const exe = resolve(exeArgument);
 if (!existsSync(exe)) throw new Error(`no such file: ${exe}`);
 const windows = process.platform === "win32";
 const databaseUrl = process.env.GENIUS_DATABASE_URL ?? "";
+// 設定を上書きする GENIUS_* (GENIUS_DATA_DIR など) が窓に残っていても、本番のフォルダやポートへ向かないように外す
+for (const name of Object.keys(process.env)) {
+  if (/^GENIUS_/i.test(name) && name.toUpperCase() !== "GENIUS_DATABASE_URL") delete process.env[name];
+}
 const root = mkdtempSync(join(tmpdir(), "genius-smoke-"));
 const folder = join(root, "試験 フォルダ");
 mkdirSync(folder);
