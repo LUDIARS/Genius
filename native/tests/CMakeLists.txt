@@ -216,6 +216,16 @@ if(GN_NODE_COMPAT_TESTS)
 	set_tests_properties(gn.api.node_compat PROPERTIES FIXTURES_REQUIRED gn_api_compat
 		ENVIRONMENT "GN_API_COMPAT_JSON=${_gn_api_json}")
 
+	#CLI と、Genius 自身の API のクライアントの突き合わせ (決まった応答を返す fetch の上。DB は使わない)
+	set(_gn_cli_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/cli.json)
+	add_test(NAME gn.commands.cli_node_compat.setup
+		COMMAND ${_gn_tsx} ${CMAKE_CURRENT_SOURCE_DIR}/tools/cli-compat.ts ${_gn_cli_json}
+		WORKING_DIRECTORY ${GN_REPO_ROOT})
+	set_tests_properties(gn.commands.cli_node_compat.setup PROPERTIES FIXTURES_SETUP gn_cli_compat)
+	gn_add_test(commands cli_node_compat gn_commands)
+	set_tests_properties(gn.commands.cli_node_compat PROPERTIES FIXTURES_REQUIRED gn_cli_compat
+		ENVIRONMENT "GN_CLI_COMPAT_JSON=${_gn_cli_json}")
+
 	#URL 検査の突き合わせ (Node 版の WHATWG URL と C++ 版)
 	set(_gn_url_cases_json ${CMAKE_CURRENT_BINARY_DIR}/node-compat/url-cases.json)
 	add_test(NAME gn.config.url_compat.setup
@@ -230,6 +240,8 @@ else()
 endif()
 
 gn_add_test(api app gn_api)
+gn_add_test(client client_http gn_client)
+gn_add_test(commands eval_command gn_commands)
 
 #PostgreSQL に繋ぐテスト。GN_TEST_DATABASE_URL が無ければ 77 で「飛ばした」になる (tests/pg_test_database.hpp)
 function(gn_add_pg_test module name)
@@ -277,3 +289,4 @@ gn_add_test(runtime http_transport gn_runtime)
 gn_add_pg_test(runtime pg_clone_api gn_runtime)
 gn_add_pg_test(runtime pg_genius_runtime gn_runtime)
 gn_add_pg_test(commands pg_serve_command gn_commands)
+gn_add_pg_test(commands pg_cli gn_commands)

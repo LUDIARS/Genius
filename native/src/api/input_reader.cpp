@@ -66,6 +66,18 @@ std::optional<std::string> InputReader::text(const json::Value* value, std::opti
 	return trimmed;
 }
 
+std::optional<std::string> InputReader::string(const json::Value* value, std::size_t min) {
+	if (value == nullptr || !value->is_string()) {
+		wrong_type("string", value);
+		return std::nullopt;
+	}
+	if (text::utf16_length(value->as_string()) < min) {
+		fail("Too small: expected " + sized("string", ">=", min, "characters"), false);
+		return std::nullopt;
+	}
+	return value->as_string();
+}
+
 std::optional<std::string> InputReader::one_of(const json::Value* value, std::span<const std::string_view> options) {
 	if (value != nullptr && value->is_string() && std::ranges::find(options, value->as_string()) != options.end()) return value->as_string();
 	if (options.size() == 1) {
@@ -152,7 +164,7 @@ void InputReader::check_size(const json::Value::Array& items, std::size_t min, s
 }
 
 void InputReader::fail(const std::string& message, bool aborts) {
-	messages_.push_back(message);
+	messages_.push_back(path_fallback_.empty() ? message : (path_.empty() ? path_fallback_ : path_) + ": " + message);
 	aborted_ = aborted_ || aborts;
 }
 
@@ -160,11 +172,14 @@ void InputReader::wrong_type(std::string_view expected, const json::Value* value
 	fail("Invalid input: expected " + std::string(expected) + ", received " + type_of(value));
 }
 
+std::string InputReader::joined() const {
+	std::string out;
+	for (const std::string& message : messages_) out += (out.empty() ? "" : "; ") + message;
+	return out;
+}
+
 void InputReader::throw_if_failed() const {
-	if (messages_.empty()) return;
-	std::string joined;
-	for (const std::string& message : messages_) joined += (joined.empty() ? "" : "; ") + message;
-	throw ApiInputError(joined);
+	if (failed()) throw ApiInputError(joined());
 }
 
 }

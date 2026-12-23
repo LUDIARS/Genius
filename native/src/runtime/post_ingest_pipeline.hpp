@@ -69,7 +69,6 @@ public:
 private:
 	std::unique_ptr<questions::EndedSessionQuestionSweeper> create_sweeper();
 	std::unique_ptr<questions::DiscordQuestionRelay> create_question_relay();
-	std::unique_ptr<outcome::OutcomeFollowupRelay> create_followup_relay();
 
 	PostIngestPipelineOptions options_;
 	std::unique_ptr<sessions::TranscriptSessionOrigins> origins_;

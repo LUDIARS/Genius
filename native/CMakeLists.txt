@@ -377,12 +377,31 @@ add_library(gn_pg_services STATIC
 target_link_libraries(gn_pg_services PUBLIC gn_query gn_pg_cards gn_pg_embedding gn_pg_questions gn_distill gn_classify gn_config gn_json)
 gn_target(gn_pg_services)
 
+#input: JSON の入力の検証 (zod と同じ文面)。HTTP の経路と、Genius 自身の API のクライアントが使う
+add_library(gn_input STATIC src/api/input_reader.cpp)
+target_link_libraries(gn_input PUBLIC gn_json gn_text)
+gn_target(gn_input)
+
+#eval: 検索の評価の正解データ (JSONL)
+add_library(gn_eval STATIC src/eval/gold_records.cpp)
+target_link_libraries(gn_eval PUBLIC gn_query gn_input gn_json gn_text)
+gn_target(gn_eval)
+
+#client: Genius 自身の HTTP API のクライアント (loopback だけ)。CLI・評価・MCP が使う
+add_library(gn_client STATIC
+	src/client/base_url.cpp
+	src/client/contracts.cpp
+	src/client/genius_http_client.cpp
+	src/client/local_api_request.cpp
+)
+target_link_libraries(gn_client PUBLIC gn_input gn_config gn_net gn_json gn_domain gn_readers)
+gn_target(gn_client)
+
 #api: HTTP の経路・入力の検証・応答の形 (通信の層に依らない部分、W5)
 add_library(gn_api STATIC
 	src/api/app.cpp
 	src/api/dto.cpp
 	src/api/http_message.cpp
-	src/api/input_reader.cpp
 	src/api/router.cpp
 	src/api/routes/card_routes.cpp
 	src/api/routes/category_routes.cpp
@@ -396,12 +415,13 @@ add_library(gn_api STATIC
 	src/api/routes/seat_routes.cpp
 	src/api/routes/stats_routes.cpp
 )
-target_link_libraries(gn_api PUBLIC gn_pg_services gn_pg_judgment gn_pg_questions gn_ingest gn_readers gn_net gn_config gn_json gn_text gn_support)
+target_link_libraries(gn_api PUBLIC gn_input gn_pg_services gn_pg_judgment gn_pg_questions gn_ingest gn_readers gn_net gn_config gn_json gn_text gn_support)
 gn_target(gn_api)
 
 #runtime: 設定から全部を組み立てる (service・ingest・後の処理・ApiApp、W5b)
 add_library(gn_runtime STATIC
 	src/runtime/api_backend.cpp
+	src/runtime/followup_relay_wiring.cpp
 	src/runtime/genius_runtime.cpp
 	src/runtime/http_transport.cpp
 	src/runtime/post_ingest_pipeline.cpp
@@ -411,13 +431,22 @@ add_library(gn_runtime STATIC
 target_link_libraries(gn_runtime PUBLIC gn_api gn_pg_services gn_pg_ingest gn_pg_elegantia gn_outcome_lifelog gn_relays gn_classify gn_distill gn_sessions)
 gn_target(gn_runtime)
 
-#commands: CLI のサブコマンド (migrate と migrate --postgres)
+#commands: CLI のサブコマンド
 add_library(gn_commands STATIC
+	src/commands/api_commands.cpp
+	src/commands/backfill_commands.cpp
+	src/commands/cli.cpp
+	src/commands/cli_context.cpp
+	src/commands/eval_command.cpp
 	src/commands/migrate_command.cpp
+	src/commands/outcome_commands.cpp
+	src/commands/parse_args.cpp
 	src/commands/pg_migrate_command.cpp
+	src/commands/process_io.cpp
+	src/commands/seat_commands.cpp
 	src/commands/serve_command.cpp
 )
-target_link_libraries(gn_commands PUBLIC gn_config gn_db gn_pg gn_runtime)
+target_link_libraries(gn_commands PUBLIC gn_client gn_config gn_db gn_eval gn_pg gn_runtime)
 gn_target(gn_commands)
 
 #genius の実行ファイル
