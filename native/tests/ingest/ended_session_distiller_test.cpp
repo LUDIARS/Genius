@@ -1,7 +1,6 @@
 //終わったセッションの transcript の蒸留 (test/ingest/ended-session-discard.test.ts の取り込みと probe の部分)
-//  TS 版は CardService と SQLite で「末尾のカードが discarded になる」まで見る。カードの保存の service は W4b-4 で
-//  PostgreSQL へ移すので、ここでは内側の蒸留器を記録する偽物にして、どの turn が普通の蒸留と discarded の蒸留へ渡るかを見る
-#include <fstream>
+//  内側の蒸留器を記録する偽物にして、どの turn が普通の蒸留と discarded の蒸留へ渡るかを見る。
+//  本物の CardService で「末尾のカードが discarded になる」までを通すのは pg_ended_session_discard_test.cpp (W4b-4)
 #include <memory>
 #include <string>
 #include <vector>
@@ -9,50 +8,15 @@
 #include "check.hpp"
 #include "ingest/ended_session_distiller.hpp"
 #include "ingest/ingest_fakes.hpp"
-#include "json/stringify.hpp"
+#include "ingest/transcript_fixture.hpp"
 #include "readers/claude_jsonl_reader.hpp"
 #include "readers/claude_session_origin.hpp"
 #include "temp_dir.hpp"
 
 using namespace gn;
+using namespace gn::test;
 
 namespace {
-
-const std::string SESSION_ID = "lictor-11111111-2222-3333-4444-555555555555";
-const std::string OTHER_ID = "lictor-99999999-8888-7777-6666-555555555555";
-const std::string ASK_TEXT = "どちらにしますか?\n```ask\n{\"question\":\"A か B か\",\"options\":[{\"label\":\"A\"},{\"label\":\"B\"}]}\n```";
-
-std::string lictor_directory(const std::string& id) { return "C:\\Users\\someone\\.claude\\lictor\\sessions\\" + id; }
-
-std::string environment_record(const std::vector<std::string>& directories) {
-	json::Value::Array list;
-	for (const auto& directory : directories) list.emplace_back(directory);
-	json::Value snapshot = json::Value::object();
-	snapshot.set("workingDirectory", "/work/repo");
-	snapshot.set("additionalWorkingDirectories", json::Value(std::move(list)));
-	json::Value attachment = json::Value::object();
-	attachment.set("type", "environment");
-	attachment.set("snapshot", std::move(snapshot));
-	json::Value record = json::Value::object();
-	record.set("type", "attachment");
-	record.set("attachment", std::move(attachment));
-	return json::stringify(record);
-}
-
-std::string turn(const std::string& role, const std::string& text) {
-	json::Value message = json::Value::object();
-	message.set("role", role);
-	message.set("content", text);
-	json::Value record = json::Value::object();
-	record.set("type", role);
-	record.set("message", std::move(message));
-	return json::stringify(record);
-}
-
-void write_transcript(const test::TempDir& root, const std::vector<std::string>& lines) {
-	std::ofstream out(root.file("session.jsonl"), std::ios::binary);
-	for (const auto& line : lines) out << line << "\n";
-}
 
 std::string text_of(const readers::SourceDocumentContent& content) {
 	if (const auto* text = std::get_if<std::string>(&content)) return *text;
@@ -75,19 +39,6 @@ public:
 		discarded.emplace_back(text_of(document.content), reason);
 		return { .cards_discarded = 1 };
 	}
-};
-
-class FixtureSessions final : public sessions::SessionStatusLookup {
-public:
-	explicit FixtureSessions(sessions::SessionEndState state) : state_(std::move(state)) {}
-	std::vector<std::string> lookups;
-	sessions::SessionEndState lookup(const std::string& session_id) override {
-		lookups.push_back(session_id);
-		return state_;
-	}
-
-private:
-	sessions::SessionEndState state_;
 };
 
 void ingest_once(const test::TempDir& root, FixtureSessions& sessions, RecordingDistiller& inner, test::Warnings& warnings,

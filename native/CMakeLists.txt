@@ -108,6 +108,7 @@ add_library(gn_cards STATIC
 	src/cards/card_revision.cpp
 	src/cards/card_revision_repository.cpp
 	src/cards/card_row.cpp
+	src/cards/changed_card_columns.cpp
 	src/cards/supersede_chain.cpp
 	src/categories/category_repository.cpp
 )
@@ -245,6 +246,7 @@ add_library(gn_pg_cards STATIC
 	src/cards/pg_card_repository.cpp
 	src/cards/pg_card_revision_repository.cpp
 	src/cards/pg_card_row.cpp
+	src/cards/pg_card_store_lock.cpp
 	src/categories/pg_category_repository.cpp
 )
 target_link_libraries(gn_pg_cards PUBLIC gn_cards gn_pg)
@@ -336,6 +338,26 @@ add_library(gn_relays STATIC
 )
 target_link_libraries(gn_relays PUBLIC gn_pg_questions gn_pg_judgment gn_ingest gn_net gn_config gn_json gn_text)
 gn_target(gn_relays)
+
+#query: 検索 (点の付け方・検索ミスの計測の記録点) と recall の評価 (DB を使わない部分、W4b-4)
+add_library(gn_query STATIC src/eval/recall.cpp src/query/query_service.cpp)
+target_link_libraries(gn_query PUBLIC gn_domain gn_embedding gn_support gn_text)
+gn_target(gn_query)
+
+#pg_services: カードの service・検索のベクトルの口と query_log・統計・カテゴリの埋め戻し・health・質問のキューの service の PostgreSQL 版 (W4b-4)
+add_library(gn_pg_services STATIC
+	src/query/create_query_log_store.cpp
+	src/query/pg_query_log_store.cpp
+	src/services/card_service.cpp
+	src/services/categorize_backfill.cpp
+	src/services/health_service.cpp
+	src/services/pg_distillation_card_gateway.cpp
+	src/services/pg_query_vector_port.cpp
+	src/services/question_queue_service.cpp
+	src/stats/pg_stats_repository.cpp
+)
+target_link_libraries(gn_pg_services PUBLIC gn_query gn_pg_cards gn_pg_embedding gn_pg_questions gn_distill gn_classify gn_config gn_json)
+gn_target(gn_pg_services)
 
 #commands: CLI のサブコマンド (migrate と migrate --postgres)
 add_library(gn_commands STATIC
