@@ -1,6 +1,7 @@
 #include "questions/ended_session_question_sweeper.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <map>
 #include <set>
 #include <stdexcept>

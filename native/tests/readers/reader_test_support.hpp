@@ -22,7 +22,7 @@ inline void write_text(const std::filesystem::path& path, const std::string& con
 //ファイルの mtime を epoch からの ms にする (TS の utimes(path, date, date))
 inline void set_mtime_ms(const std::filesystem::path& path, long long ms) {
 	const auto sys = std::chrono::sys_time<std::chrono::milliseconds>(std::chrono::milliseconds(ms));
-	std::filesystem::last_write_time(path, std::chrono::file_clock::from_sys(sys));
+	std::filesystem::last_write_time(path, std::chrono::clock_cast<std::chrono::file_clock>(sys));
 }
 
 }
