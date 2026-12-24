@@ -11,6 +11,7 @@
 #include "check.hpp"
 #include "config/errors.hpp"
 #include "config/load_config.hpp"
+#include "config/service_version.hpp"
 #include "config/source_resolution.hpp"
 #include "temp_dir.hpp"
 
@@ -323,6 +324,13 @@ GN_TEST("rejects empty and malformed environment values instead of ignoring them
 	const auto loaded = load_config(at(path, { { "GENIUS_CLASSIFIER_CONTRADICTION_THRESHOLD", "+.25" }, { "GENIUS_CLASSIFIER_TIMEOUT_MS", "2500" } }));
 	GN_CHECK_EQ(loaded.classifier.contradiction_threshold, 0.25);
 	GN_CHECK_EQ(loaded.classifier.timeout_ms, std::int64_t{ 2500 });
+}
+
+GN_TEST("版は Excubitor が渡した値を先に使い、空白だけの値は無いものとして unknown まで落とす") {
+	using gn::config::resolve_service_version;
+	GN_CHECK_EQ(resolve_service_version(fixed_environment({ { "EXCUBITOR_SERVICE_VERSION", " 1.2.3 " }, { "GENIUS_SERVICE_VERSION", "9" } })), std::string("1.2.3"));
+	GN_CHECK_EQ(resolve_service_version(fixed_environment({ { "EXCUBITOR_SERVICE_VERSION", " " }, { "GENIUS_SERVICE_VERSION", "9" } })), std::string("9"));
+	GN_CHECK_EQ(resolve_service_version(fixed_environment({})), std::string("unknown"));
 }
 
 GN_TEST("reports an unparsable or non-object config file") {

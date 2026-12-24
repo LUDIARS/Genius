@@ -42,6 +42,7 @@ struct ApiBackendOptions {
 	feedback::ArchiveThresholds thresholds = feedback::DEFAULT_ARCHIVE_THRESHOLDS;
 	cards::CardGroupCacheOptions group_cache{};
 	bool build_stale = false;
+	std::string service_version = "unknown";	///api/health で名乗る版
 	clock::Clock clock{};
 	log::WarningSink warning_sink{};	//空なら stderr
 };

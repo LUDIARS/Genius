@@ -89,6 +89,7 @@ add_library(gn_config STATIC
 	src/config/environment_overrides.cpp
 	src/config/http_url.cpp
 	src/config/load_config.cpp
+	src/config/service_version.cpp
 	src/config/loopback_url.cpp
 	src/config/paths.cpp
 	src/config/source_resolution.cpp

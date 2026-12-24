@@ -5,6 +5,7 @@
 | Method | Path | 説明 |
 |---|---|---|
 | GET | `/healthz` | `{ok:true}` — フロントワーカーの生存のみ。依存を見ない (operations.md §9) |
+| GET | `/api/health` | `{ok:true, service:"genius", version}` — LUDIARS 共通の形の生存確認 (C++ 版だけ。依存を見ない) |
 | GET | `/readyz` | `{ok, model, cards, ollama, buildStale}` — 依存込みの準備状態と起動時の `src/` / `dist/` 鮮度判定。依存不可なら 503 |
 | POST | `/api/clone/query` | `{text, domain?, visibility?, categories?, k?=8}` → `{cards:[{...card, score}], tookMs}` (`categories` は統制語彙の OR フィルタ。統制外の値は 400) |
 | POST | `/api/clone/query-batch` | `{queries: [{text, domain?, visibility?, categories?, k?=8}, ...]}` → `{results: [{cards, tookMs}, ...]}` (1〜N クエリを 1 回の embed 呼び出しに集約。p95 改善策、上限50件) |
