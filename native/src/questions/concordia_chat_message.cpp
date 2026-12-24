@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 #include "questions/concordia_chat_message.hpp"
 
 #include <cmath>

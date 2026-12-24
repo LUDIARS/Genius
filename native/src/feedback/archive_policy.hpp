@@ -1,4 +1,4 @@
-// Domain: cli-and-eval
+// Domain: cards-store
 #pragma once
 //「poor が多いカードをアーカイブする」規則そのもの (src/feedback/archive-policy.ts、spec/feature/card-feedback.md §4)
 //副作用も I/O も持たない関数として切り出し、閾値の妥当性はここのテストだけで確かめられるようにする

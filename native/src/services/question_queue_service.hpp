@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 #pragma once
 //質問のキューの service (src/services/question-queue-service.ts の移植、W4b-4)
 //  読みは repository、カードを書くものは必ず QuestionAnswerService を通す (整理の規則 (§4) を HTTP 以外の経路でも守る)。

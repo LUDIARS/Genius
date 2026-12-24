@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 #pragma once
 //Genius のチャンネル (Concordia の genius) への口。補完質問の中継 (DiscordQuestionRelay) は ask と replies、
 //「結果は?」の中継 (OutcomeFollowupRelay) は post と replies を使う。実体はどちらも ConcordiaQuestionChannel

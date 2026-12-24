@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 #pragma once
 //補完質問の Discord の経路を組み立てる (src/runtime/create-runtime.ts の createQuestionRelay の移植)
 //  無効は許すが黙らない: 理由を 1 行出して nullptr を返す。判断者が未設定なら、質問は出すが回答は取り込まない

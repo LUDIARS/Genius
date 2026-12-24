@@ -5,10 +5,13 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)native/src/data_migration/(?:.*/)?[^/]+$"
+      "pathPattern": "^native/src/data_migration/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/tests/data_migration/(?:.*/)?[^/]+$"
+      "pathPattern": "^native/tests/data_migration/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/tests/tools/(?:data-migration-compat)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"data-migration\" domain: Node 版の SQLite の中身を PostgreSQL へ移す 1 回限りの道具。表ごとの対応、行の値の変換、移した後の件数と中身の突き合わせを持つ。スキーマの版上げ (マイグレーション) は persistence-schema が持つ。",

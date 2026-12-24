@@ -7,7 +7,12 @@ Anatomia のドメイン判定は 2 軸ある。
 | ビジネスドメイン | 「何の機能か」 | `spec/domains/*.domain.json` |
 | **プログラムドメイン (層)** | **「どの層か」** | **`.anatomia/layers.json`** |
 
-このファイルは後者の正本。**リポジトリが持つ設定であって解析キャッシュではない**ので、
+`spec/domains/*.domain.json` の `membership` は、リポ直下からの場所 (`^native/src/…`) だけで書く。
+関数の名前 (`namePattern`) や、頭を `(^|/)` にした場所は使わない。別のドメインのファイルや `lib/` の外部部品まで
+拾い、1 ファイル 1 ドメインが崩れる。確認は `anatomia domain-review --repo .` の `unassigned` と `overlap` が 0
+(`lib/` の submodule を取り出してあると、その関数は未所属として出る。Genius のコードではないので入れない)。
+
+`.anatomia/layers.json` は後者の正本。**リポジトリが持つ設定であって解析キャッシュではない**ので、
 `.gitignore` で `.anatomia/*` + `!.anatomia/layers.json` として明示的に追跡している。
 
 ## なぜ要るか

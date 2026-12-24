@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 #pragma once
 //回答をカードの形に整える LLM が返す JSON の検証 (src/questions/question-answer-service.ts の shapedAnswerSchema)
 //  { situation, judgment, rationale, tags? } の strict。tags は省略なら []。不正は SchemaError

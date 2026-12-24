@@ -1,4 +1,4 @@
-// Domain: cli-and-eval
+// Domain: cards-store
 //test/card-feedback.test.ts の CardFeedbackService の移植 (PostgreSQL 版、W4b-1)。ケース名は TS の it('…') と同じ
 //  規則 (archive policy) の部分は card_feedback_test.cpp
 #include <atomic>

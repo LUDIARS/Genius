@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 //test/questions/question-queue.test.ts の移植 (PostgreSQL 版、W4b-2)。ケース名は TS の it('…') と同じ
 //  HTTP の経路 (question routes) は W5
 #include <atomic>

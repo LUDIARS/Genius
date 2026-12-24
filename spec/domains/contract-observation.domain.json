@@ -5,10 +5,10 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)native/augur_runtime/(?:.*/)?[^/]+$"
+      "pathPattern": "^src/contract-runtime\\.ts$"
     },
     {
-      "pathPattern": "^src/contract-runtime\\.ts$"
+      "pathPattern": "^native/augur_runtime/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"contract-observation\" domain: Augur の契約を実行時に観測する土台。C++ 版の契約ランタイム (augur contracts runtime sync の生成物) と、TS 版の contract-runtime を置く。契約ごとの述語は、契約の対象を持つドメインが持つ。",

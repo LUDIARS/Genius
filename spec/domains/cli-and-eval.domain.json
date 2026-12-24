@@ -5,52 +5,28 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "^src/cli"
+      "pathPattern": "^src/cli\\.ts$"
     },
     {
-      "pathPattern": "/src/eval/"
+      "pathPattern": "^src/commands/(?:command-context|request-json)\\.[^/]+$"
     },
     {
-      "pathPattern": "^src/domain/"
+      "pathPattern": "^src/eval/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "cli"
+      "pathPattern": "^test/(?:cli\\.test|eval-recall\\.test)\\.[^/]+$"
     },
     {
-      "namePattern": "parseArgs"
+      "pathPattern": "^native/src/commands/(?:api_commands|backfill_commands|cli[a-z_]*|eval_command|mcp_command|(?:pg_)?migrate[a-z_]*_command|parse_args|process_io|serve_command)\\.[^/]+$"
     },
     {
-      "namePattern": "eval"
+      "pathPattern": "^native/src/eval/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "recall"
+      "pathPattern": "^native/tests/(?:commands|eval)/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "gold"
-    },
-    {
-      "pathPattern": "(^|/)src/cli\\.ts$"
-    },
-    {
-      "pathPattern": "(^|/)src/eval/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "^src/stats/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)src/feedback/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)test/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)hooks/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)native/src/commands/(?:api_commands|backfill_commands|cli[a-z_]*|eval_command|mcp_command|(?:pg_)?migrate[a-z_]*_command|parse_args|process_io|serve_command)\\.[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)native/tests/(?:commands|eval|feedback)/(?:.*/)?[^/]+$"
+      "pathPattern": "^native/tests/tools/(?:cli-compat)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"cli-and-eval\" domain: CLI entrypoint (query/ingest/stats/reembed/categorize) driving the running API, and recall evaluation (eval/gold.jsonl, npm run eval) with fail-fast on malformed gold or query failure.",

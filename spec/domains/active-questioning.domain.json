@@ -1,0 +1,35 @@
+{
+  "name": "active-questioning",
+  "description": "補完質問 (能動学習)。カードの穴と矛盾の検出、質問の生成と検証、質問のキュー、Genius 専用チャンネルでの配信と返信の取り込み、回答からのカード作りを持つ。カードの正本は cards-store、終わったセッションの質問の掃除は session-discard が持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "^src/questions/(?:concordia-question-channel|contradiction-detector|discord-question-relay|gap-repository|ingest-question-hook|question-[a-z-]+|types)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^src/services/(?:question-queue-service)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^test/questions/(?:active-questioning\\.test|discord-relay\\.test|question-queue\\.test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/src/questions/(?:card_evidence|concordia_[a-z_]+|contradiction_detector|create_question_relay|discord_question_relay|generated_question_schema|ingest_question_hook|pg_[a-z_]+|question_[a-z_]+|shaped_answer_schema)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/src/services/(?:question_queue_service)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/tests/questions/(?:discord_relay_test|ingest_question_hook_test|pg_active_questioning_test|pg_question_queue_test|question_types_test)\\.[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"active-questioning\" domain: 補完質問 (能動学習)。カードの穴と矛盾の検出、質問の生成と検証、質問のキュー、Genius 専用チャンネルでの配信と返信の取り込み、回答からのカード作りを持つ。カードの正本は cards-store、終わったセッションの質問の掃除は session-discard が持つ。",
+  "specRefs": [
+    "Genius 補完質問 (能動学習) 設計 / 1. 穴の検出 (gap detection)",
+    "Genius 補完質問 (能動学習) 設計 / 2. 質問の生成",
+    "Genius 補完質問 (能動学習) 設計 / 3.2 Discord (専用 Genius channel、Concordia 経由)",
+    "Genius 補完質問 (能動学習) 設計 / 4. 回答 → カード",
+    "Genius 補完質問 (能動学習) 設計 / 5. cadence と運用"
+  ],
+  "rationale": "spec/feature/active-questioning.md が独立した設計を持ち、検索の点の付け方 (query-retrieval) とは変わる理由が違う。"
+}

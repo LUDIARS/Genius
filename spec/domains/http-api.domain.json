@@ -5,49 +5,46 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "/src/api/"
+      "pathPattern": "^src/api/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "/src/stats/"
+      "pathPattern": "^src/client/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "[Rr]oute"
+      "pathPattern": "^src/stats/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "[Hh]andler"
+      "pathPattern": "^src/server\\.ts$"
     },
     {
-      "namePattern": "app\\.(get|post|patch)"
+      "pathPattern": "^src/runtime/(?:build-freshness)\\.[^/]+$"
     },
     {
-      "namePattern": "healthz"
+      "pathPattern": "^src/services/(?:health-service)\\.[^/]+$"
     },
     {
-      "namePattern": "middleware"
+      "pathPattern": "^test/api/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "stats"
+      "pathPattern": "^test/(?:client-http\\.test)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)src/api/(?:.*/)?[^/]+$"
+      "pathPattern": "^test/runtime/(?:build-freshness\\.test)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)src/server\\.ts$"
+      "pathPattern": "^native/src/(?:api|client|stats)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "(^|/)src/runtime/build-freshness\\.ts$"
+      "pathPattern": "^native/src/services/(?:health_service)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)src/client/(?:.*/)?[^/]+$"
+      "pathPattern": "^native/tests/(?:api|client)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/src/services/(?:health_service)\\.[^/]+$"
+      "pathPattern": "^native/tests/services/(?:pg_queue_and_health_test)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/tests/(?:api|client)/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)native/tests/services/(?:pg_queue_and_health_test)\\.[^/]+$"
+      "pathPattern": "^native/tests/tools/(?:api-compat)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"http-api\" domain: Hono HTTP service (loopback bind by default, configurable published bind), exact browser-origin guard, clone query/query-batch, card CRUD/list/supersede-chain, ingest run endpoints, healthz, stats, middleware, and UI static serving.",

@@ -1,4 +1,4 @@
-// Domain: cli-and-eval
+// Domain: cards-store
 #pragma once
 //見えないはずのカードへ評価が来たときの拒否 (src/feedback/feedback-service.ts の CardFeedbackNotAllowedError の移植)
 //  public のカードしか見せていない経路 (MCP) へ sensitive の id が来たら、黙って受けずにこれを投げる

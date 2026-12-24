@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 #include "questions/card_evidence.hpp"
 
 namespace gn::questions {

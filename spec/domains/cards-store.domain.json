@@ -1,65 +1,57 @@
 {
   "name": "cards-store",
-  "description": "Card model, CardRepository, active-card SQL definition (superseded_by/retired_at/discarded_at), patch/supersede/retire logic, and revision auditing (clone_card_revisions).",
+  "description": "Card model, CardRepository, active-card SQL definition (superseded_by/retired_at/discarded_at), patch/supersede/retire logic, revision auditing (clone_card_revisions), and card feedback with its archive policy.",
   "presetRules": [],
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "/src/cards/"
+      "pathPattern": "^src/cards/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "/src/categories/"
+      "pathPattern": "^src/categories/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "Card"
+      "pathPattern": "^src/feedback/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "CardRepository"
+      "pathPattern": "^src/domain/(?:card|category|feedback)\\.[^/]+$"
     },
     {
-      "namePattern": "activeCard"
+      "pathPattern": "^src/services/(?:card-service|categorize-backfill|distillation-card-gateway)\\.[^/]+$"
     },
     {
-      "namePattern": "supersede"
+      "pathPattern": "^test/(?:card-feedback\\.test|card-group-cache\\.test|cards-repository\\.test)\\.[^/]+$"
     },
     {
-      "namePattern": "retire"
+      "pathPattern": "^test/services/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "preparePatch"
+      "pathPattern": "^native/src/(?:cards|categories|feedback)/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "categor"
+      "pathPattern": "^native/src/domain/(?:card|card_schema|category|category_schema|distilled_card_json|feedback|safe_integer|validation_error)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)src/cards/(?:.*/)?[^/]+$"
+      "pathPattern": "^native/src/services/(?:card_promotion_rejected_error|card_service|categorize_backfill|pg_distillation_card_gateway)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)src/categories/(?:.*/)?[^/]+$"
+      "pathPattern": "^native/tests/(?:cards|categories|domain|feedback)/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^src/domain/(?:.*/)?[^/]+$"
+      "pathPattern": "^native/tests/services/(?:card_service_fixture|compat_replay|node_compat_test|pg_(?:card_[a-z_]+|categorize_backfill)_test)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/src/domain/(?:card|card_schema|category|category_schema|distilled_card_json|feedback|safe_integer|validation_error)\\.[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)native/src/services/(?:card_promotion_rejected_error|card_service|categorize_backfill|pg_distillation_card_gateway)\\.[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)native/tests/(?:cards|categories|domain)/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)native/tests/services/(?:card_service_fixture|compat_replay|node_compat_test|pg_(?:card_[a-z_]+|categorize_backfill)_test)\\.[^/]+$"
+      "pathPattern": "^native/tests/tools/(?:card-roundtrip|services-compat)\\.[^/]+$"
     }
   ],
-  "cardTemplate": "Summarise the \"cards-store\" domain: Card model, CardRepository, active-card SQL definition (superseded_by/retired_at/discarded_at), patch/supersede/retire logic, and revision auditing (clone_card_revisions).",
+  "cardTemplate": "Summarise the \"cards-store\" domain: Card model, CardRepository, active-card SQL definition (superseded_by/retired_at/discarded_at), patch/supersede/retire logic, revision auditing (clone_card_revisions), and card feedback with its archive policy.",
   "specRefs": [
     "Genius DB スキーマ / clone_cards — 判断カード (正)",
     "Genius DB スキーマ / 「活性カード」の定義 (正)",
     "Genius 運用化設計 / 1. カテゴリーベースのカード (#3, #6)",
     "Genius 補完質問 (能動学習) 設計 / 4. 回答 → カード",
-    "Genius 運用化設計 / 14. 終了したセッション由来の未回答判断の discard (2026-11-24)"
+    "Genius 運用化設計 / 14. 終了したセッション由来の未回答判断の discard (2026-11-24)",
+    "カード評価フィードバック (card feedback) / 4. アーカイブ規則"
   ],
   "rationale": "The canonical card data + its controlled-vocabulary categories form one storage domain; active-card SQL is centralized here and referenced everywhere."
 }

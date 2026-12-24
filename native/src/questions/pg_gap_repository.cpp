@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 #include "questions/pg_gap_repository.hpp"
 
 #include <algorithm>

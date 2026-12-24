@@ -5,43 +5,43 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)src/outcome/(?:.*/)?[^/]+$"
+      "pathPattern": "^src/outcome/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "(^|/)src/seats/(?:.*/)?[^/]+$"
+      "pathPattern": "^src/seats/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "^src/commands/(?:.*/)?[^/]+$"
+      "pathPattern": "^src/commands/(?:outcome-commands|seat-commands)\\.[^/]+$"
     },
     {
-      "pathPattern": "^src/contracts/(?:.*/)?[^/]+$"
+      "pathPattern": "^src/contracts/(?:(?:card-outcome|followup-message|followup-window|outcome-reply|outcome-stats|seat-decision|seat-label)\\.contract)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)src/domain/(?:outcome|seat)\\.ts$"
+      "pathPattern": "^src/domain/(?:outcome|seat)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)src/api/routes/(?:outcome|seats)\\.ts$"
+      "pathPattern": "^test/outcome/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "[Oo]utcome"
+      "pathPattern": "^native/src/(?:outcome|seats)/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "[Ss]eat"
+      "pathPattern": "^native/src/commands/(?:outcome_commands|seat_commands)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/src/commands/(?:outcome_commands|seat_commands)\\.[^/]+$"
+      "pathPattern": "^native/src/contracts/(?:(?:card_outcome|followup_message|followup_window|outcome_reply|outcome_stats|seat_decision|seat_label)\\.contract)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/src/contracts/(?:(?:card_outcome|followup_message|followup_window|outcome_reply|outcome_stats|seat_decision|seat_label)\\.contract)\\.[^/]+$"
+      "pathPattern": "^native/src/domain/(?:outcome|outcome_proposal|seat)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/src/domain/(?:outcome|outcome_proposal|seat)\\.[^/]+$"
+      "pathPattern": "^native/src/runtime/(?:followup_relay_wiring)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/src/runtime/(?:followup_relay_wiring)\\.[^/]+$"
+      "pathPattern": "^native/tests/outcome/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/tests/outcome/(?:.*/)?[^/]+$"
+      "pathPattern": "^native/tests/tools/(?:judgment-compat)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"judgment-outcome\" domain: per-card outcome records, the 14-day follow-up through the Genius channel, per-seat match rates and human-confirmed seat tags.",

@@ -5,13 +5,22 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "(^|/)native/src/main\\.cpp$"
+      "pathPattern": "^src/runtime/(?:create-runtime|shutdown-resources)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/src/runtime/(?:api_backend|genius_runtime|http_transport|shutdown_resources|stop_signal)\\.[^/]+$"
+      "pathPattern": "^test/runtime/(?:create-runtime\\.test|shutdown-resources\\.test)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/tests/(?:runtime|portus)/(?:.*/)?[^/]+$"
+      "pathPattern": "^native/src/main\\.cpp$"
+    },
+    {
+      "pathPattern": "^native/src/runtime/(?:api_backend|genius_runtime|http_transport|shutdown_resources|stop_signal)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/tests/(?:runtime|portus)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/tests/tools/(?:process-smoke)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"service-runtime\" domain: C++ 版の常駐プロセスの組み立て。main、各ドメインの実体の生成と接続、HTTP の受け口の起動、停止の合図と後始末を持つ。",
