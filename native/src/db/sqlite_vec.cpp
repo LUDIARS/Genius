@@ -16,6 +16,7 @@ namespace {
 using AutoExtensionEntry = void (*)();
 
 AutoExtensionEntry vec_entry() {
+	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): SQLite の sqlite3_auto_extension が入口をこの型で受け取る (§C2.5)
 	return reinterpret_cast<AutoExtensionEntry>(&sqlite3_vec_init);
 }
 

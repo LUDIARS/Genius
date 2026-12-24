@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <concepts>
 #include <cstddef>
 #include <limits>
 
@@ -33,7 +34,7 @@ std::vector<SourceDocumentDescriptor> take(const std::vector<SourceDocumentDescr
 	return { items.begin(), items.begin() + static_cast<std::ptrdiff_t>(std::min(count, items.size())) };
 }
 
-template <class Predicate>
+template <std::predicate<CursorPosition> Predicate>
 std::vector<SourceDocumentDescriptor> filter(const std::vector<SourceDocumentDescriptor>& items, Predicate predicate) {
 	std::vector<SourceDocumentDescriptor> out;
 	for (const auto& item : items) {

@@ -25,6 +25,7 @@
 
 namespace gn::ingest {
 
+// Thread-safety: thread-safe。task は呼び出しごとの別スレッドで動き、時間切れの後も動き続けうる (task が使うものは値か shared_ptr で渡す)。
 class BoundedReaderCalls {
 public:
 	//時間切れなら SourceReaderError "<operation> timed out after <ms>ms"。前の時間切れの呼び出しがまだ戻っていなければ

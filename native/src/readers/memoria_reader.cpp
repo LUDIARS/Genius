@@ -5,6 +5,7 @@
 #include <exception>
 #include <set>
 #include <stdexcept>
+#include <string_view>
 
 #include "config/loopback_url.hpp"
 #include "json/parse.hpp"
@@ -13,6 +14,7 @@
 #include "log/warning_sink.hpp"
 #include "readers/batch.hpp"
 #include "readers/reader_error.hpp"
+#include "text/ascii_integer.hpp"
 #include "text/js_date.hpp"
 #include "text/js_number.hpp"
 #include "text/js_string.hpp"
@@ -72,11 +74,13 @@ std::string month_from_epoch_ms(std::int64_t epoch_ms, const std::string& label)
 	return pad(local.year, 4) + "-" + pad(local.month, 2);
 }
 
-//正規表現で確かめた後なので年と月は数字だけ
+//require_month で YYYY-MM と確かめた後の値だけを受ける
 long long month_index(const std::string& value) {
-	const long long year = std::stoll(value.substr(0, 4));
-	const long long month = std::stoll(value.substr(5, 2));
-	return year * 12 + month - 1;
+	const std::string_view month_text = value;
+	const auto year = text::parse_ascii_integer<long long>(month_text.substr(0, 4));
+	const auto month = text::parse_ascii_integer<long long>(month_text.substr(5, 2));
+	if (!year || !month) throw std::invalid_argument("month must be YYYY-MM: " + value);
+	return *year * 12 + *month - 1;
 }
 
 std::vector<std::string> enumerate_months(const std::string& start, const std::string& end) {

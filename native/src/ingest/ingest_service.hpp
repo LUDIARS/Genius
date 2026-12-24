@@ -40,6 +40,7 @@ struct IngestServiceDependencies {
 	std::chrono::milliseconds reader_read_timeout{ 60'000 };
 };
 
+// Thread-safety: thread-safe。run は別のスレッドで動く。破棄は走っている run が終わるまで待つ (run の中から破棄しない)。
 class IngestService {
 public:
 	explicit IngestService(IngestServiceDependencies dependencies);

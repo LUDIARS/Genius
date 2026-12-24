@@ -17,6 +17,7 @@
 #include "outcome/outcome_proposal_service.hpp"
 #include "outcome/pg_outcome_followup_repository.hpp"
 #include "pg_migrated_session.hpp"
+#include "text/ascii_integer.hpp"
 #include "text/js_date.hpp"
 
 using namespace gn::outcome;
@@ -94,7 +95,7 @@ struct Fixture : gn::test::PgMigratedSession {
 			{ .fetch = services.fetch(), .clock = [this] { return now; }, .warning_sink = [this](const std::string& message) { warnings.push_back(message); } });
 	}
 
-	std::int64_t rows(const std::string& table) { return std::stoll(*session.query("SELECT COUNT(*) FROM " + table).at(0).at(0)); }
+	std::int64_t rows(const std::string& table) { return gn::text::parse_ascii_integer<std::int64_t>(session.query("SELECT COUNT(*) FROM " + table).at(0).at(0).value()).value(); }
 };
 
 gn::domain::OutcomeProposalDecision decision(const std::string& action, const std::string& via = "api") { return { .action = action, .by = "neco", .via = via }; }

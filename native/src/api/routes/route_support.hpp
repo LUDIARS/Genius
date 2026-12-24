@@ -1,6 +1,7 @@
 // Domain: http-api
 #pragma once
 //経路に共通の読み方と、カードに付く記録 (評価・outcome・席) の失敗の写し方
+#include <concepts>
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -13,7 +14,7 @@
 namespace gn::api {
 
 //無いカードは 404、捨てたカードは 409。ほかの例外はそのまま
-template <class Handler>
+template <std::invocable Handler>
 ApiResponse card_scoped(Handler handler) {
 	try {
 		return handler();

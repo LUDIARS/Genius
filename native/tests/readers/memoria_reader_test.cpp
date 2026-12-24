@@ -179,9 +179,11 @@ GN_TEST("times out a real stalled loopback server through Portus") {
 	address.sin_family = AF_INET;
 	address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
 	address.sin_port = 0;
+	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): ソケット API は sockaddr* で受け取る (§C2.5)
 	GN_CHECK_EQ(::bind(server, reinterpret_cast<sockaddr*>(&address), sizeof address), 0);
 	GN_CHECK_EQ(::listen(server, 4), 0);
 	socklen_t length = sizeof address;
+	// NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): ソケット API は sockaddr* で受け取る (§C2.5)
 	GN_CHECK_EQ(::getsockname(server, reinterpret_cast<sockaddr*>(&address), &length), 0);
 	const std::string base = "http://127.0.0.1:" + std::to_string(ntohs(address.sin_port));
 

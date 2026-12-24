@@ -91,7 +91,7 @@ GN_TEST("checks that the configured Claude executable can start") {
 	available.assert_ready();
 
 	auto missing = fake_claude();
-	missing.command = "missing-claude-" + std::to_string(std::rand());
+	missing.command = "genius-test-missing-claude-executable";
 	ClaudeCliDistillLlm unavailable(missing);
 	GN_CHECK_THROWS_WITH(unavailable.assert_ready(), std::runtime_error, "executable is unavailable");
 }

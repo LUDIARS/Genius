@@ -4,6 +4,7 @@
 #include <cmath>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "check.hpp"
@@ -16,6 +17,7 @@
 #include "outcome/lifelog/proposal_completion.hpp"
 #include "outcome/proposal_message.hpp"
 #include "text/js_date.hpp"
+#include "text/js_number.hpp"
 
 using namespace gn::outcome;
 using gn::test::FakeLifelogServices;
@@ -161,13 +163,13 @@ struct ScriptedEmbedder final : gn::embedding::EmbeddingClient {
 	const std::string& model() const override { return model_name; }
 	int dimension() const override { return 2; }
 	void assert_ready() override {}
-	//"sim=<x>" を含む文は、カード (1, 0) との類似度が x になるベクトル
+	//"sim=<x>" で終わる文は、カード (1, 0) との類似度が x になるベクトル
 	std::vector<gn::embedding::Vector> embed(std::span<const std::string> texts) override {
 		batches.push_back(texts.size());
 		std::vector<gn::embedding::Vector> vectors;
 		for (const std::string& text : texts) {
 			const std::size_t at = text.find("sim=");
-			const double x = at == std::string::npos ? 1.0 : std::stod(text.substr(at + 4));
+			const double x = at == std::string::npos ? 1.0 : gn::text::js_string_to_number(std::string_view(text).substr(at + 4));
 			gn::embedding::Vector vector;
 			vector.push_back(x);
 			vector.push_back(std::sqrt(1 - x * x));
