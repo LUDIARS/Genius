@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 //Q8 — ingest の後の処理の順と失敗の隔離 (src/questions/ingest-question-hook.ts の振る舞い)
 #include <stdexcept>
 #include <string>

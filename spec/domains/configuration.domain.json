@@ -5,28 +5,19 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "/src/config/"
+      "pathPattern": "^src/config/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "[Cc]onfig"
+      "pathPattern": "^test/(?:config-loader\\.test|config-missing-cli\\.test)\\.[^/]+$"
     },
     {
-      "namePattern": "loadConfig"
+      "pathPattern": "^native/src/config/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "resolvePort"
+      "pathPattern": "^native/tests/config/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "env"
-    },
-    {
-      "namePattern": "GENIUS_"
-    },
-    {
-      "pathPattern": "(^|/)src/config/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)native/tests/config/(?:.*/)?[^/]+$"
+      "pathPattern": "^native/tests/tools/(?:url-cases)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"configuration\" domain: genius.config.json loader, relative-path resolution, env-var overrides (GENIUS_*), server bind/origin declarations, Excubitor-catalog port resolution, source declarations, and fail-fast on invalid/missing config.",

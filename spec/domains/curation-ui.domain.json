@@ -5,13 +5,7 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "/ui/"
-    },
-    {
-      "pathPattern": "/src/api/ui/"
-    },
-    {
-      "pathPattern": "(^|/)ui/(?:.*/)?[^/]+$"
+      "pathPattern": "^ui/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"curation-ui\" domain: Card inventory WebUI (/ui/): quadrant/category/tag/full-text filters, sort, supersede/retire operations, quadrant change with server-side promotion re-check, manual card add, and question-queue (active learning) views.",

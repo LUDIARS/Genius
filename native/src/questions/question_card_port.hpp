@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 #pragma once
 //回答の処理が使うカードの書き込みの口 (src/questions/question-answer-service.ts の QuestionCardService)
 //  実体はカードの service (W4b-4)。テストでは記録するだけの偽物を渡す

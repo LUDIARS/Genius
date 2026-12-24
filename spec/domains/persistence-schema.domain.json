@@ -5,37 +5,22 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "/src/db/"
+      "pathPattern": "^src/db/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "/src/db/migrations/"
+      "pathPattern": "^test/(?:db-migrations\\.test|vector-store\\.test)\\.[^/]+$"
     },
     {
-      "namePattern": "[Mm]igration"
+      "pathPattern": "^native/src/(?:db|pg)/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "migrate"
+      "pathPattern": "^native/tests/(?:db|pg)/(?:.*/)?[^/]+$"
     },
     {
-      "namePattern": "openDb"
+      "pathPattern": "^native/tests/(?:database_url_env|migrated_db|pg_migrated_session|pg_test_database)\\.[^/]+$"
     },
     {
-      "namePattern": "schema"
-    },
-    {
-      "namePattern": "vec0"
-    },
-    {
-      "pathPattern": "(^|/)src/db/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)native/src/pg/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)native/tests/(?:db|pg)/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)native/tests/(?:database_url_env|migrated_db|pg_migrated_session|pg_test_database)\\.[^/]+$"
+      "pathPattern": "^native/tests/tools/(?:make-node-db)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"persistence-schema\" domain: SQLite (better-sqlite3, WAL) database access, numbered idempotent migrations, sqlite-vec vec0 table, and the schema for cards/vectors/runs/failures/cursors/query_log/questions.",

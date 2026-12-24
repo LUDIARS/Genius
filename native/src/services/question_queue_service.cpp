@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 #include "services/question_queue_service.hpp"
 
 #include <utility>

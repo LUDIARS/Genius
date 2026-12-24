@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 #pragma once
 //質問のキューへの追加の PostgreSQL 版 (src/questions/question-repository.ts の移植、spec/feature/active-questioning.md §2.1、W4b-2)
 //  上限 (maxOpen) の判定と対象の重複の排除は 1 つの transaction の中で行い、上限を超えた・既に訊いた対象は

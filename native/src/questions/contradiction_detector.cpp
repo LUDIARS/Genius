@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 #include "questions/contradiction_detector.hpp"
 
 #include <algorithm>

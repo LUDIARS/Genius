@@ -1,4 +1,4 @@
-// Domain: cli-and-eval
+// Domain: cards-store
 #pragma once
 //評価の記録とアーカイブの判定の接続点 (src/feedback/feedback-service.ts の移植、spec/feature/card-feedback.md §4、W4b-1)
 //  規則は archive_policy、永続化は PgCardFeedbackRepository。ここは「記録する → 抑止時刻より後の集計を取る → 規則にかける → 落とす」だけ

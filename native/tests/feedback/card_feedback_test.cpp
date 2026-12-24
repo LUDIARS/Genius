@@ -1,4 +1,4 @@
-// Domain: cli-and-eval
+// Domain: cards-store
 //test/card-feedback.test.ts の移植 (W4a は archive policy だけ。CardFeedbackService は評価の repository を移す段で足す)
 #include <limits>
 #include <stdexcept>

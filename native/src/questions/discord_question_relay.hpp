@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 #pragma once
 //Q6 — 出せる質問を Genius の専用チャンネルへ出し、返信を回答として取り込む (src/questions/discord-question-relay.ts の移植、
 //spec/feature/active-questioning.md §3.2)

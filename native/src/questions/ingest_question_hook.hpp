@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 #pragma once
 //Q8 — ingest の後の処理 (src/questions/ingest-question-hook.ts、spec/feature/active-questioning.md §5、
 //SPEC-GENIUS-ACTIVE-QUESTION-INGEST)

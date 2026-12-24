@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 #pragma once
 //質問のキューの読みと遷移の PostgreSQL 版 (src/questions/question-queue-repository.ts の移植、spec/feature/active-questioning.md §3.1、W4b-2)
 //  追加と run をまたいだ重複の排除は PgQuestionRepository。ここはレビューが既にある質問にすること (一覧・回答・却下・

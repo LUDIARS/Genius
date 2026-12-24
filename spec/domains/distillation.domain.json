@@ -5,40 +5,34 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "/src/distill/"
-    },
-    {
-      "namePattern": "Distill"
-    },
-    {
-      "namePattern": "DistillLlm"
-    },
-    {
-      "namePattern": "distillDocument"
-    },
-    {
-      "namePattern": "mergeCard"
-    },
-    {
-      "namePattern": "backend"
-    },
-    {
-      "pathPattern": "(^|/)src/distill/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)prompts/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)native/src/classify/(?:.*/)?[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)native/src/contracts/(?:claude_model\\.contract)\\.[^/]+$"
-    },
-    {
-      "pathPattern": "(^|/)native/tests/(?:classify|distill)/(?:.*/)?[^/]+$"
+      "pathPattern": "^src/distill/(?:.*/)?[^/]+$"
     },
     {
       "pathPattern": "^src/classify/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^src/contracts/(?:claude-model\\.contract)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^prompts/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^test/(?:classify|distill)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^test/fixtures/fake-claude\\.mjs$"
+    },
+    {
+      "pathPattern": "^native/src/(?:classify|distill)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/src/contracts/(?:claude_model\\.contract)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/tests/(?:classify|distill)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/tests/tools/(?:classify-compat|distillation-compat|json-completion-compat)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"distillation\" domain: LLM distillation of documents into judgment cards (situation/judgment/rationale/quadrant/category/confidence), backend abstraction (claude-cli default / ollama), prompt vocabulary injection, and duplicate/supersede merge decisions.",

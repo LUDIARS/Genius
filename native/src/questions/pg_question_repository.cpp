@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 #include "questions/pg_question_repository.hpp"
 
 #include <stdexcept>

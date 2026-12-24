@@ -1,4 +1,4 @@
-// Domain: query-retrieval
+// Domain: active-questioning
 #include "questions/discord_question_relay.hpp"
 
 #include <stdexcept>

@@ -8,13 +8,19 @@
       "pathPattern": "^src/elegantia/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/src/elegantia/(?:.*/)?[^/]+$"
+      "pathPattern": "^src/contracts/(?:(?:antipattern-payload|catalog-port|quality-route-eligibility)\\.contract)\\.[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/src/contracts/(?:(?:antipattern_payload|catalog_port|quality_route_eligibility)\\.contract)\\.[^/]+$"
+      "pathPattern": "^test/elegantia/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "(^|/)native/tests/elegantia/(?:.*/)?[^/]+$"
+      "pathPattern": "^native/src/elegantia/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/src/contracts/(?:(?:antipattern_payload|catalog_port|quality_route_eligibility)\\.contract)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/tests/elegantia/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"elegantia-route\" domain: 製品の品質基準・実装のアンチパターンに当たる判断カードを Elegantia へ登録する経路。対象の判定、送る内容の組み立て、outbox と再送、接続先の解決を持つ。カードの正本は cards-store が持つ。",
