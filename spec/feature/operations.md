@@ -353,6 +353,7 @@ uptime_ratio 0.11)。**依存の遅さを生存判定に混ぜると、生きて
 | endpoint | 見るもの | 応答 |
 |---|---|---|
 | `GET /healthz` | プロセスが応答できるか (I/O 無し) | 常に `200 {"ok":true}` |
+| `GET /api/health` | 同上 (I/O 無し)。LUDIARS 共通の形で、C++ 版だけが持つ | 常に `200 {"ok":true,"service":"genius","version":…}`。版は `EXCUBITOR_SERVICE_VERSION` → `GENIUS_SERVICE_VERSION` → `unknown` |
 | `GET /readyz` | 埋め込みバックエンド疎通 + カード件数 | `200` / 依存不可なら `503` |
 
 - Excubitor catalog の health は `/healthz` のまま (速くなるだけで移行不要)。

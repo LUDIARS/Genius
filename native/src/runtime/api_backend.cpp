@@ -86,6 +86,7 @@ domain::CardOutcome ApiBackend::record_outcome(const std::string& card_id, const
 api::ApiServices ApiBackend::services(api::IngestApi ingest) {
 	api::ApiServices out;
 	out.health.ready = [this] { return health_.ready(); };
+	out.health.version = options_.service_version;
 	out.query.query_many = [this](const std::vector<query::QueryInput>& inputs) { return query_.query_many(inputs); };
 	out.cards.list = [this](const cards::CardListFilters& filters) { return cards_.list(filters); };
 	out.cards.get = [this](const std::string& id) { return cards_.get(id); };

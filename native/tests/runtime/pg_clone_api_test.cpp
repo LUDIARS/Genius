@@ -202,6 +202,14 @@ GN_TEST("answers healthz from the front worker alone, without reading cards") {
 	GN_CHECK_EQ(h.embedder.ready_checks, 0);
 }
 
+GN_TEST("/api/health は依存を見ずに、名前と版を答える") {
+	Harness h;
+	const Reply reply = h.get("/api/health");
+	GN_CHECK_EQ(reply.status, 200);
+	GN_CHECK_EQ(json::stringify(reply.body), std::string(R"({"ok":true,"service":"genius","version":"unknown"})"));
+	GN_CHECK_EQ(h.embedder.ready_checks, 0);
+}
+
 GN_TEST("reports model readiness and card count from readyz") {
 	Harness h;
 	h.create("work", "public", "alpha", "fixture:alpha");

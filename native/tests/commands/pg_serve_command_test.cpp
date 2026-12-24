@@ -32,17 +32,21 @@ GN_TEST("待ち受けて /healthz と /readyz に答え、合図で閉じて 0 �
 	test::Warnings warnings;
 	std::ostringstream err;
 	int health = 0;
+	std::string identity;
 	std::string ready;
 	commands::ServeOptions options;
 	options.runtime = test::options_for(installation, schema, test::ollama(), warnings);
+	options.runtime.config.environment = config::fixed_environment({ { "EXCUBITOR_SERVICE_VERSION", "2.0.0+abc1234" } });
 	options.wait_for_stop = [&](int listening) {
 		const std::string base = "http://127.0.0.1:" + std::to_string(listening);
 		health = portus::fetch(base + "/healthz").status;
+		identity = portus::fetch(base + "/api/health").body;
 		ready = portus::fetch(base + "/readyz").body;
 		return std::string("SIGTERM");
 	};
 	GN_CHECK_EQ(commands::run_serve_command(std::move(options), err), 0);
 	GN_CHECK_EQ(health, 200);
+	GN_CHECK_EQ(identity, std::string(R"({"ok":true,"service":"genius","version":"2.0.0+abc1234"})"));
 	GN_CHECK_EQ(ready, std::string(R"({"ok":true,"model":"bge-m3","cards":0,"ollama":true,"buildStale":false})"));
 	GN_CHECK_EQ(err.str(), "[listen] \"127.0.0.1\":" + std::to_string(port) + "\n[shutdown] SIGTERM\n");
 }

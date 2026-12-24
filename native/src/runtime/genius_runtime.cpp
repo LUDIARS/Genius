@@ -9,6 +9,7 @@
 
 #include "categories/pg_category_repository.hpp"
 #include "classify/create_classifier.hpp"
+#include "config/service_version.hpp"
 #include "distill/category_vocabulary.hpp"
 #include "distill/create_distill_llm.hpp"
 #include "distill/distillation_service.hpp"
@@ -192,6 +193,7 @@ struct GeniusRuntime::Impl {
 			.thresholds = { .minimum_poor = config.feedback.minimum_poor, .poor_ratio = config.feedback.poor_ratio },
 			.group_cache = { .hot_threshold = config.card_group_cache.hot_threshold, .max_entries = config.card_group_cache.max_entries },
 			.build_stale = options.build_stale,
+			.service_version = config::resolve_service_version(options.config.environment ? options.config.environment : config::process_environment()),
 			.clock = options.clock,
 			.warning_sink = warning_sink,
 		});

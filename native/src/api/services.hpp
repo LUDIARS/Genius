@@ -33,7 +33,8 @@
 namespace gn::api {
 
 struct HealthApi {
-	std::function<services::ReadinessStatus()> ready;	//生存 (/healthz) は経路だけで答える
+	std::function<services::ReadinessStatus()> ready;	//生存 (/healthz・/api/health) は経路だけで答える
+	std::string version = "unknown";	//起動時に決めた、このプロセスの版
 };
 
 struct QueryApi {
