@@ -1,5 +1,8 @@
 # Genius API / 設定
 
+ここには、今の HTTP の要求と応答の細かい形、CLI、MCP、hook、設定を置く。すべての API の一覧と、作り直した後の定義
+(答え方、期限、チェーンの木、エラーの `code`) は [README.md](./README.md) にある。
+
 ## HTTP API (port 4230, Hono)
 
 | Method | Path | 説明 |
@@ -19,6 +22,9 @@
 | PUT | `/api/clone/cards/:id/outcome` | `{adoptedDecision, actualResult, verdict: "match"\|"mismatch", recordedBy, via?: "api"\|"ui"\|"cli"}` → 200 + outcome (上書き、`recordedAt` はサーバ時計)。無いカードは 404 (spec/feature/judgment-outcome.md §2) |
 | GET | `/api/clone/cards/:id/outcome` | `{outcome}`。未記入 (既存カード) は `null` |
 | GET | `/api/clone/stats/outcome` | `?seat=&from=&to=` — 席別の一致率 `{total, match, mismatch, matchRate, bySeat}`。期間は判断日で切る (judgment-outcome.md §5) |
+| GET | `/api/clone/outcome-proposals` | `?status=proposed\|confirmed\|rejected&limit=&offset=` (limit は 1-500) → `{proposals}`。行動ログから作った outcome の案 (C++ 版だけ。spec/feature/outcome-lifelog.md §6) |
+| POST | `/api/clone/outcome-proposals/:cardId/decision` | `{action:"confirm"\|"reject", by, via}` / `{action:"correct", by, via, verdict, adoptedDecision, actualResult}` → `{proposal, outcome}`。決まった案への再操作は 409 (C++ 版だけ) |
+| GET | `/api/clone/stats/outcome-proposals` | 案の状態ごとの件数 (C++ 版だけ) |
 | GET | `/api/clone/seat-proposals` | `?status=proposed\|confirmed\|rejected&limit=&offset=` → `{proposals, coverage}` |
 | POST | `/api/clone/seat-proposals/generate` | `{limit?: 1..50}` → `{scanned, proposed, failed}`。席も提案も無い active カードを 9 席 + none へ分類した提案を作る (確定はしない) |
 | POST | `/api/clone/seat-proposals/:id/decision` | `{action:"confirm", decidedBy, seat?}` / `{action:"reject", decidedBy}`。確定済みへの再操作は 409 |
