@@ -1,11 +1,12 @@
 // Domain: native-foundation
 #include "log/exception_type_name.hpp"
 
-#include <cstdlib>
 #include <string_view>
 
 #if defined(__GNUC__) || defined(__clang__)
 #include <cxxabi.h>
+
+#include "text/malloc_text.hpp"
 #endif
 
 namespace gn::log {
@@ -13,14 +14,8 @@ namespace gn::log {
 std::string type_name(const std::type_info& type) {
 #if defined(__GNUC__) || defined(__clang__)
 	int status = 0;
-	char* demangled = abi::__cxa_demangle(type.name(), nullptr, nullptr, &status);
-	if (status == 0 && demangled != nullptr) {
-		std::string name(demangled);
-		std::free(demangled);
-		return name;
-	}
-	std::free(demangled);
-	return type.name();
+	const text::MallocText demangled(abi::__cxa_demangle(type.name(), nullptr, nullptr, &status));
+	return status == 0 && demangled != nullptr ? demangled.get() : type.name();
 #else
 	std::string name(type.name());
 	for (const std::string_view prefix : { std::string_view("class "), std::string_view("struct ") }) {
