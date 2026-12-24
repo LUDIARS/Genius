@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //HTTP の経路が呼ぶ口 (src/api/contracts.ts の ApiServices)。実体は runtime が組み立て、テストは偽物を入れる
 //  どの口も別々のスレッドから同時に呼ばれる。失敗は service の例外の型のまま投げ、status への写しは経路が行う

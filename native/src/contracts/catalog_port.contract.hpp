@@ -1,3 +1,4 @@
+// Domain: elegantia-route
 #pragma once
 //C-8 catalog_service_port(catalog_text, code): 返す port は 1〜65535 で、catalog の本文がそのサービスの port として
 //実際に書いているもの (src/contracts/catalog-port.contract.ts の C++ 版)

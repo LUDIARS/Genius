@@ -1,3 +1,4 @@
+// Domain: native-foundation
 //text/js_string のテスト (JS の String.prototype.trim / length / JSON.stringify と同じ結果になること)
 //Node 版との突き合わせは gn.text.node_compat が行う
 #include <string>

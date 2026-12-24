@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "text/code_points.hpp"
 
 namespace gn::text {

@@ -1,3 +1,4 @@
+// Domain: distillation
 #include "distill/claude_cli_llm.hpp"
 
 #include <chrono>

@@ -1,3 +1,4 @@
+// Domain: distillation
 #include "distill/json_completion.hpp"
 
 #include <set>

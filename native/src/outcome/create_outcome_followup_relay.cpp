@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "outcome/create_outcome_followup_relay.hpp"
 
 #include <utility>

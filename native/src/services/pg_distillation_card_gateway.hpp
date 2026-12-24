@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //蒸留のカードの保存先の PostgreSQL 版 (src/services/distillation-card-gateway.ts の移植、W4b-4)
 //  似たカードは同じ象限 (domain × visibility) の active なカードから、コサイン距離で最も近い 1 枚を探す。

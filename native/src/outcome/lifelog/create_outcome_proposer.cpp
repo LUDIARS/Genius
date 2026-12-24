@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "outcome/lifelog/create_outcome_proposer.hpp"
 
 #include <utility>

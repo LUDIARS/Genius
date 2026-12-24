@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //Markdown の見出しの区切りと frontmatter (src/readers/markdown.ts)
 //  TS の正規表現 (\s は JS の空白、. は改行文字に一致しない、後戻りする) と同じ結果になるよう、符号点で同じ判定をする

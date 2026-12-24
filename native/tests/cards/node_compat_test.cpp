@@ -1,3 +1,4 @@
+// Domain: cards-store
 //カード・ベクトル・埋め込みキャッシュの Node 版との互換 (spec/plan/cpp-port.md の W1c)。
 //入力は tests/cards/node_compat_cards.json。パスは環境変数で渡す (ctest の fixture):
 //  GN_CARDS_FIXTURE … 入力の JSON

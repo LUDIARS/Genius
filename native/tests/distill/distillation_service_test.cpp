@@ -1,3 +1,4 @@
+// Domain: distillation
 //test/distill/distillation-service.test.ts の移植
 #include <algorithm>
 #include <deque>

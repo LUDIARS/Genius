@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //C-5 to_proposed_seat(label): none は席なしの提案、席のラベルはその席の提案 (語彙の外は返す前に投げる)
 //(src/contracts/seat-label.contract.ts の C++ 版)

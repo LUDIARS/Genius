@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //PostgreSQL が文を断った (制約違反・構文の誤りなど)。portus::DbTimeout / DbDisconnected と違い、接続は使い続けてよい。
 //サーバのエラー文は値 (カードの本文など) を含み得るので持たない。SQLSTATE と制約の名前だけを持つ

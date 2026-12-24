@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //migration 10: 判断者をカードと回答に記録する (src/db/migrations/010-question-decider.ts、spec/feature/active-questioning.md §4)。
 //どちらも NULL 可で足し、backfill しない (判断者を偽って埋めるより、不明のまま残す)。空文字は CHECK で弾く
 #include "db/migrations/migrations.hpp"

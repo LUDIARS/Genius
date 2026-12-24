@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //行動ログから作る outcome の案 (spec/feature/outcome-lifelog.md §5.2・§6)。C++ 版だけの型で Node 版には無い
 //  案は人が確定するまで outcome ではない。根拠は種類・日付・Memoria 側の id だけで、行動ログの本文は持たない

@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //蒸留に使う LLM の口 (src/distill/distill-llm.ts の移植)
 //  system_prompt は Genius が書いた信頼できる指示、prompt は取り込み元やカードから来た信頼できないデータ。

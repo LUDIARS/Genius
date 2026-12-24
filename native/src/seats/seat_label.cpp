@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "seats/seat_label.hpp"
 
 #include <stdexcept>
@@ -15,7 +16,7 @@ std::vector<classify::ChoiceLabel> seat_classifier_labels() {
 	return labels;
 }
 
-std::optional<std::string> to_proposed_seat(std::string_view label) { return ::augur::invoke_observed(::augur::ContractSpec{"C-5", "4aac7504", "src/seats/seat_label.cpp:16"}, contracts::to_proposed_seat_checks, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:4aac7504 */
+std::optional<std::string> to_proposed_seat(std::string_view label) { return ::augur::invoke_observed(::augur::ContractSpec{"C-5", "4aac7504", "src/seats/seat_label.cpp:17"}, contracts::to_proposed_seat_checks, [&]() -> std::optional<std::string> { /* augur-inject:contract-wrap:4aac7504 */
 	if (label == domain::NO_SEAT_LABEL) return std::nullopt;
 	for (const std::string_view seat : domain::JUDGMENT_SEATS) {
 		if (label == seat) return std::string(seat);

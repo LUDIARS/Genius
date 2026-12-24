@@ -1,3 +1,4 @@
+// Domain: embedding
 //embedding/model_registry の PostgreSQL 版のテスト (PG-c)。ケースは model_registry_cases.inc (SQLite 版と同じ)
 #include "embedding/pg_model_registry.hpp"
 #include "pg/migrate.hpp"

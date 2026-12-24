@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #include "questions/pg_question_repository.hpp"
 
 #include <stdexcept>

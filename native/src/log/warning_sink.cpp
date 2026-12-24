@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "log/warning_sink.hpp"
 
 #include <cstdio>

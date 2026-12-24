@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 //ingest の失敗の隔離 (test/ingest/ingest-failure-isolation.test.ts の移植、PostgreSQL 版、W4b-3a、spec/feature/operations.md §4)
 //  リーダの時間切れは偽の時計の代わりに上限を縮めて見る。C++ 版は時間切れの呼び出しが戻るまで同じリーダへ次を渡さないので、
 //  返らない read_document の 2 件目は「前の呼び出しが戻っていない」で失敗する (bounded_reader_calls.hpp)

@@ -1,3 +1,4 @@
+// Domain: distillation
 //test/distill/backend-readiness.test.ts の移植
 //  claude CLI は tests/distill/fake_claude.cpp (test/fixtures/fake-claude.mjs と同じ振る舞い) を起動する。
 //  Node 版は node と .mjs を command と commandArgs で渡すが、C++ 版は偽の CLI の実行ファイルを command にする

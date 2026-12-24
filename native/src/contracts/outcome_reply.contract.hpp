@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //C-2 parse_outcome_reply(text, card_judgment): 不一致は mismatch、一致は match、それ以外 (と結果が空) は推測せずに断る
 //(src/contracts/outcome-reply.contract.ts の C++ 版)

@@ -1,3 +1,4 @@
+// Domain: external-supply
 #include "mcp/stdio_server.hpp"
 
 #include <algorithm>

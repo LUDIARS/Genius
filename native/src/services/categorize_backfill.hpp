@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //カテゴリの無いカードの埋め戻し (src/services/categorize-backfill.ts の移植、spec/feature/operations.md §1.2、W4b-4)
 //  既にある本文 (situation と judgment) を分類するだけで、埋め込みも updated_at も触らない。

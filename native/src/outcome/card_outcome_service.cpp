@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "outcome/card_outcome_service.hpp"
 
 #include <stdexcept>

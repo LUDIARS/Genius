@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #pragma once
 //検索のベクトルの近傍の PostgreSQL 版 (src/services/query-vector-port.ts の移植、W4b-4)
 //  近い順に limit 件を全件の正確な L2 距離で取り、active なカードと絞り込みで落とす (足りなくなっても取り直さない。vec0 と同じ手順)。

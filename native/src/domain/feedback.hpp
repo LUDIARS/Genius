@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //カード評価 (src/domain/feedback.ts)。統制語彙と上限は migration 008 の CHECK もここを正本にする
 #include <array>

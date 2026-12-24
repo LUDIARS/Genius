@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //Portus の HttpServer から api::ApiApp を呼ぶ通信の層 (src/server.ts の serve に当たる、W5b)
 //  経路の判断・検査・応答は ApiApp が持つ。ここは要求を ApiRequest に写し、応答を返すだけ

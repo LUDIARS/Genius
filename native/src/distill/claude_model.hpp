@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //設定の Claude のモデル名を起動するときの名前にする (src/distill/claude-model.ts の移植)
 //  役割名 (opus / sonnet / haiku / fable、"[1m]" などの文脈の大きさの接尾辞付きも) は @ludiars/one-shot の resolveModel と

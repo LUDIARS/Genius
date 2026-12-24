@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 #pragma once
 //genius serve: HTTP のサーバを動かし、止める合図で閉じる (src/server.ts の移植)
 //@implements SPEC-GENIUS-HTTP-ORIGIN-BOUNDARY

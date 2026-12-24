@@ -1,3 +1,4 @@
+// Domain: distillation
 //test/distill/public-card-gate-security.test.ts の移植
 #include <optional>
 #include <stdexcept>

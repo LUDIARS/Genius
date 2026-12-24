@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //PostgreSQL 版のマイグレーション 1 本。libpq の拡張プロトコルは 1 回に 1 文しか送れないので、文を並べて持つ
 #include <span>

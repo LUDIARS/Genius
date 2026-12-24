@@ -1,3 +1,4 @@
+// Domain: data-migration
 //genius migrate-data を Node 版が作った DB で確かめる (spec/plan/cpp-port-cutover.md の 3 章)
 //  元: services-compat.ts の手順を終えた DB に、data-migration-compat.ts が残りの表の行を足したもの (19 の表の全部に行がある)
 //  移した先で、検索・重複・一覧・書き出し・改訂と、質問・評価・統計・取り込みの記録などの読み出しが Node 版の答えと同じになること

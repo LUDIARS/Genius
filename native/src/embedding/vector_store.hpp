@@ -1,3 +1,4 @@
+// Domain: embedding
 #pragma once
 //clone_vec (sqlite-vec の vec0) の読み書きと KNN 検索 (src/embedding/vector-store.ts の移植)
 //  検索は k の 4 倍の候補を vec0 から取り、active なカードと絞り込みで落としてから k 件に詰める

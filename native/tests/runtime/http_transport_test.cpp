@@ -1,3 +1,4 @@
+// Domain: service-runtime
 //Portus の HttpServer を通した要求と応答 (偽の services の上。ソケットは本物)
 #include <atomic>
 #include <chrono>

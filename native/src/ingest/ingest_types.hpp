@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #pragma once
 //ingest の run・失敗・通知・ログの型 (src/ingest/ingest-contracts.ts の値の部分)
 #include <array>

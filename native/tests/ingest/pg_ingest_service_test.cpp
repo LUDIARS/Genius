@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 //IngestService の運用の振る舞い (test/ingest/ingest-service.test.ts と ingest-elegantia-stats.test.ts の移植、PostgreSQL 版、W4b-3a)
 #include <memory>
 #include <string>

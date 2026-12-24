@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //clone_cards の行 ⇔ CloneCard (src/cards/card-row.ts の移植)
 //  tags は JSON の文字列配列として持つ。書くときは JSON.stringify と同じ綴りにする (Node 版と同じバイト列)

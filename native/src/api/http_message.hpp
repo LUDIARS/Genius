@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //HTTP の要求と応答 (通信の層に依らない形)。App はこれだけを見るので、テストはソケットを開かずに経路を動かせる
 #include <map>

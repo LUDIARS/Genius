@@ -1,3 +1,4 @@
+// Domain: cards-store
 #include "cards/supersede_chain.hpp"
 
 #include <algorithm>

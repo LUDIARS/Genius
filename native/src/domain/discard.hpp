@@ -1,3 +1,4 @@
+// Domain: session-discard
 #pragma once
 //discard の理由 (src/domain/discard.ts)。migration 013 の CHECK もここを正本にする
 #include <array>

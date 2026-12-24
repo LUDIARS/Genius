@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 //W4a の判断の規則の Node 版との突き合わせ (native/tests/tools/judgment-compat.ts が書いた期待値と比べる)
 //  返信の読み方・パスの伏せ方・切り詰め・「結果は?」の投稿文・Elegantia への写し・期間・アーカイブの閾値・一致率・席を、
 //  同じ入力で JSON の綴りまで比べる

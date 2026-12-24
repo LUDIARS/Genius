@@ -1,3 +1,4 @@
+// Domain: configuration
 #pragma once
 //環境変数の読み口。テストでは固定の表を渡し、本番ではプロセスの環境変数を読む
 //(Node 版の LoadConfigOptions.environment と process.env)

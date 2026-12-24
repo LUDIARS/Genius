@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //better-sqlite3 の db.transaction(fn)() と同じ入れ子のできるトランザクション
 //  外側では BEGIN (DEFERRED) と同じに、トランザクションの中では入れ子の SAVEPOINT として働く。

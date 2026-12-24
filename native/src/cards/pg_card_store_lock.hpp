@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //カードを足す・置き換える transaction を 1 本ずつ流す鍵 (Node 版の BEGIN IMMEDIATE に当たる)
 //  同じ source_ref を 2 本の接続が同時に足す・置き換えの鎖を互い違いに張る、の両方を防ぐ。transaction の終わりで外れる。

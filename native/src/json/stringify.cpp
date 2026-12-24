@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "json/stringify.hpp"
 
 #include <cmath>

@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //migration 8: 利用側サービスからのカード評価と、評価による自動 retire (src/db/migrations/008-card-feedback.ts、
 //spec/feature/card-feedback.md §3)。評価の語彙と上限は domain/feedback.hpp が正本 (CHECK に二重に書かない)
 #include "db/migrations/migrations.hpp"

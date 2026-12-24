@@ -1,3 +1,4 @@
+// Domain: distillation
 //TextLlmClassifier の Node 版との突き合わせ (native/tests/tools/classify-compat.ts が書いた期待値と比べる)
 #include <cstdlib>
 #include <fstream>

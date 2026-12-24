@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //リーダの cursor の比較・検査・JSON (src/readers/cursor.ts)。DB の cursor を Node 版と同じ JSON で読み書きする
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #include "ingest/jsonl_ingest_logger.hpp"
 
 #include <cerrno>

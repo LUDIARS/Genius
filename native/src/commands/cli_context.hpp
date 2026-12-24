@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 #pragma once
 //サブコマンドに渡す共通の文脈と、引数の読み方 (src/commands/command-context.ts・request-json.ts の移植)
 #include <cstdint>

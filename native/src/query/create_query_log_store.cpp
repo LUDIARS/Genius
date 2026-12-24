@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #include "query/create_query_log_store.hpp"
 
 #include <string>

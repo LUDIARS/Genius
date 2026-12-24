@@ -1,3 +1,4 @@
+// Domain: cards-store
 //domain/card_schema のテスト (TS の distilledCardSchema などの境界)
 #include <limits>
 #include <string>

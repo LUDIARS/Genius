@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "outcome/pg_outcome_followup_repository.hpp"
 
 #include <stdexcept>

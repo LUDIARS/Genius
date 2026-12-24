@@ -1,3 +1,4 @@
+// Domain: cards-store
 //categories/category_repository の SQLite 版のテスト。ケースは category_repository_cases.inc
 #include <lapilli/sqlite.hpp>
 

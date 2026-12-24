@@ -1,3 +1,4 @@
+// Domain: session-discard
 #pragma once
 //Lictor で包んだ Claude Code セッションの transcript JSONL から Concordia の session id (lictor-<uuid>) を取り出す
 //(src/readers/claude-session-origin.ts、spec/feature/operations.md §14)

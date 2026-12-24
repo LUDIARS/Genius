@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #include "db/database.hpp"
 
 #include <filesystem>

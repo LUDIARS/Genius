@@ -1,3 +1,4 @@
+// Domain: distillation
 #include "distill/output_check.hpp"
 
 #include <algorithm>

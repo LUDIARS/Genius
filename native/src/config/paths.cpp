@@ -1,3 +1,4 @@
+// Domain: configuration
 #include "config/paths.hpp"
 
 #include <filesystem>

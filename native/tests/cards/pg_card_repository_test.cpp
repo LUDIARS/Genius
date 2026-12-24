@@ -1,3 +1,4 @@
+// Domain: cards-store
 //test/cards-repository.test.ts の移植 (PostgreSQL 版、PG-b)。ケースは card_repository_cases.inc (SQLite 版と同じ)
 #include <string>
 

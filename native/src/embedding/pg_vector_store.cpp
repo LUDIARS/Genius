@@ -1,3 +1,4 @@
+// Domain: embedding
 #include "embedding/pg_vector_store.hpp"
 
 #include "cards/active_card_sql.hpp"

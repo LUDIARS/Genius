@@ -1,3 +1,4 @@
+// Domain: embedding
 //test/embedding-client.test.ts のうち埋め込みの記憶のケースの移植 (SQLite 版)。DB を使うケースは embedding_cache_cases.inc
 //Ollama のクライアントのケースは ollama_client_test.cpp
 #include <cmath>

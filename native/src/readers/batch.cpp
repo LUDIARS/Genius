@@ -1,3 +1,4 @@
+// Domain: source-readers
 #include "readers/batch.hpp"
 
 #include <algorithm>

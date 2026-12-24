@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //カードと残した出来事から、ローカルの LLM に outcome の案を出させる (spec/feature/outcome-lifelog.md §5.1)
 //  出力は {verdict, adoptedDecision, actualResult, evidence: [出来事の番号 (1 から)], confidence}。verdict が unknown か、

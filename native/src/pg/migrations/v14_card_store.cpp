@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //PostgreSQL 版の v14: カードの repository (PG-b) を SQLite 版と同じに動かすための足し分。PostgreSQL 版だけの版
 //  - 書き込み版: SQLite 版は PRAGMA data_version で別接続の commit も知る。PostgreSQL には無いので、
 //    clone_cards が変わるたびに (行ごと・TRUNCATE) 数を 1 進める表を持つ。0 行の UPDATE では進めない

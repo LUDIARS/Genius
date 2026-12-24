@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //JS の Number.isSafeInteger に当たる範囲 (件数・上限の引数の検査を Node 版と同じにする)
 #include <cstdint>

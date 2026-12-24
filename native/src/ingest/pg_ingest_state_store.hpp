@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #pragma once
 //source ごとの読み込みの cursor (ingest_state) の PostgreSQL 版 (src/ingest/sqlite-ingest-stores.ts の SqliteIngestStateStore)
 //  呼び出しごとに pool から接続を借りる (run は別スレッドで走るので、1 本の Session を共有しない)

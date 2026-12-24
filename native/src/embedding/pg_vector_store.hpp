@@ -1,3 +1,4 @@
+// Domain: embedding
 #pragma once
 //clone_vec (pgvector の vector(1024)) の読み書きと KNN 検索。embedding/vector_store の SQLite 版 (vec0) と同じ約束 (PG-c)
 //  検索は k の 4 倍の候補を全件の正確な L2 距離で取り、active なカードと絞り込みで落としてから k 件に詰める (vec0 と同じ手順)。

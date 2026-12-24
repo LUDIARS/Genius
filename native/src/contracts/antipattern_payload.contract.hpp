@@ -1,3 +1,4 @@
+// Domain: elegantia-route
 #pragma once
 //C-9 to_elegantia_antipattern(card): 本文は card id (genius:card:<id>) に結び付き、カードの取り込みの source_ref を載せず、
 //augur の指標を持たない (src/contracts/antipattern-payload.contract.ts の C++ 版。augur は型の上で常に null)

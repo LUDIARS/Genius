@@ -1,3 +1,4 @@
+// Domain: distillation
 //test/fixtures/fake-claude.mjs と同じ振る舞いの偽の claude CLI (claude-cli backend のテスト用)
 //  --version: 版を出して 0。--fail-with-stderr: stderr に診断を書いて 1。
 //  ほかは stdin を読み、-p・--model・空でない --system-prompt・空でない本文が揃っていれば

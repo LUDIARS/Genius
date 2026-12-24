@@ -1,3 +1,4 @@
+// Domain: source-readers
 #include "readers/file_stat.hpp"
 
 #include <cerrno>

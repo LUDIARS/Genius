@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //HTTP API の入口 (src/api/app.ts の移植、W5)。/ui/ は移さない (計画書の「決まったこと」)
 //  順は Node 版と同じ: Origin の検査 → 書き込みの Content-Type → 本文の上限 → 経路。どの応答も JSON で、CORS の見出しは付けない

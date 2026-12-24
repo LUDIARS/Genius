@@ -1,3 +1,4 @@
+// Domain: embedding
 #pragma once
 //pgvector の text 形式 ("[1,2.5,...]") ⇔ Vector
 //  値は SQLite 版 (vector_codec) と同じく float32 に丸めてから書く (Node の writeFloatLE と同じ丸め)。

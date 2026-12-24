@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 #pragma once
 //genius migrate-data --from <genius.db>: Node 版の DB の中身を GENIUS_DATABASE_URL の PostgreSQL へ移す (W6)
 //  成功: 標準出力に {"database":"postgresql","appliedMigrations":[...],"unfinishedRuns":n,"tables":[{"table":..,"source":n,"target":n},...]}

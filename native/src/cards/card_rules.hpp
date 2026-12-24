@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //カードの読み書きの規則のうち、DB に依らない部分 (SQLite 版と PostgreSQL 版の repository が同じものを使う)
 //  - 入力の検証と整形 (TS の distilledCardSchema ほか)。不正は domain::ValidationError か std::invalid_argument

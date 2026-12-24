@@ -1,3 +1,4 @@
+// Domain: session-discard
 #include "sessions/concordia_session_status_client.hpp"
 
 #include <stdexcept>

@@ -1,3 +1,4 @@
+// Domain: distillation
 #include "distill/public_card_gate.hpp"
 
 #include <exception>

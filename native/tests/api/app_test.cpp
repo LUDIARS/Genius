@@ -1,3 +1,4 @@
+// Domain: http-api
 //HTTP の入口の境界 (test/api/security-limits.test.ts・ui-static.test.ts の「browser write protections」の移植) と、
 //Node 版に無い経路 (行動ログからの案)。Node 版にある経路の応答は node_compat_test が比べる
 #include <stdexcept>

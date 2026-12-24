@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //C-6 plan_seat_decision(proposal, decision): 決まっていない提案だけを決め、reject は席を付けず、confirm は上書きか提案の席を付ける
 //(src/contracts/seat-decision.contract.ts の C++ 版)

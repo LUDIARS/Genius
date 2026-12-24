@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //頻出カードグループのキャッシュ (src/cards/card-group-cache.ts の移植、spec/feature/operations.md §10)
 //  1. 一度目は覚えない。hot_threshold 回引かれて初めて保存する

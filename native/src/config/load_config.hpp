@@ -1,3 +1,4 @@
+// Domain: configuration
 #pragma once
 //genius.config.json を読み、環境変数で上書きし、検証して解決する (src/config/load-config.ts の移植)
 //  - ファイルが無ければ、example からコピーする手順を添えて ConfigError (既定値で動かさない)

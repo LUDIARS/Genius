@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #pragma once
 //検索ミスの計測の PostgreSQL 版 (src/query/query-log-store.ts の移植、spec/feature/active-questioning.md §1.2、W4b-4)
 //  生の検索文を持つので、公開の書き出し・カードの DTO には出さない。保持期間は起動時 (create_query_log_store) と取り込みの後

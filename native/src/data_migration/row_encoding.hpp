@@ -1,3 +1,4 @@
+// Domain: data-migration
 #pragma once
 //1 つの値を「PostgreSQL へ送る綴り」と「両側で比べるためのバイト列」にする
 //  比べるバイト列は PostgreSQL の *send 関数と同じ形 (int8send・float8send・vector_send・UTF-8・bytea)。綴りの違いに惑わされず、

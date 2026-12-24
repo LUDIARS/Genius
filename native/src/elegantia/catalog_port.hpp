@@ -1,3 +1,4 @@
+// Domain: elegantia-route
 #pragma once
 //Excubitor catalog 断片 (<repo>/excubitor.catalog.yaml) から、指定 code のサービスの port を読む
 //(src/elegantia/catalog-port.ts の移植)

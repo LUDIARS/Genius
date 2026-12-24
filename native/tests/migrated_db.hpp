@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //テスト用の DB: ":memory:" を開き、全マイグレーションを当てる (TS の openDatabase(":memory:") + runMigrations)
 #include <lapilli/sqlite.hpp>

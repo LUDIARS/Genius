@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 #include "commands/mcp_command.hpp"
 
 #include <utility>

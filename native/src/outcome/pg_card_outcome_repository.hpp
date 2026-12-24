@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //card_outcomes の永続化の PostgreSQL 版 (src/outcome/outcome-repository.ts の移植、spec/feature/judgment-outcome.md §2、W4b-1)
 //  1 枚に 1 行。書き直しは上書き (最後に書いた人と時刻が残る)

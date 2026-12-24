@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //Memoria の応答 → 行動ログの出来事 (spec/feature/outcome-lifelog.md §3)。通信はしない
 //  - 出来事のテキストは空白を 1 つに詰めて頭の 300 文字まで

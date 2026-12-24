@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //PostgreSQL の接続プール (portus::DbPool を libpq で実装する)
 //  接続先は GENIUS_DATABASE_URL (postgres:// か postgresql:// の URI)。パスワードを含み得るので設定ファイル

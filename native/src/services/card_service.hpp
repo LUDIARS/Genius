@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //カードの読み書きの service (src/services/card-service.ts の移植、W4b-4)
 //  埋め込みと公開の確認を通してから、カードとベクトルを 1 つの transaction で書く。questions の回答の処理が使うカードの口

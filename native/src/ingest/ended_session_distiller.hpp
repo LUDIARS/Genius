@@ -1,3 +1,4 @@
+// Domain: session-discard
 #pragma once
 //終わったセッションの「人間の答えが無い判断」を学習へ入れない (src/ingest/ended-session-distiller.ts、operations.md §14、
 //SPEC-GENIUS-ENDED-SESSION-DISCARD)

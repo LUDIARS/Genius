@@ -1,3 +1,4 @@
+// Domain: embedding
 #include "embedding/ollama_client.hpp"
 
 #include <exception>

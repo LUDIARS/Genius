@@ -1,3 +1,4 @@
+// Domain: source-readers
 //リーダの Node 版との互換 (spec/plan/cpp-port.md の W2)。
 //native/tests/tools/reader-compat.ts が癖のあるファイルのディレクトリを作り、Node 版のリーダで読んだ結果を書き出す。
 //C++ 版が同じディレクトリを読んで同じ形の JSON を作り、JSON.stringify(results, null, 2) の綴りまで同じかを比べる

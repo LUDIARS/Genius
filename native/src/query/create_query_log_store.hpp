@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #pragma once
 //検索ミスの計測の起動の配線 (src/query/create-query-log-store.ts の移植、spec/feature/active-questioning.md §1.2)
 //  - 保持期間は「これから記録するか」と別に、起動のたびに守る。enabled を false にしただけで、過去の生の検索文が無期限に残らないように

@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //カードに近い出来事だけを残す (spec/feature/outcome-lifelog.md §4)
 //  カードの situation と judgment を並べた 1 つの文と、出来事のテキストのコサイン類似度で上から max_evidence 件。

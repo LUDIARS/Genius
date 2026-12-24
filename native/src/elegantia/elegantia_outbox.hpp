@@ -1,3 +1,4 @@
+// Domain: elegantia-route
 #pragma once
 //Elegantia への登録の outbox の口 (src/elegantia/elegantia-outbox.ts の ElegantiaOutbox)
 //  カードの保存と同じ DB に積むことで、Elegantia に届かない・判定に失敗したときも「送るべきカード」を失わない。失敗は行に残し

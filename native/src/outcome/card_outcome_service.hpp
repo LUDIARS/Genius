@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //outcome の記録と照会 (src/outcome/outcome-service.ts の移植、spec/feature/judgment-outcome.md §2・§5、W4b-1)
 //  無いカードは評価と同じ cards::CardNotFoundError。退役・置き換え済みのカードにも書ける

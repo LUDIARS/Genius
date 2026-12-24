@@ -1,0 +1,16 @@
+{
+  "name": "contract-observation",
+  "description": "Augur の契約を実行時に観測する土台。C++ 版の契約ランタイム (augur contracts runtime sync の生成物) と、TS 版の contract-runtime を置く。契約ごとの述語は、契約の対象を持つドメインが持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/augur_runtime/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^src/contract-runtime\\.ts$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"contract-observation\" domain: Augur の契約を実行時に観測する土台。C++ 版の契約ランタイム (augur contracts runtime sync の生成物) と、TS 版の contract-runtime を置く。契約ごとの述語は、契約の対象を持つドメインが持つ。",
+  "rationale": "生成物の更新だけが変わる理由で、どの機能の規則も持たない。"
+}

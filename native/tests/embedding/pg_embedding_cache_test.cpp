@@ -1,3 +1,4 @@
+// Domain: embedding
 //埋め込みの記憶の PostgreSQL 版のテスト (PG-c)。ケースは embedding_cache_cases.inc (SQLite 版と同じ)
 #include <string>
 #include <vector>

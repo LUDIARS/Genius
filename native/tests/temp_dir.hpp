@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //テストごとの一時ディレクトリ。破棄で中身ごと消す
 #include <atomic>

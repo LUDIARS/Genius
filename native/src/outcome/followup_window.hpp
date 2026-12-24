@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //「結果は?」を訊いてよいカードの判断日の範囲 (src/outcome/followup-window.ts、spec/feature/judgment-outcome.md §3.1)
 //  判断から delay_days 日経ったカードから訊く (既定 14 日)。それより window_days 日以上古いカードは訊かない

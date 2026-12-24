@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 //genius migrate (src/db/migrate-cli.ts の移植) のテスト
 //  TS の test/config-missing-cli.test.ts はプロセスを起こして確かめる。同じ確認を実行ファイルに対しても
 //  ctest (gn.commands.migrate_cli_missing_config) で行い、ここでは関数として振る舞いを確かめる

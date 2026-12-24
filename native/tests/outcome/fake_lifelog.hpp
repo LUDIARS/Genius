@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //偽の Memoria と偽の Ollama (行動ログの案のテスト用)。呼ばれた URL と本文を全部控え、「外へ出る呼び出しが無い」を確かめられるようにする
 //  Memoria の応答は path (query より前) と date ごとに決める。決めていない path は、空の応答 (その日のデータが無い) を返す

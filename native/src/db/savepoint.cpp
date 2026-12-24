@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #include "db/savepoint.hpp"
 
 #include <atomic>

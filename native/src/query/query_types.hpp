@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #pragma once
 //検索の入力と結果 (src/api/contracts.ts の QueryInput・QueryResult)
 #include <cstdint>

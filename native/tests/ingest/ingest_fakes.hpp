@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #pragma once
 //IngestService のテストの偽物 (test/ingest/*.test.ts の MemoryLogger・MemoryNotifier・fixture のリーダの移植)
 //  run は別スレッドで走るので、記録する偽物はどれも mutex で守る

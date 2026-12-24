@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //カードの service のテストの枠: 使い捨てのスキーマ・pool を借りる service・同じ点に置く埋め込み・素通しの公開の確認
 #include <algorithm>

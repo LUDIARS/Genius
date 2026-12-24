@@ -24,6 +24,9 @@
     },
     {
       "pathPattern": "(^|/)src/config/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/config/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"configuration\" domain: genius.config.json loader, relative-path resolution, env-var overrides (GENIUS_*), server bind/origin declarations, Excubitor-catalog port resolution, source declarations, and fail-fast on invalid/missing config.",

@@ -1,3 +1,4 @@
+// Domain: session-discard
 //test/ingest/ended-session-discard.test.ts の取り込みの移植 (PostgreSQL 版、W4b-4)。ケース名は TS の it('…') と同じ
 //  transcript → ClaudeJsonlReader → EndedSessionDistiller → DistillationService → CardService → PostgreSQL を通しで動かし、
 //  終わったセッションの末尾の未回答の判断が discarded のカードになるところまでを見る。偽物は LLM・埋め込み・Concordia の答えだけ

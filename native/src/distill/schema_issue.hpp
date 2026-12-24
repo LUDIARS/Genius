@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //LLM の出力の検証で見つかった問題 (zod の issue に当たる)
 //  json-completion は code と path だけを失敗の要約と訂正の指示に使う (値そのものは写さない)。

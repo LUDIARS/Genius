@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "net/response_json.hpp"
 
 #include <string>

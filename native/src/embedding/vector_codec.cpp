@@ -1,3 +1,4 @@
+// Domain: embedding
 #include "embedding/vector_codec.hpp"
 
 #include <bit>

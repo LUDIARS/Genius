@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "outcome/outcome_proposal_service.hpp"
 
 #include <algorithm>

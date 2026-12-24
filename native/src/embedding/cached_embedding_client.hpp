@@ -1,3 +1,4 @@
+// Domain: embedding
 #pragma once
 //埋め込みの記憶 (EmbeddingCacheStore: SQLite 版か PostgreSQL 版) を前に置いた EmbeddingClient (src/embedding/cache.ts の CachedEmbeddingClient の移植)
 //  同じ本文は 1 回だけ問い合わせ、外れた分だけをまとめて内側のクライアントへ渡し、入力の順で返す

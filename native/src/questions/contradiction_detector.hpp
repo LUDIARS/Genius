@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #pragma once
 //同じ象限のカードの本当の矛盾を探す (src/questions/contradiction-detector.ts の移植、spec/feature/active-questioning.md §1.1、W4b-2)
 //  手順は Node 版と同じ: situation だけの埋め込みで象限ごとに近傍を取る → judgment だけの埋め込みの類似度で絞る → 判定で確かめる

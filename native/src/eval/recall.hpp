@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 #pragma once
 //検索の再現率 recall@k (src/eval/recall.ts の移植)
 //  正解の出典 (source_ref) のうち、検索が返したカードに入っていたものの割合。全部の検索文を 1 回の呼び出しで渡す

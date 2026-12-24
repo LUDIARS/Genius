@@ -1,3 +1,4 @@
+// Domain: cards-store
 //test/services/card-service-atomicity.test.ts の移植 (PostgreSQL 版、W4b-4)。ケース名は TS の it('…') と同じ
 #include <atomic>
 #include <barrier>

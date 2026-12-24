@@ -1,3 +1,4 @@
+// Domain: source-readers
 //test/readers/memoria-reader.test.ts の移植
 //  fetch は差し替える (Node 版の fetchImplementation と同じ)。now は「2026 年 7 月 17 日」: UTC の 0 時なので
 //  どのタイムゾーンでもローカル時刻の 7 月に入る (Node 版は new Date(2026, 6, 17) = ローカルの 0 時)

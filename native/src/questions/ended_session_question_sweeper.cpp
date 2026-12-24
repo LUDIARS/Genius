@@ -1,3 +1,4 @@
+// Domain: session-discard
 #include "questions/ended_session_question_sweeper.hpp"
 
 #include <algorithm>

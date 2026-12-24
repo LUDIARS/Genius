@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //source "session-logs" のリーダ (src/readers/session-log-reader.ts)
 #include "readers/markdown_directory_reader.hpp"

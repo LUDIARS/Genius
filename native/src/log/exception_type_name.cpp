@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "log/exception_type_name.hpp"
 
 #include <cstdlib>

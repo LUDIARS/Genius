@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 //test/questions/active-questioning.test.ts の移植 (PostgreSQL 版、W4b-2)。ケース名は TS の it('…') と同じ
 #include <span>
 #include <string>

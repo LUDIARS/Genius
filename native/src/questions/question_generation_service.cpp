@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #include "questions/question_generation_service.hpp"
 
 #include <algorithm>

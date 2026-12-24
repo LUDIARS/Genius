@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 //test/outcome/outcome-record.test.ts の移植 (W4a は toCardOutcome と summarizeOutcomeStats だけ。migration 011 は
 //gn.db.migrate、CardOutcomeService は outcome の repository を移す段で足す)
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //PostgreSQL のプールの上限と期限 (Actio の postgres_policy と同じ形)
 #include <chrono>

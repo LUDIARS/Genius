@@ -1,3 +1,4 @@
+// Domain: cards-store
 //カードの service・検索・重複の検出・統計・書き出しの Node 版との突き合わせ (native/tests/tools/services-compat.ts が書いた手順と結果)
 //  同じ手順を PostgreSQL の上で動かし、1 手ごとの結果か失敗の文面を比べる。意図した差は 2 つだけ:
 //  - 入力の検証の文面 (Node 版は ZodError の一覧、C++ 版は最初の 1 つ。計画書 4.6 の W1c)

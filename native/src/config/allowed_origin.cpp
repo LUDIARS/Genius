@@ -1,3 +1,4 @@
+// Domain: configuration
 #include "config/allowed_origin.hpp"
 
 #include <string>

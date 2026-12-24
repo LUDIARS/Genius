@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //マイグレーションの中で使う小さな部品
 #include <cstdint>

@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //claude CLI (claude -p) を蒸留の LLM にする backend (src/distill/claude-cli-llm.ts の移植)
 //  シェルを通さずに起動し (lapilli::process)、信頼できる指示は --system-prompt、信頼できない本文は stdin で渡す。

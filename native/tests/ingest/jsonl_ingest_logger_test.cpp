@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 //logs/ingest.jsonl の logger (test/ingest/jsonl-ingest-logger.test.ts の移植)
 #include <atomic>
 #include <fstream>

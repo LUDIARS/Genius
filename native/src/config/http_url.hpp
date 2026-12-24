@@ -1,3 +1,4 @@
+// Domain: configuration
 #pragma once
 //設定に書かれた http(s) の絶対 URL を分解する
 //  Node 版は WHATWG URL (new URL) で解釈する。WHATWG は "127.1" を 127.0.0.1 に、"\" を "/" に、

@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //PostgreSQL 版のマイグレーション (gn::pg::run_pg_migrations) と v13 の基準スキーマを本物の PostgreSQL で確かめる
 #include <array>
 #include <atomic>

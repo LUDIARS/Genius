@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 //test/questions/discord-relay.test.ts の移植 (Concordia の質問の口と Discord の中継。ingest の後の処理の 3 件は ingest_question_hook_test.cpp)
 #include <memory>
 #include <optional>

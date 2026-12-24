@@ -1,3 +1,4 @@
+// Domain: external-supply
 //MCP の Node 版との突き合わせ (native/tests/tools/mcp-compat.ts が書いた行と応答)
 //  同じ行を渡し、id ごとに応答の行の綴りを比べる。Genius へ送った要求も比べる
 #include <algorithm>

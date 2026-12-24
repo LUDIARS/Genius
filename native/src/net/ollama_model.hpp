@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //Ollama のモデル名の比べ方 (埋め込みと蒸留の backend で共通。Node 版はそれぞれに同じ関数を持つ)
 #include <string_view>

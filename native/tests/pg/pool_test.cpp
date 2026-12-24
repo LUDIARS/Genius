@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //gn::pg のプールと接続を本物の PostgreSQL で確かめる (GN_TEST_DATABASE_URL。無ければ飛ばす)
 #include <chrono>
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //Genius 自身の HTTP API への要求に共通の決まり (待ち時間・応答の大きさ・JSON の読み書き)
 #include <string_view>

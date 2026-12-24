@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "domain/outcome.hpp"
 
 #include <algorithm>
@@ -20,7 +21,7 @@ const std::string& in_vocabulary(const std::string& value, const std::array<std:
 
 }
 
-std::optional<CardOutcome> to_card_outcome(const std::optional<CardOutcomeRow>& row) { return ::augur::invoke_observed(::augur::ContractSpec{"C-1", "27780759", "src/domain/outcome.cpp:21"}, contracts::to_card_outcome_checks, [&]() -> std::optional<CardOutcome> { /* augur-inject:contract-wrap:27780759 */
+std::optional<CardOutcome> to_card_outcome(const std::optional<CardOutcomeRow>& row) { return ::augur::invoke_observed(::augur::ContractSpec{"C-1", "27780759", "src/domain/outcome.cpp:22"}, contracts::to_card_outcome_checks, [&]() -> std::optional<CardOutcome> { /* augur-inject:contract-wrap:27780759 */
 	if (!row) return std::nullopt;
 	return CardOutcome{
 		row->card_id,

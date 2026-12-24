@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //LLM に JSON を出させて検証する (src/distill/json-completion.ts の移植)
 //  出力から JSON の候補を取り出し (全体・最初の ```json の囲み・最初の { / [ から括弧の対が閉じるまで)、最初に読めたものを

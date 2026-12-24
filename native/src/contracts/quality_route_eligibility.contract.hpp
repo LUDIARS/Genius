@@ -1,3 +1,4 @@
+// Domain: elegantia-route
 #pragma once
 //C-10 quality_route_eligible(card): 判定・送信するのは public で有効なカードだけ。sensitive / supersede / retire / discard 済みは乗せない
 //(src/contracts/quality-route-eligibility.contract.ts の C++ 版)

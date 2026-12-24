@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX

@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 //genius outcome … (src/commands/outcome-commands.ts の移植、spec/feature/judgment-outcome.md §6・outcome-lifelog.md §6)
 //@implements SPEC-GENIUS-OUTCOME-FOLLOWUP
 //@implements SPEC-GENIUS-OUTCOME-LIFELOG

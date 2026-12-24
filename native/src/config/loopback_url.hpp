@@ -1,3 +1,4 @@
+// Domain: configuration
 #pragma once
 //loopback (127.0.0.1 / localhost / [::1]) を指す http(s) URL だけを受ける (src/config/loopback-url.ts の移植)
 //埋め込み・Memoria・Concordia など、このマシンの外へ出してはいけない送り先の検査に使う

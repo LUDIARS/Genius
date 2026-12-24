@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //sqlite-vec (vec0 仮想テーブル・vec_distance_cosine など) を、このプロセスで開く SQLite の接続すべてに登録する。
 //Node 版は接続ごとに sqliteVec.load(database) で動的に読み込んでいた。C++ 版は静的にリンクした拡張を

@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 //test/outcome/outcome-followup.test.ts の移植 (W4a は parseOutcomeReply・followupDueWindow・formatOutcomeFollowupText だけ。
 //OutcomeFollowupRelay は Concordia のチャンネルと outcome の repository を移す段で足す)
 #include <stdexcept>

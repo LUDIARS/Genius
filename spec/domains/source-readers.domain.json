@@ -5,7 +5,7 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "/src/readers/"
+      "pathPattern": "^src/readers/"
     },
     {
       "namePattern": "Reader"
@@ -20,7 +20,13 @@
       "namePattern": "descriptor"
     },
     {
-      "pathPattern": "(^|/)src/readers/(?:.*/)?[^/]+$"
+      "pathPattern": "^src/readers/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/readers/(?:batch|channel_archive_reader|(?:claude|codex)_jsonl_reader|cursor|file_(?:stat|tree)|jsonl_transcript|line_reader|markdown[a-z_]*|memor(?:ia|y)_reader|reader_error|registry|review_reader|session_log_reader|source_reader|text_file|tier_two_jsonl_reader)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/readers/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"source-readers\" domain: Tier 1/Tier 2 source readers that extract documents from memory, session-logs, channel-archives, review, Memoria API, and Claude/Codex JSONL transcripts. Read-only; never mutate source data.",

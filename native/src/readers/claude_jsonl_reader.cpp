@@ -1,3 +1,4 @@
+// Domain: source-readers
 #include "readers/claude_jsonl_reader.hpp"
 
 namespace gn::readers {

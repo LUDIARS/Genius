@@ -1,3 +1,4 @@
+// Domain: source-readers
 //test/readers/registry-cursor.test.ts の移植
 #include "../check.hpp"
 #include "readers/cursor.hpp"

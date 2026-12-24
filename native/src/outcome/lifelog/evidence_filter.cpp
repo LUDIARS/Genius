@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "outcome/lifelog/evidence_filter.hpp"
 
 #include <algorithm>

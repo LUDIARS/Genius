@@ -1,3 +1,4 @@
+// Domain: http-api
 //test/client-http.test.ts の移植 (W5b)。ケース名は TS の it('…') と同じ
 #include <string>
 #include <vector>

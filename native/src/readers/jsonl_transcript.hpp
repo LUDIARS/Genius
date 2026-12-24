@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //JSONL の会話記録を「[role]\n本文\n」の断片の流れにする (src/readers/jsonl-transcript.ts)
 //  全文を持たず、読むたびにファイルの頭から流す (再試行で何度でも最初から流せる)

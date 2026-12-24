@@ -1,3 +1,4 @@
+// Domain: cards-store
 //cards/supersede_chain の C++ 版のテスト (TS では API のテストの中で確かめている所を、ここで直接見る)
 #include <string>
 #include <vector>

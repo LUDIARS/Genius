@@ -1,3 +1,4 @@
+// Domain: elegantia-route
 #pragma once
 //Elegantia への登録の outbox の PostgreSQL 版 (src/elegantia/elegantia-outbox.ts の移植)
 //  保存の受け口 (蒸留) と flush (ingest の末尾) は ingest の run のスレッドから呼ばれ、run は同時に走ることがあるので、

@@ -1,3 +1,4 @@
+// Domain: source-readers
 //test/readers/markdown-readers.test.ts の移植 (Tier 1 の Markdown リーダ)
 #include "../check.hpp"
 #include "../temp_dir.hpp"

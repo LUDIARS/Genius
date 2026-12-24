@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //id で答えの決まる偽の services (native/tests/tools/api-compat.ts と同じ答え)。受けた入力を calls に残す
 //  id "missing" は無い、"discarded" は捨てたカード、"conflict" は断られる操作、"broken" は想定外の例外、それ以外は 1 件返す

@@ -1,3 +1,4 @@
+// Domain: cards-store
 //test/card-group-cache.test.ts の移植 (ケース名は TS の it('…') と同じ)
 #include <algorithm>
 #include <string>

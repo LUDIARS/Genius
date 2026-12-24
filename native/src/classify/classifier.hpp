@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //判定 (classification) の口 (src/classify/classifier.ts の移植)
 //  判定は自由文ではなく yes/no かラベルを返すので、カードを作る DistillLlm とは別の口にする。

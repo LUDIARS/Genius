@@ -1,3 +1,4 @@
+// Domain: service-runtime
 //設定ファイルから全部を組み立てた runtime (test/runtime/create-runtime.test.ts の移植と、C++ 版で足した通しの確認)
 //  Ollama は差し替えた fetch、LLM は決まった答えを返す偽物。DB・ファイル・ingest のスレッドは本物
 #include <filesystem>

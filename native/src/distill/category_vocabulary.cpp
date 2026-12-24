@@ -1,3 +1,4 @@
+// Domain: distillation
 #include "distill/category_vocabulary.hpp"
 
 #include <stdexcept>

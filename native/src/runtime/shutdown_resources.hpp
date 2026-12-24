@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //サーバと runtime を順に閉じる (src/runtime/shutdown-resources.ts の移植)
 #include <functional>

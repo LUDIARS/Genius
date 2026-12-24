@@ -39,6 +39,15 @@
     },
     {
       "pathPattern": "(^|/)src/client/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/services/(?:health_service)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/(?:api|client)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/services/(?:pg_queue_and_health_test)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"http-api\" domain: Hono HTTP service (loopback bind by default, configurable published bind), exact browser-origin guard, clone query/query-batch, card CRUD/list/supersede-chain, ingest run endpoints, healthz, stats, middleware, and UI static serving.",

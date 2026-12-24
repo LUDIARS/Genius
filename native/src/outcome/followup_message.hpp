@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //「結果は?」の投稿文 (src/outcome/followup-message.ts、spec/feature/judgment-outcome.md §3.2)
 //  載せるのはカード id と、public カードなら judgment の抜粋だけ。situation / rationale / source_ref / 絶対パスは載せない

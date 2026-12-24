@@ -1,3 +1,4 @@
+// Domain: cards-store
 #include "domain/card.hpp"
 
 namespace gn::domain {

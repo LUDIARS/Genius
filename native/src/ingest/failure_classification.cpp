@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #include "ingest/failure_classification.hpp"
 
 #include <cstddef>

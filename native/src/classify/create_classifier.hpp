@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //判定の backend を組む (src/classify/create-classifier.ts の移植)
 //  C++ 版はローカルのテキスト LLM だけを持つ。設定が jev を選んでいれば、黙ってローカルへ切り替えずに

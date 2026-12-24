@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "outcome/lifelog/memoria_lifelog_client.hpp"
 
 #include <utility>

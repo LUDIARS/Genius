@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //マイグレーションを順に当てる (src/db/migrate.ts の移植)
 //  - schema_migrations に当てた版を記録し、当て済みの版は飛ばす (何度呼んでもよい)

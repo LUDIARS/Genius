@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 //ingest の cursor・run・失敗した文書の PostgreSQL 版 (src/ingest/sqlite-ingest-stores.ts と sqlite-ingest-failure-store.ts の読み書き)
 #include <string>
 #include <vector>

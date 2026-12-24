@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //PostgreSQL 版の全マイグレーション (版の昇順)
 //  PostgreSQL 版は SQLite 版 (src/db/migrations/) の v13 までを 1 本の基準 (v13) にまとめて始める。

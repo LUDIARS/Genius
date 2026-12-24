@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 //ingest の options の検査・distill_runs.notes の JSON・logs/ingest.jsonl の 1 行・toISOString (DB を使わない部分)
 #include <string>
 #include <vector>

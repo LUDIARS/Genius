@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #include "questions/pg_gap_repository.hpp"
 
 #include <algorithm>

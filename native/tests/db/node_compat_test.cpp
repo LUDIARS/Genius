@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //Node 版 (better-sqlite3 13.0.3 + npm sqlite-vec 0.1.9) が作った DB と C++ 版の互換。
 //DB は native/tests/tools/make-node-db.ts が作り、パスを環境変数で渡す (ctest の fixture):
 //  GN_NODE_DB    … Node 版が全マイグレーションを当てた DB (vec の行入り)

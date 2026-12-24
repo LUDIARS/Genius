@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //判断の outcome (src/domain/outcome.ts)。統制語彙と上限は migration 011 の CHECK もここを正本にする
 #include <array>

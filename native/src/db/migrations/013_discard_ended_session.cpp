@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //migration 13: 終了したセッション由来で人間の答えが無い判断・質問の discard 状態 (src/db/migrations/013-discard-ended-session.ts、
 //spec/feature/operations.md §14)。questions は status の CHECK を広げるため表を作り直す (全行をそのまま写す)。
 //question_targets / question_answers が参照する親表なので rebuilds_referenced_table = true

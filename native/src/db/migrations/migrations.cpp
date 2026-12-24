@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #include "db/migrations/migrations.hpp"
 
 #include <vector>

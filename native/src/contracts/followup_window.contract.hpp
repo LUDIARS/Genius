@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //C-3 followup_due_window(now, delay_days, window_days): delay + window 日前から delay 日前までの判断が対象
 //(src/contracts/followup-window.contract.ts の C++ 版)

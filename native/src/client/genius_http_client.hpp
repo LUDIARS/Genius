@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //Genius 自身の HTTP API のクライアント (src/client/genius-http-client.ts の移植)。CLI・評価・MCP が使う。リダイレクトには従わない
 //@implements SPEC-GENIUS-CARD-FEEDBACK-HTTP

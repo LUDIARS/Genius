@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //カテゴリの統制語彙の読み書きの PostgreSQL 版 (categories/category_repository の SQLite 版と同じ約束、PG-b)
 //  名前の昇順は COLLATE "C" (SQLite の BINARY と同じバイト順)

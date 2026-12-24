@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //JSON.parse と同じ文法で読む (空白は SP・HT・LF・CR だけ、末尾の , や注釈は不可)
 //  入力は正しい UTF-8 (text::decode_utf8_lossy を通したもの) を前提にする

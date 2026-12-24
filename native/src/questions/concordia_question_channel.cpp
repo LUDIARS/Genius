@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #include "questions/concordia_question_channel.hpp"
 
 #include <utility>

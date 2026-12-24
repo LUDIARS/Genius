@@ -1,3 +1,4 @@
+// Domain: elegantia-route
 #pragma once
 //判断カードを Elegantia のアンチパターンの項目へ写す (src/elegantia/antipattern-payload.ts)
 //  LLM で書き直さず決定的に写す: 送る文面は public の判定を通ったカード本文そのものに限り、新しい文面を公開面へ出さない。

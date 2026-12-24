@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //カードの入力の検証 (src/domain/card.ts の zod スキーマの移植)
 //  文字列は JS の trim を通してから長さ (UTF-16 の単位) を見て、整えた値を返す。不正は ValidationError

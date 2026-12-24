@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //絞り込み条件をキャッシュのキーへ畳む (src/cards/card-group-key.ts の移植)
 //  値の区切りは長さ接頭辞にして、"a|b" と "a" + "|b" のような取り違えを起こさない。キーの順に依らない

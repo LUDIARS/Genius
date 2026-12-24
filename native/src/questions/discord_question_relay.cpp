@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #include "questions/discord_question_relay.hpp"
 
 #include <stdexcept>

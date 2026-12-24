@@ -1,3 +1,4 @@
+// Domain: http-api
 //レビューの画面のための質問のキュー (spec/feature/active-questioning.md §3.1)
 //  回答は loopback からしか来ないので answered_via は ui に決める (Discord の回答は別の経路で記録し、ここを通らない)
 //@implements SPEC-GENIUS-ACTIVE-QUESTION-HTTP

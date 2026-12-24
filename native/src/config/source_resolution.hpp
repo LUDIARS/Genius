@@ -1,3 +1,4 @@
+// Domain: configuration
 #pragma once
 //要求された取り込み元を設定から引く (src/config/source-resolution.ts の移植)
 //  null の取り込み元は、allow_missing なら skipped へ、そうでなければ ConfigError (黙って飛ばさない)

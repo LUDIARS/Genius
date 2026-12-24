@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //プールから借りた 1 本の接続 (Actio の PostgresConnection と同じ方式)。持っているワーカーだけが触る
 #include <chrono>

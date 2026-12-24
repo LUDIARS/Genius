@@ -1,3 +1,4 @@
+// Domain: distillation
 #include "distill/card_output_schema.hpp"
 
 #include "distill/output_check.hpp"

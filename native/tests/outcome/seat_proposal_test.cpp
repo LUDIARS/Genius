@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 //test/outcome/seat-proposal.test.ts の移植 (W4a は席の語彙と planSeatDecision だけ。SeatProposalService は席の
 //repository を移す段で足す)
 #include <optional>

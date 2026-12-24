@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //HTTP の口 (api::ApiServices) の実体を PostgreSQL の service と repository で組む (src/runtime/create-runtime.ts の services の部分)
 //  - どの口も呼び出しごとに pool から接続を借りる。HTTP のスレッドから同時に呼ばれてよい

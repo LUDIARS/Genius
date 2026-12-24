@@ -1,3 +1,4 @@
+// Domain: http-api
 //行動ログからの案の照会と確定 (spec/feature/outcome-lifelog.md §6・§7。Node 版には無い)
 //  通知先を選ばない API。外へ転送してよいのは evidenceSummary・verdict・confidence だけ
 //@implements SPEC-GENIUS-OUTCOME-LIFELOG

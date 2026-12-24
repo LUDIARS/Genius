@@ -1,3 +1,4 @@
+// Domain: http-api
 //@implements SPEC-GENIUS-CARD-FEEDBACK-HTTP
 #include "api/dto.hpp"
 #include "api/routes/route_support.hpp"

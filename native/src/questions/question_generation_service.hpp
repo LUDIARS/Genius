@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #pragma once
 //Q3 の gap の並び + Q4 の上限つきの質問の生成 (src/questions/question-generation-service.ts の移植、
 //spec/feature/active-questioning.md §1・§2、W4b-2)

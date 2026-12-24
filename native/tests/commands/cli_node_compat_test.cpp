@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 //CLI と HTTP クライアントの Node 版との突き合わせ (native/tests/tools/cli-compat.ts が書いた入力と結果)
 //  同じ応答を返す fetch で動かし、送った要求 (URL・method・本文の綴り)・標準出力・終了コード・エラーの文面を比べる
 #include <cstdlib>

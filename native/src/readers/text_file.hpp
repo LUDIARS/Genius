@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //readFile(path, "utf8") と同じ: 全部読み、不正な UTF-8 は U+FFFD にする (BOM は残す)
 #include <optional>

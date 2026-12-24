@@ -1,3 +1,4 @@
+// Domain: embedding
 #pragma once
 //embedding_meta で「今どの埋め込みモデルを使っているか」を持つ (src/embedding/model-registry.ts の移植)
 //  設定のモデル・次元が保存済みの active と違えば EmbeddingError (黙って混ぜない。入れ替えは reembed で行う)

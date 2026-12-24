@@ -30,6 +30,27 @@
     },
     {
       "namePattern": "EndedSession"
+    },
+    {
+      "pathPattern": "(^|/)native/src/ingest/(?:ended_session_distiller|unanswered_tail)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/readers/(?:claude_session_origin)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/questions/(?:ended_session_question_sweeper)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/domain/(?:discard)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/sessions/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/ingest/(?:(?:pg_)?ended_session_[a-z_]+)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/questions/(?:pg_ended_session_questions_test)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"session-discard\" domain: how unanswered judgments and questions from Concordia-confirmed ended sessions are stored as discarded and kept out of learning, search, export, and the open-question budget.",

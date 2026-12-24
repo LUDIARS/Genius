@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #pragma once
 //QueryService が使う口 (src/query/query-service.ts のインタフェースの部分)
 #include <cstdint>

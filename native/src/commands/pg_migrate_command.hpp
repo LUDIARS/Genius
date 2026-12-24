@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 #pragma once
 //genius migrate --postgres: GENIUS_DATABASE_URL の PostgreSQL にマイグレーションを当てる
 //  成功: 標準出力に {"database":"postgresql","appliedMigrations":[...]} を 1 行、0 を返す (URL はパスワードを含み得るので出さない)

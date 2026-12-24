@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 #pragma once
 //card_feedback の記録と集計の PostgreSQL 版 (src/feedback/feedback-repository.ts の移植、W4b-1)
 //  アーカイブの判定は持たない (archive_policy)。ここは記録と集計だけ

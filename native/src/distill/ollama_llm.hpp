@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //ローカルの Ollama を蒸留の LLM にする backend (src/distill/ollama-llm.ts の移植)
 //  system と user を別々の role の message で送り、format は "json"。応答の本文はエラー文へ写さない

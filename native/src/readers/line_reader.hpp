@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //ファイルを 1 行ずつ読む。createReadStream(path, "utf8") + readline (crlfDelay: Infinity) と同じ区切り:
 //  \r\n・\n・\r だけの 3 つを行の終わりとし、最後の行は空でなければ返す。各行は Node と同じく不正な UTF-8 を U+FFFD にする

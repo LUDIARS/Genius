@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #pragma once
 //Concordia の /v1/chat が返すメッセージ (src/questions/concordia-question-channel.ts の chatMessageSchema)
 //  受ける形は Concordia の正本 src/api/chat.ts の serialize() に合わせる。id は数で返るので、questions.discord_message_id

@@ -1,3 +1,4 @@
+// Domain: notification
 #pragma once
 //失敗した run の通知を組み立てる (src/runtime/create-runtime.ts の createRunNotifier の移植)
 //  無効は許すが黙らない (spec/feature/operations.md §4): 理由を 1 行出して nullptr を返す

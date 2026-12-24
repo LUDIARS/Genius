@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "ids/ulid.hpp"
 
 #include <stdexcept>

@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //最小のテストの枠。1 ファイル = 1 実行ファイル = 1 ctest。外部サービスやネットワークに繋がない
 //  GN_TEST("名前") { ... }   GN_CHECK(式)   GN_CHECK_EQ(a, b)   GN_CHECK_THROWS(式)   GN_CHECK_THROWS_WITH(式, 型, "文言")

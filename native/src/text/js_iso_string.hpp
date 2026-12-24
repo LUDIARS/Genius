@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //new Date(ms).toISOString() と同じ綴り (YYYY-MM-DDTHH:mm:ss.sssZ。0〜9999 年の外は ±YYYYYY)
 #include <cstdint>

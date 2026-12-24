@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #pragma once
 //logs/ingest.jsonl へ 1 行ずつ足す logger (src/ingest/jsonl-ingest-logger.ts)
 //  ファイルの書き込みが返らなくなる劣化 (Memoria #735: 追記が返らず retry の run が 19 時間止まった) に備え、書き込みは専用の

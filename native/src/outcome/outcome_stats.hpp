@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //席別の一致率 (src/outcome/outcome-stats.ts、spec/feature/judgment-outcome.md §5)
 #include <cstdint>

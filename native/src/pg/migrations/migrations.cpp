@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #include "pg/migrations/migrations.hpp"
 
 #include <array>

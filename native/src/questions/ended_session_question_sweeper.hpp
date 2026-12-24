@@ -1,3 +1,4 @@
+// Domain: session-discard
 #pragma once
 //元のセッションが終わっていて答えの見込みが無い open の質問を discarded にし、questions.maxOpen の枠を空ける
 //(src/questions/ended-session-question-sweeper.ts、operations.md §14、SPEC-GENIUS-ENDED-SESSION-DISCARD)

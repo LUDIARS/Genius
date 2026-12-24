@@ -1,3 +1,4 @@
+// Domain: session-discard
 #pragma once
 //Concordia が持つセッションの終わりの状態 (src/sessions/concordia-session-status.ts、spec/feature/operations.md §14)
 //  ended: 終端の状態 (ended / lost / abandoned)。live: まだ終わっていない (active / blocked)。

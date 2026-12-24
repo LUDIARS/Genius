@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //S1-2 — 判断から既定で 14 日後に genius のチャンネルで「結果は?」を訊き、判断者本人の返信で outcome を埋める
 //(src/outcome/outcome-followup-relay.ts の移植、spec/feature/judgment-outcome.md §3)

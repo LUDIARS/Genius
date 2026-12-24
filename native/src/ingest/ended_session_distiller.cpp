@@ -1,3 +1,4 @@
+// Domain: session-discard
 #include "ingest/ended_session_distiller.hpp"
 
 #include <utility>

@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "outcome/outcome_reply.hpp"
 
 #include <cstddef>
@@ -93,7 +94,7 @@ std::vector<std::string> non_empty_lines(std::string_view text) {
 
 }
 
-std::expected<OutcomeReply, std::string> parse_outcome_reply(std::string_view text, std::string_view card_judgment) { return ::augur::invoke_observed(::augur::ContractSpec{"C-2", "6ac57140", "src/outcome/outcome_reply.cpp:94"}, contracts::parse_outcome_reply_checks, [&]() -> std::expected<OutcomeReply, std::string> { /* augur-inject:contract-wrap:6ac57140 */
+std::expected<OutcomeReply, std::string> parse_outcome_reply(std::string_view text, std::string_view card_judgment) { return ::augur::invoke_observed(::augur::ContractSpec{"C-2", "6ac57140", "src/outcome/outcome_reply.cpp:95"}, contracts::parse_outcome_reply_checks, [&]() -> std::expected<OutcomeReply, std::string> { /* augur-inject:contract-wrap:6ac57140 */
 	const std::vector<std::string> lines = non_empty_lines(text);
 	if (lines.empty()) return std::unexpected("empty reply");
 	const std::string& first = lines.front();

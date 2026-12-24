@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //UTF-8 の std::string を符号点で読む道具と、ECMAScript の文字の分類
 #include <cstddef>

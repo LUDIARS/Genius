@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //source のディレクトリを歩いてファイルを並べる (src/readers/file-tree.ts)
 #include <functional>

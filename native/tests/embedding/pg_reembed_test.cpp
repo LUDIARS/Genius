@@ -1,3 +1,4 @@
+// Domain: embedding
 //test/reembed.test.ts の移植 (PostgreSQL 版、PG-c)。ケースは reembed_cases.inc (SQLite 版と同じ)
 #include "cards/pg_card_repository.hpp"
 #include "embedding/pg_embedding_cache.hpp"

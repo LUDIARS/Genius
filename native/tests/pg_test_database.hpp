@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //PostgreSQL に繋ぐテストの枠。GN_TEST_DATABASE_URL のサーバに使い捨てのスキーマを作り、テストの間だけ使う
 //  - URL が無ければ 77 で終わる (ctest の SKIP_RETURN_CODE。合格とは数えず「飛ばした」と出る)

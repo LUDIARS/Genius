@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //HTTP の 1 往復 (portus::fetch)。リーダ・埋め込み・蒸留の backend は差し替えられるように、これを受け取る
 //  Node 版の fetchImplementation / options.fetch に当たる。空のものを渡されたら portus::fetch を使う

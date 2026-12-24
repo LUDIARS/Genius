@@ -1,3 +1,4 @@
+// Domain: source-readers
 #include "readers/registry.hpp"
 
 #include <stdexcept>

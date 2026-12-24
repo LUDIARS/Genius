@@ -1,3 +1,4 @@
+// Domain: embedding
 #pragma once
 //埋め込みの記憶の SQLite 版 (src/embedding/cache.ts の EmbeddingCache の移植)。約束は EmbeddingCacheStore
 #include <cstdint>

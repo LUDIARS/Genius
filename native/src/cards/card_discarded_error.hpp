@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //discard 済みカードへの評価・成果・席の書き込みの拒否 (src/cards/card-discarded-error.ts の移植)
 //  discard 済みは人間の判断を持たない材料なので、評価や成果を積むと学習経路へ戻ってしまう。

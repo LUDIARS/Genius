@@ -1,3 +1,4 @@
+// Domain: data-migration
 #include "data_migration/row_encoding.hpp"
 
 #include <bit>

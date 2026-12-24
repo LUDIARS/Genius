@@ -1,3 +1,4 @@
+// Domain: source-readers
 //test/readers/jsonl-readers.test.ts の移植 (Tier 2 の JSONL リーダ)
 #include <string>
 #include <variant>

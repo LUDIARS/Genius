@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //json-completion のテストで zod のスキーマの代わりに使う検証 (test/distill/json-completion.test.ts のスキーマと同じ形)
 //  zod と同じ issue (path と code、enum なら受け付ける値) を同じ順に出す

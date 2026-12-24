@@ -1,3 +1,4 @@
+// Domain: configuration
 //Node 版 (WHATWG URL) と C++ 版の URL 検査の突き合わせ
 //  tests/tools/url-cases.ts が url_cases.txt の各入力を Node 版に通した結果 (GN_URL_CASES_JSON) を読み、
 //  1. C++ 版が受けたものは、Node 版も受けて同じ文字列に正規化している

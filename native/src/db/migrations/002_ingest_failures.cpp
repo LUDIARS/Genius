@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //migration 2: 文書単位のエラー隔離 (src/db/migrations/002-ingest-failures.ts、spec/feature/operations.md §4)。
 //増分カーソルが失敗文書を追い越しても再処理できるよう、失敗を永続化する。本文は保存しない
 #include "db/migrations/migrations.hpp"

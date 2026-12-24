@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 #pragma once
 //検索の評価の正解データ (JSONL) を読む (src/eval/gold-records.ts の移植)
 //  1 行の形: {"query":"...","expectedSourceRefs":["reader:source#anchor"]}

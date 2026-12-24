@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //PostgreSQL の clone_cards の行 ⇔ CloneCard (cards/card_row の SQLite 版と同じ列の順・同じ検査)
 #include <cstddef>

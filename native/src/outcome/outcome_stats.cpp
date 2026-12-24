@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "outcome/outcome_stats.hpp"
 
 #include <algorithm>
@@ -36,7 +37,7 @@ bool is_match(const std::string& verdict) {
 
 }
 
-OutcomeStats summarize_outcome_stats(const std::vector<OutcomeStatRow>& rows, const OutcomeStatsQuery& query) { return ::augur::invoke_observed(::augur::ContractSpec{"C-4", "f24d602f", "src/outcome/outcome_stats.cpp:37"}, contracts::summarize_outcome_stats_checks, [&]() -> OutcomeStats { /* augur-inject:contract-wrap:f24d602f */
+OutcomeStats summarize_outcome_stats(const std::vector<OutcomeStatRow>& rows, const OutcomeStatsQuery& query) { return ::augur::invoke_observed(::augur::ContractSpec{"C-4", "f24d602f", "src/outcome/outcome_stats.cpp:38"}, contracts::summarize_outcome_stats_checks, [&]() -> OutcomeStats { /* augur-inject:contract-wrap:f24d602f */
 	struct Counts {
 		std::int64_t match = 0;
 		std::int64_t mismatch = 0;

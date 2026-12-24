@@ -1,3 +1,4 @@
+// Domain: cards-store
 #include "domain/distilled_card_json.hpp"
 
 namespace gn::domain {

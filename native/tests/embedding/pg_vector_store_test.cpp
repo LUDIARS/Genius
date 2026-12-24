@@ -1,3 +1,4 @@
+// Domain: embedding
 //test/vector-store.test.ts の移植 (PostgreSQL 版、pgvector、PG-c)。ケースは vector_store_cases.inc (SQLite 版と同じ)
 #include <string>
 

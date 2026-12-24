@@ -1,3 +1,4 @@
+// Domain: native-foundation
 //JS の数値・JSON の扱いを Node 版と突き合わせる。期待値は native/tests/tools/js-compat.ts が Node で計算する
 //(ctest の fixture が GN_JS_COMPAT_JSON にパスを渡す)
 #include <bit>

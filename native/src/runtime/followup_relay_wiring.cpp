@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "runtime/followup_relay_wiring.hpp"
 
 #include <utility>

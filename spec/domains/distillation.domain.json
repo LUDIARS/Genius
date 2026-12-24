@@ -27,6 +27,18 @@
     },
     {
       "pathPattern": "(^|/)prompts/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/classify/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/contracts/(?:claude_model\\.contract)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/(?:classify|distill)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^src/classify/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"distillation\" domain: LLM distillation of documents into judgment cards (situation/judgment/rationale/quadrant/category/confidence), backend abstraction (claude-cli default / ollama), prompt vocabulary injection, and duplicate/supersede merge decisions.",
