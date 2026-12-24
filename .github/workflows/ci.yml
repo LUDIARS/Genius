@@ -46,8 +46,15 @@ jobs:
           - name: tsan
             build_type: RelWithDebInfo
             sanitize: thread
+          # GCC と MSVC だけでは通ってしまう書き方を見つける。18 までは libstdc++ の std::expected が使えない
+          - name: clang
+            build_type: Release
+            sanitize: ""
+            clang: "19"
+            # Lorica の危ない API の検査は、glibc 2.40 以上の clang では使えない (24.04 は 2.39)
+            runner: ubuntu-24.04
     name: native (${{ matrix.name }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
     permissions:
       contents: read
     # C++ 版のデータは PostgreSQL 16 + pgvector (計画書 8 の 1)。gn.pg.* などはここに繋ぐ
@@ -74,6 +81,12 @@ jobs:
       # Node 版で DB を作る互換テスト (gn.db.node_compat) に要る
       - run: npm ci --include=dev
       - run: sudo apt-get update && sudo apt-get install -y ninja-build libssl-dev libpq-dev
+      - name: clang
+        if: matrix.clang
+        run: |
+          sudo apt-get install -y clang-${{ matrix.clang }}
+          echo "CC=clang-${{ matrix.clang }}" >> "$GITHUB_ENV"
+          echo "CXX=clang++-${{ matrix.clang }}" >> "$GITHUB_ENV"
       - name: configure
         run: |
           flags=""
