@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #pragma once
 //質問の入力の検証 (src/questions/question-repository.ts の normalizeQuestion / normalizeTarget の移植)
 //  文字列は JS の trim を通してから長さ (UTF-16 の単位) を見て、整えた値を返す。不正は domain::ValidationError

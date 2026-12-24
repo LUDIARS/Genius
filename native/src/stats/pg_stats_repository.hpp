@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //統計の集計と公開の書き出しの PostgreSQL 版 (src/stats/stats-repository.ts の移植、W4b-4)
 //  件数は 1 つの文でまとめて数える (別の接続が書いている間に読んでも、内訳と合計が食い違わない)

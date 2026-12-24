@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "net/ollama_model.hpp"
 
 namespace gn::net {

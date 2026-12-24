@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #pragma once
 //Q3 の gap の検出の PostgreSQL 版 (src/questions/gap-repository.ts の移植、spec/feature/active-questioning.md §1、W4b-2)
 //  統制語彙の正本は card_categories。ここに写しを持たない (起動時の写しを持つと、実行中に足したカテゴリのカードが黙って general に落ちる)

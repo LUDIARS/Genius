@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //Memoria の行動ログの API を GET だけで読む口 (制限は readers/memoria_reader と同じ: loopback だけ・リダイレクト禁止・時間切れ)
 //  404 (その Memoria にまだ無い API) だけは nullopt にして呼び出し側が種類ごと飛ばす。ほかの失敗は LifelogReadError。

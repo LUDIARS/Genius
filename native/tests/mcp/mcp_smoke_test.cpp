@@ -1,3 +1,4 @@
+// Domain: external-supply
 //test/mcp-smoke.test.ts の移植 (W5c)。SDK のクライアントの代わりに JSON-RPC の行を渡し、Genius の応答は差し替えた fetch で返す
 #include <algorithm>
 #include <chrono>

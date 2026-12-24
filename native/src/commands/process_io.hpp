@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 #pragma once
 //main の引数を UTF-8 で受け、標準出力を UTF-8 で出すための準備
 //  Windows の main の引数は ANSI のコードページ (日本語なら CP932) なので、GetCommandLineW から読み直す

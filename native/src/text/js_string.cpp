@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "text/js_string.hpp"
 
 #include <cstdint>

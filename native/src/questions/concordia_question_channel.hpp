@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #pragma once
 //Q6 — 質問を Genius の専用チャンネルへ出し、返信を拾ってくる経路 (src/questions/concordia-question-channel.ts の移植、
 //spec/feature/active-questioning.md §3.2)

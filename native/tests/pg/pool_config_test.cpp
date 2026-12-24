@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //gn::pg のプールの作り方 (DB に繋がない部分): URL の検査と GENIUS_DATABASE_URL が無いときの fail-fast
 #include <cstdlib>
 #include <string>

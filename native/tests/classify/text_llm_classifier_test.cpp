@@ -1,3 +1,4 @@
+// Domain: distillation
 //TextLlmClassifier と create_classifier (TS 版にこれだけを見るテストは無いので、C++ 版で足したもの)
 #include <string>
 #include <vector>

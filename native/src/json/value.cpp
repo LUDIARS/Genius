@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "json/value.hpp"
 
 #include <cstdint>

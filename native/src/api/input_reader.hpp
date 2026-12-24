@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //HTTP の入力 (JSON の本文とクエリ) の検証。Node 版の zod のスキーマ (src/api/routes/*.ts) と同じ入力を受け、同じ文面で断る
 //  zod と同じく、1 つの項目に落ちても残りの項目の検査を続け、文面を見つけた順に "; " でつなぐ (parseOrThrow)。

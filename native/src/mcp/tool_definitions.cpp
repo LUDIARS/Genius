@@ -1,3 +1,4 @@
+// Domain: external-supply
 #include "mcp/tool_definitions.hpp"
 
 #include <initializer_list>

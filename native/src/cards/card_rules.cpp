@@ -1,3 +1,4 @@
+// Domain: cards-store
 #include "cards/card_rules.hpp"
 
 #include <stdexcept>

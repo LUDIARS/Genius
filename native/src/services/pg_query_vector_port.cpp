@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #include "services/pg_query_vector_port.hpp"
 
 #include <stdexcept>

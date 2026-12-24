@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #include "questions/create_question_relay.hpp"
 
 #include <utility>

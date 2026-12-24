@@ -1,0 +1,16 @@
+{
+  "name": "data-migration",
+  "description": "Node 版の SQLite の中身を PostgreSQL へ移す 1 回限りの道具。表ごとの対応、行の値の変換、移した後の件数と中身の突き合わせを持つ。スキーマの版上げ (マイグレーション) は persistence-schema が持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/data_migration/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/data_migration/(?:.*/)?[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"data-migration\" domain: Node 版の SQLite の中身を PostgreSQL へ移す 1 回限りの道具。表ごとの対応、行の値の変換、移した後の件数と中身の突き合わせを持つ。スキーマの版上げ (マイグレーション) は persistence-schema が持つ。",
+  "rationale": "切り替えのときだけ使い、切り替えが済めば役目を終える。常設の永続化とは寿命が違う。"
+}

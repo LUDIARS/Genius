@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 //Memoria の行動ログの読み手と絞り込み・判定の出力の検証 (spec/feature/outcome-lifelog.md §3〜§5、W4c)。Node 版には無い
 #include <algorithm>
 #include <cmath>

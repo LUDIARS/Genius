@@ -1,3 +1,4 @@
+// Domain: elegantia-route
 //test/elegantia/quality-router.test.ts の移植 (PostgreSQL 版の outbox で組む、W4b-3b)
 #include <atomic>
 #include <deque>

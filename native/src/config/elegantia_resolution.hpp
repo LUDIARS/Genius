@@ -1,3 +1,4 @@
+// Domain: configuration
 #pragma once
 //genius.config.json の elegantia 節を、送り先 URL まで解決する (src/config/elegantia-resolution.ts の移植)
 //  ポートの正本は Elegantia リポの Excubitor catalog 断片なので、config には番号を書かせず catalog から読む。

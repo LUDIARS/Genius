@@ -1,3 +1,4 @@
+// Domain: source-readers
 #include "readers/tier_two_jsonl_reader.hpp"
 
 #include <stdexcept>

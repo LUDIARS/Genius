@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //経路の登録 (src/api/routes/*.ts)。services は経路が生きている間共有する
 #include <memory>

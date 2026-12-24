@@ -1,3 +1,4 @@
+// Domain: source-readers
 //test/readers/review-reader.test.ts の移植
 #include "../check.hpp"
 #include "../temp_dir.hpp"

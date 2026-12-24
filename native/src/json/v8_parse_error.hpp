@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //V8 の JSON.parse が出す SyntaxError の文面に「at position N」が付くか、付くなら N はいくつかを求める
 //  json-completion は失敗の要約に「SyntaxError(position N)」か「SyntaxError」だけを残す (LLM の出力は写さない)。

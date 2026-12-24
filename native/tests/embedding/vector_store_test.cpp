@@ -1,3 +1,4 @@
+// Domain: embedding
 //test/vector-store.test.ts の移植 (SQLite 版、vec0)。ケースは vector_store_cases.inc
 #include <string>
 

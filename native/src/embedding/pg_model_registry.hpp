@@ -1,3 +1,4 @@
+// Domain: embedding
 #pragma once
 //embedding_meta で「今どの埋め込みモデルを使っているか」を持つ PostgreSQL 版 (embedding/model_registry の SQLite 版と同じ約束、PG-c)
 #include <optional>

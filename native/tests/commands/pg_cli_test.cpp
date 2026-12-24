@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 //genius の CLI を PostgreSQL の上で動かす: test/cli.test.ts の移植と、DB を直接使うコマンド・本物のサーバとの往復 (W5b)
 //  要求の形と文面の細かい突き合わせは cli_node_compat_test.cpp
 #include <map>

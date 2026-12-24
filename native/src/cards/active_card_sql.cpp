@@ -1,3 +1,4 @@
+// Domain: cards-store
 #include "cards/active_card_sql.hpp"
 
 namespace gn::cards {

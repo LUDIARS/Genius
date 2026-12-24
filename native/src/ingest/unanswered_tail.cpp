@@ -1,3 +1,4 @@
+// Domain: session-discard
 #include "ingest/unanswered_tail.hpp"
 
 #include <memory>

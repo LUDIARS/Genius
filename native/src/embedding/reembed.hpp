@@ -1,3 +1,4 @@
+// Domain: embedding
 #pragma once
 //埋め込みモデルの入れ替えの SQLite 版 (src/embedding/reembed.ts の移植)。手順は reembed_core
 //  途中で失敗したら古い索引と古いモデルがそのまま残る

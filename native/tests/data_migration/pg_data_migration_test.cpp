@@ -1,3 +1,4 @@
+// Domain: data-migration
 //genius migrate-data の断り方と取り消し、区切って送る量、順番 (Node 版が作った DB での突き合わせは node_compat_test.cpp)
 #include <filesystem>
 #include <memory>

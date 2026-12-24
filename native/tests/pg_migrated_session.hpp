@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //使い捨てのスキーマに PostgreSQL 版の全マイグレーションを当て、1 本の Session を開いた枠 (repository・service のテスト用)
 #include <memory>

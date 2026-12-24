@@ -1,3 +1,4 @@
+// Domain: embedding
 #include "embedding/pg_reembed.hpp"
 
 namespace gn::embedding {

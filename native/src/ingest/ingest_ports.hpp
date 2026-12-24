@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #pragma once
 //IngestService が使う口 (src/ingest/ingest-contracts.ts のインタフェースの部分)
 //  run はそれぞれ自分のスレッドで走り、source が重ならない run は同時に走る。なので口の実装は、別々のスレッドから同時に

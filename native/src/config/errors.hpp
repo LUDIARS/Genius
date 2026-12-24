@@ -1,3 +1,4 @@
+// Domain: configuration
 #pragma once
 //設定の不備 (src/config/errors.ts の ConfigError)。起動時に落とすための例外で、握りつぶして既定値に戻さない
 #include <stdexcept>

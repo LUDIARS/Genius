@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 #pragma once
 //genius eval: 正解データで検索の再現率 (recall@8) を測る (src/eval/cli.ts の移植)
 #include <functional>

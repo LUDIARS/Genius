@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "outcome/proposal_message.hpp"
 
 #include <array>

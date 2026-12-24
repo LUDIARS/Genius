@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 #pragma once
 //genius mcp: 標準入出力の MCP サーバ (src/mcp/server.ts の移植)。Genius のサーバへ HTTP で繋ぐ
 #include <istream>

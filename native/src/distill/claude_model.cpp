@@ -1,3 +1,4 @@
+// Domain: distillation
 #include "distill/claude_model.hpp"
 
 #include <lapilli/one_shot.hpp>
@@ -22,7 +23,7 @@ std::size_t context_suffix_length(const std::string& model) {
 
 }
 
-std::string resolve_claude_model(const std::string& configured_model, const lapilli::process::EnvList& env) { return ::augur::invoke_observed(::augur::ContractSpec{"C-11", "110a9204", "src/distill/claude_model.cpp:23"}, contracts::resolve_claude_model_checks, [&]() -> std::string { /* augur-inject:contract-wrap:110a9204 */
+std::string resolve_claude_model(const std::string& configured_model, const lapilli::process::EnvList& env) { return ::augur::invoke_observed(::augur::ContractSpec{"C-11", "110a9204", "src/distill/claude_model.cpp:24"}, contracts::resolve_claude_model_checks, [&]() -> std::string { /* augur-inject:contract-wrap:110a9204 */
 	const std::string role = configured_model.substr(0, configured_model.size() - context_suffix_length(configured_model));
 	const auto provider = lapilli::one_shot::role_provider(role);
 	if (provider != lapilli::one_shot::Provider::claude) return configured_model;

@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //JavaScript の値として扱う JSON (JSON.parse の結果・文書の metadata・frontmatter)
 //  オブジェクトの key の並びは JS と同じ: 配列 index の key ("0"〜"4294967294") は数の昇順で先、残りは入れた順。

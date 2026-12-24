@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //設定された取り込み元ごとにリーダを作る (src/readers/registry.ts)
 //  並びは SOURCE_NAMES の順 (Node 版の Map の挿入順と同じ)。値の無い source は飛ばす

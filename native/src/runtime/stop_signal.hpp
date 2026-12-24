@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //止める合図 (SIGINT・SIGTERM、Windows では SIGBREAK も) を待つ。プロセスに 1 つだけ使う
 #include <functional>

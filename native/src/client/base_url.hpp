@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //Genius 自身の HTTP API の接続先 (src/client/base-url.ts の移植)。CLI・評価・MCP が使う。loopback の http だけを受ける
 #include <optional>

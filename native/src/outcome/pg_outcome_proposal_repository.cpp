@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "outcome/pg_outcome_proposal_repository.hpp"
 
 #include <algorithm>

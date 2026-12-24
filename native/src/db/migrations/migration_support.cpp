@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #include "db/migrations/migration_support.hpp"
 
 #include <algorithm>

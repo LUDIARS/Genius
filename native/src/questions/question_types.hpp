@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #pragma once
 //能動学習の gap と質問の共通の型 (src/questions/types.ts の移植、spec/feature/active-questioning.md §1・§2.1)
 //  統制語彙 (gap_kind / target_kind / status / answered_via) は DB の CHECK (基準 v13) と対で持つ

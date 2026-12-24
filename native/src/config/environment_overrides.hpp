@@ -1,3 +1,4 @@
+// Domain: configuration
 #pragma once
 //文書化された環境変数で genius.config.json の値を上書きする (src/config/load-config.ts の
 //applyEnvironmentOverrides の移植)。上書きは検証の前に行い、上書き後の値もスキーマで検証する

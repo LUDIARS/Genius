@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //fs.stat と同じ値を返す (mtimeMs は Node の msFromTimeSpec と同じ計算: sec * 1000 + nsec / 1e6 の double)
 //  cursor は mtimeMs で並べて DB に残るので、C++ 版が 1 ulp でも違う値を出すと切り替え後に読み直し・読み落としが起きる

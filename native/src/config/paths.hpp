@@ -1,3 +1,4 @@
+// Domain: configuration
 #pragma once
 //設定の相対パスを Node 版 (node:path の resolve / dirname / isAbsolute) と同じ形に解決する
 //  resolve: 絶対化して "." ".." を畳み、末尾の区切りを落とす (ルートを除く)

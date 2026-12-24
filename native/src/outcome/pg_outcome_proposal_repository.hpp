@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //行動ログからの outcome の案 (card_outcome_proposals) と、案づくりの実行の記録 (card_outcome_proposal_attempts) の永続化
 //(spec/feature/outcome-lifelog.md §5.2、W4c)。判定と規則は持たない

@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 //test/outcome/outcome-followup.test.ts の OutcomeFollowupRelay の部分の移植 (PostgreSQL 版の記録で組む、W4b-3b)
 //  返信の読み方・窓・文面は outcome_followup_test.cpp、配信の記録は pg_outcome_followup_test.cpp
 #include <algorithm>

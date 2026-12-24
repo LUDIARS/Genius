@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //マイグレーション 1 本 (src/db/migrations/types.ts の移植)
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //「結果は?」の配信の記録 (card_outcome_followups) の PostgreSQL 版 (src/outcome/followup-repository.ts の移植、
 //spec/feature/judgment-outcome.md §3、W4b-1)

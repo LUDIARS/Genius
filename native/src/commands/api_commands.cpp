@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 //動いているサーバの HTTP API を叩くだけのコマンド: query・ingest・stats・feedback
 #include <stdexcept>
 

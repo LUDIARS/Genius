@@ -1,3 +1,4 @@
+// Domain: configuration
 #pragma once
 //genius.config.json を検証・解決したあとの値 (src/config/types.ts の移植)
 //  null を取りうる項目は std::optional。既定値は config_schema.cpp が埋める (ここでは持たない)

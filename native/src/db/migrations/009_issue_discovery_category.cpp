@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //migration 9: 課題発見判断のカテゴリーを統制語彙に足す (src/db/migrations/009-issue-discovery-category.ts)
 #include "db/migrations/migrations.hpp"
 

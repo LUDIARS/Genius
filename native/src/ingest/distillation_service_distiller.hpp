@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #pragma once
 //DistillationService を ingest の蒸留の口 (DocumentDistiller・DiscardCapableDistiller) につなぐ
 //  Node 版は DistillationService をそのまま渡せる (構造的な型)。C++ 版では口ごとに型が違うので薄く包む

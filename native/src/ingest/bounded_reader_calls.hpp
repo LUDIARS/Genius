@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #pragma once
 //リーダの呼び出しに上限の時間をかける (SPEC-GENIUS-INGEST-READER-IO-TIMEOUT、
 //spec/plan/problem_logs/2026-09-01-ingest-reader-io-no-timeout.md)

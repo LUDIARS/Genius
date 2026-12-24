@@ -1,3 +1,4 @@
+// Domain: embedding
 #pragma once
 //埋め込みモデルの入れ替えの PostgreSQL 版 (手順は reembed_core、SQLite 版 ReembedService と同じ約束、PG-c)
 //  索引の作り直しとモデルの入れ替えは Session の 1 つのトランザクション。途中で失敗したら古い索引と古いモデルが残る

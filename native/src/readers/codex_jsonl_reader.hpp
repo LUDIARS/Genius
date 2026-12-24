@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //source "codex-jsonl" のリーダ (src/readers/codex-jsonl-reader.ts)
 #include "readers/tier_two_jsonl_reader.hpp"

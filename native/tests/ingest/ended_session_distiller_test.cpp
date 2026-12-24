@@ -1,3 +1,4 @@
+// Domain: session-discard
 //終わったセッションの transcript の蒸留 (test/ingest/ended-session-discard.test.ts の取り込みと probe の部分)
 //  内側の蒸留器を記録する偽物にして、どの turn が普通の蒸留と discarded の蒸留へ渡るかを見る。
 //  本物の CardService で「末尾のカードが discarded になる」までを通すのは pg_ended_session_discard_test.cpp (W4b-4)

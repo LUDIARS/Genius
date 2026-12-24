@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //判断の席と、席の提案 (src/domain/seat.ts)。統制語彙は migration 011 の CHECK もここを正本にする
 #include <array>

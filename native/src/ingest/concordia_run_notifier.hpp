@@ -1,3 +1,4 @@
+// Domain: notification
 #pragma once
 //run が failed / completed-with-errors で終わったことを Concordia の chat へ POST する (src/ingest/concordia-run-notifier.ts の移植)
 //  経路は Concordia の正本 POST /v1/chat。載せるのは run id・source の名前・失敗の件数・エラーの種類と文面の要約・source から見た

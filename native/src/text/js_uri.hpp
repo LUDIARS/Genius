@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //encodeURIComponent を UTF-8 の std::string で同じ結果にする
 //  A-Z a-z 0-9 と - _ . ! ~ * ' ( ) 以外のバイトを %XX (16 進は大文字) にする

@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #pragma once
 //終わったセッションの transcript の合成データ (test/ingest/ended-session-discard.test.ts の environmentRecord・turn・ASK_TEXT)
 #include <fstream>

@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //gn::db::open_database (src/db/database.ts の移植) と sqlite-vec の静的登録
 //移植元に専用の TS テストは無い (openDatabase は test/db-migrations.test.ts などが前提として使う)。
 //Node 版の openDatabase が設定する PRAGMA と vec0 の振る舞いをここで固定する

@@ -1,3 +1,4 @@
+// Domain: service-runtime
 //genius の実行ファイル。サブコマンドを振り分ける (src/cli.ts・src/server.ts・src/db/migrate-cli.ts・src/eval/cli.ts・src/mcp/server.ts の入口に当たる)
 //  serve・migrate・migrate-data・eval・mcp は起動のしかたと失敗の文面が違うのでここで分け、残りは commands::run_cli に任せる
 #include <exception>

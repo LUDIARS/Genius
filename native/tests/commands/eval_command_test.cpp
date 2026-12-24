@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 //test/eval-recall.test.ts の gold の読み込みと CLI のケースの移植 (W5b)。recall の計算は tests/eval/recall_test.cpp
 #include <fstream>
 #include <string>

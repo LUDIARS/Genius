@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //C-11 resolve_claude_model(configured_model, env): Claude の役割名は Concordia の対応モデル (環境変数
 //LUDIARS_ONESHOT_MODEL_<ROLE>、無ければ役割の対応表) へ解決し、明示されたモデル ID はそのまま返す

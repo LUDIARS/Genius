@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #pragma once
 //ingest 中の例外を bounded な分類へ落とす (src/ingest/failure-classification.ts)
 //  SourceReaderError / EmbeddingError / DistillationBackendError / DistillationOutputError は自前のコードが組み立てる管理された

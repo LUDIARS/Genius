@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //プールから 1 本借りて、決まった時間の予算で文を流す道具。repository はこれを通して DB に触る
 //  - 1 回の query / execute ごとに「今 + budget」を期限にする

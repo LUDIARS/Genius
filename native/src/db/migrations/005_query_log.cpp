@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //migration 5: 検索ミス計測の query_log (src/db/migrations/005-query-log.ts、spec/feature/active-questioning.md §1.2)。
 //生のクエリ文なのでカードとは分ける: 公開 export に含めない・カード DTO に出さない・保持期間付き
 #include "db/migrations/migrations.hpp"

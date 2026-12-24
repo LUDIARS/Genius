@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #include "text/utf8_decode.hpp"
 
 #include <cstdint>

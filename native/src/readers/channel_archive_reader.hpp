@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //source "channel-archives" のリーダ (src/readers/channel-archive-reader.ts)
 #include "readers/markdown_directory_reader.hpp"

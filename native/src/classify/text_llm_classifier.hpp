@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //ローカルのテキスト LLM (claude CLI / ollama) で判定する (src/classify/text-llm-classifier.ts の移植)
 //  自由文しか返らないので確率は持てない。yes/no を 1/0、ラベルの確信度を 1 として返す

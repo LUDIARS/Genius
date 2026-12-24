@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //「結果は?」の配信に添える案の欄と、案への返信の読み方 (spec/feature/outcome-lifelog.md §6.2)
 //  投稿に出すのは verdict・確からしさ・根拠の種類ごとの件数と期間だけ。案の文 (採用した判断・実際の結果) と行動ログの中身は出さない

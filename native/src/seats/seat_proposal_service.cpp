@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "seats/seat_proposal_service.hpp"
 
 #include <stdexcept>

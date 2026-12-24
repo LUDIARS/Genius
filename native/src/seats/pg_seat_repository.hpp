@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //席と席の提案 (card_seats / card_seat_proposals) の永続化の PostgreSQL 版 (src/seats/seat-repository.ts の移植、
 //spec/feature/judgment-outcome.md §4、W4b-1)。判定と規則は持たない

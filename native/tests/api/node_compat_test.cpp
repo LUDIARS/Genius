@@ -1,3 +1,4 @@
+// Domain: http-api
 //HTTP の経路の Node 版との突き合わせ (native/tests/tools/api-compat.ts が書いた要求と結果)
 //  同じ偽の services を ApiApp に入れ、status・本文 (綴りまで)・services が受けた入力を比べる
 #include <cstdlib>

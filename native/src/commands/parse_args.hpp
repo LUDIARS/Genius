@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 #pragma once
 //node:util の parseArgs (strict: true) と同じ読み方のコマンドラインの引数。値の取り方・短い形・"--" の後・エラーの文面まで揃える
 #include <initializer_list>

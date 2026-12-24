@@ -1,3 +1,4 @@
+// Domain: distillation
 #include "distill/distill_llm.hpp"
 
 namespace gn::distill {

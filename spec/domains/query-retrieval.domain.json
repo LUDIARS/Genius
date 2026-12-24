@@ -26,7 +26,19 @@
       "pathPattern": "(^|/)src/query/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "(^|/)src/questions/(?:.*/)?[^/]+$"
+      "pathPattern": "^src/questions/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/services/(?:pg_query_vector_port|question_queue_service)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/questions/(?:card_evidence|concordia_[a-z_]+|contradiction_detector|create_question_relay|discord_question_relay|generated_question_schema|ingest_question_hook|pg_[a-z_]+|question_[a-z_]+|shaped_answer_schema)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/query/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/questions/(?:discord_relay_test|ingest_question_hook_test|pg_active_questioning_test|pg_question_queue_test|question_types_test)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"query-retrieval\" domain: Retrieval-conditioned judgment: local embedding of query, sqlite-vec KNN over clone_vec, quadrant/active/category filtering, tier/confidence re-rank, and query_log measurement for retrieval-miss detection.",

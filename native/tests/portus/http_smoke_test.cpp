@@ -1,3 +1,4 @@
+// Domain: service-runtime
 //Portus (HTTP サーバ・ルータ・クライアント) が Genius のビルドで使えること。
 //127.0.0.1 の空きポートに /healthz だけのサーバを立て、portus::fetch で叩く。W5 で本物の経路に置き換える
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #pragma once
 //判定・質問の生成へ渡すカードの根拠 (src/questions/gap-repository.ts の publicCardEvidence の移植)
 //  欄の射影であって sensitive なカードを除くものではない。外へ出してよいかは呼び出し側が disclosure で決める。

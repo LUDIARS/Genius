@@ -1,3 +1,4 @@
+// Domain: http-api
 //outcome の記入・照会と席別の一致率 (spec/feature/judgment-outcome.md §2・§5)
 //  本文 (採用した判断・実際の結果) は判断者の自由文なので、公開の書き出しには出さない
 //@implements SPEC-GENIUS-OUTCOME-RECORD

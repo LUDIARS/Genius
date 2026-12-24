@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //Genius の組み立て (src/runtime/create-runtime.ts の移植、W5b)。設定・PostgreSQL・Ollama・LLM・service・ingest をつなぎ、HTTP の
 //ApiApp を持つ。順は Node 版と同じ: 設定 → マイグレーション → 埋め込みのモデルの登録と準備の確認 → LLM の準備の確認 → service → ingest。

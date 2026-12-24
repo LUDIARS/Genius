@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //JavaScript の数値と文字列の変換を同じ結果で行う
 //  frontmatter の値 (Number(value))、JSON の数値の書き出し (JSON.stringify)、id の String(value) が Node 版と同じ綴りになる

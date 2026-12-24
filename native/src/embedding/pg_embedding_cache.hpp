@@ -1,3 +1,4 @@
+// Domain: embedding
 #pragma once
 //埋め込みの記憶の PostgreSQL 版 (embedding_cache の BYTEA)。約束は EmbeddingCacheStore、バイト列は SQLite 版と同じ (PG-c)
 #include <optional>

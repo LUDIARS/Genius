@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "seats/pg_seat_repository.hpp"
 
 #include <algorithm>

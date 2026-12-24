@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #pragma once
 //distill_runs.notes の JSON (status・error・failedDocuments・elegantia) の読み書き (src/ingest/sqlite-ingest-stores.ts)
 //  Node 版と同じ JSON を書き、同じ規則で読む (DB を Node 版から引き継ぐため)

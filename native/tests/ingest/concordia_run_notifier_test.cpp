@@ -1,3 +1,4 @@
+// Domain: notification
 //test/ingest/concordia-run-notifier.test.ts の移植
 #include <string>
 #include <vector>

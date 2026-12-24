@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 //test/query-log.test.ts の移植 (PostgreSQL 版、W4b-4)。ケース名は TS の it('…') と同じ
 #include <cmath>
 #include <string>

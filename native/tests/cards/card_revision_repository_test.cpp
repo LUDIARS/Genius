@@ -1,3 +1,4 @@
+// Domain: cards-store
 //cards/card_revision_repository の SQLite 版のテスト。ケースは card_revision_repository_cases.inc
 #include <lapilli/sqlite.hpp>
 

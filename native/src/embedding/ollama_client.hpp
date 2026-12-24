@@ -1,3 +1,4 @@
+// Domain: embedding
 #pragma once
 //ローカルの Ollama で埋め込みを作る (src/embedding/ollama-client.ts の移植)
 //  loopback の URL だけを受ける (センシティブな本文を外へ出さない)。/api/tags でモデルを確かめ、/api/embed で埋め込む。

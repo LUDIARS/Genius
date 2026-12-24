@@ -1,3 +1,4 @@
+// Domain: session-discard
 //Concordia のセッションの終わりの状態と、カードの元のセッション (test/ingest/ended-session-discard.test.ts の
 //ConcordiaSessionStatusClient の部分と、TranscriptSessionOrigins)
 #include <map>

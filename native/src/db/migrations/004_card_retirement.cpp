@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //migration 4: 置き換え先の無い retire のための clone_cards.retired_at (src/db/migrations/004-card-retirement.ts、
 //spec/feature/operations.md §5)。NULL = 活性 (既存行は backfill なしで活性のまま)。retire 済みだけを覆う部分索引
 #include "db/migrations/migrations.hpp"

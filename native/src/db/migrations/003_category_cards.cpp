@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //migration 3: カテゴリーの統制語彙・clone_cards.category・カードの改訂履歴 (src/db/migrations/003-category-cards.ts、
 //spec/feature/operations.md §1.1)。語彙の外の category は DB のトリガで止める (黙って受けない・書き換えない)
 #include "db/migrations/migrations.hpp"

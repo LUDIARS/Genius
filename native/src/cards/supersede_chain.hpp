@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //1 枚のカードの置き換えの履歴をたどる (src/cards/supersede-chain.ts の移植、spec/feature/operations.md §5)
 //  superseded_by は前向きには 1 本の鎖だが、複数のカードが同じ置き換え先を指せるので、後ろ向きは幅優先でたどる。

@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //LLM の出力 (JSON) を zod v4 のスキーマと同じ規則で検証するための部品
 //  json-completion は issue の path と code (enum なら受け付ける値も) を失敗の要約と訂正の指示に使うので、

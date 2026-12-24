@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 #include "commands/pg_migrate_command.hpp"
 
 #include <exception>

@@ -1,3 +1,4 @@
+// Domain: embedding
 #include "embedding/model_registry.hpp"
 
 #include <vector>

@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #include "questions/card_evidence.hpp"
 
 namespace gn::questions {

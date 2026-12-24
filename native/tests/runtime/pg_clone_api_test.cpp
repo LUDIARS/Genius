@@ -1,3 +1,4 @@
+// Domain: service-runtime
 //本物の service と PostgreSQL の上の HTTP API (test/api/clone-api.test.ts の移植)。埋め込み・公開の確認・判定・ingest だけが偽物
 //  要求の本文の誤り・応答の綴りの細かい所は gn.api.node_compat が Node 版と比べるので、ここは service までつないだ動きを見る
 #include <algorithm>

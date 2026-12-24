@@ -1,3 +1,4 @@
+// Domain: embedding
 #pragma once
 //ベクトルの検査と float32 リトルエンディアンへの符号化 (src/embedding/vector-codec.ts の移植)
 //  Node 版と同じバイト列にする (vec0 の列と embedding_cache の blob を両方の版で読めるように)

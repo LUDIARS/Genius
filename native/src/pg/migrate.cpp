@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #include "pg/migrate.hpp"
 
 #include <charconv>

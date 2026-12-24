@@ -1,3 +1,4 @@
+// Domain: distillation
 //json-completion の Node 版との互換 (spec/plan/cpp-port.md の W3)
 //native/tests/tools/json-completion-compat.ts が LLM の出力の並びごとに Node 版の結果 (取り出せた値・失敗の文面・頼み直しの
 //system prompt) を書き出す。C++ 版が同じ出力の並びで同じ結果を出すかを比べる。パスは ctest の fixture が GN_JSON_COMPLETION_COMPAT_JSON で渡す

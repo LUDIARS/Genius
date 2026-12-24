@@ -5,13 +5,13 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "/src/services/"
+      "pathPattern": "^src/services/"
     },
     {
-      "pathPattern": "/src/client/"
+      "pathPattern": "^src/client/"
     },
     {
-      "pathPattern": "/src/runtime/"
+      "pathPattern": "^src/runtime/"
     },
     {
       "namePattern": "[Nn]otify"
@@ -27,6 +27,12 @@
     },
     {
       "namePattern": "client"
+    },
+    {
+      "pathPattern": "(^|/)native/src/ingest/(?:concordia_run_notifier|create_run_notifier)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/ingest/(?:concordia_run_notifier_test|relay_factories_test)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"notification\" domain: Concordia chat notifications (POST /v1/chat) for failed/completed-with-errors runs, clean runs that generated questions, notify-failed logging, and active-learning delivery through the dedicated Genius channel. Never emits card/document bodies or absolute paths.",

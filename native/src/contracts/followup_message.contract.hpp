@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //C-7 format_outcome_followup_text(card, delay_days): 投稿はカードを名指すが situation・rationale・source_ref を載せず、
 //sensitive カードは judgment も載せない (src/contracts/followup-message.contract.ts の C++ 版)

@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 #pragma once
 //genius のコマンドの入口 (src/cli.ts の runCli の移植)。設定を読み、サブコマンドへ振り分ける
 #include <functional>

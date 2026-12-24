@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //id の一覧を 1 つの text[] の引数で渡す (pg::Params::text_array)。IN ($1, …) は 1 文の引数が Portus の上限
 //(db_max_params = 64) に掛かり、64 件を超える一覧を引けなかった (W4b-3a で見つけた。質問のキューの 1 ページは 200 件)
 #include <map>

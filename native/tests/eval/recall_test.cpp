@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 //test/eval-recall.test.ts の recall@8 の移植 (W4b-4)。gold の読み込みと CLI のケースは W5
 #include <string>
 #include <utility>

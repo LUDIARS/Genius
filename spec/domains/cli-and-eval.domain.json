@@ -5,13 +5,13 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "/src/cli"
+      "pathPattern": "^src/cli"
     },
     {
       "pathPattern": "/src/eval/"
     },
     {
-      "pathPattern": "/src/domain/"
+      "pathPattern": "^src/domain/"
     },
     {
       "namePattern": "cli"
@@ -35,7 +35,7 @@
       "pathPattern": "(^|/)src/eval/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "(^|/)src/stats/(?:.*/)?[^/]+$"
+      "pathPattern": "^src/stats/(?:.*/)?[^/]+$"
     },
     {
       "pathPattern": "(^|/)src/feedback/(?:.*/)?[^/]+$"
@@ -45,6 +45,12 @@
     },
     {
       "pathPattern": "(^|/)hooks/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/commands/(?:api_commands|backfill_commands|cli[a-z_]*|eval_command|mcp_command|(?:pg_)?migrate[a-z_]*_command|parse_args|process_io|serve_command)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/(?:commands|eval|feedback)/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"cli-and-eval\" domain: CLI entrypoint (query/ingest/stats/reembed/categorize) driving the running API, and recall evaluation (eval/gold.jsonl, npm run eval) with fail-fast on malformed gold or query failure.",

@@ -1,3 +1,4 @@
+// Domain: notification
 //外への口の組み立て (src/runtime/create-runtime.ts の createQuestionRelay・createElegantiaRoute・createRunNotifier と
 //src/outcome/create-outcome-followup-relay.ts)。無効は許すが、理由を 1 行出して黙らない
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #include "db/migrate.hpp"
 
 #include <set>

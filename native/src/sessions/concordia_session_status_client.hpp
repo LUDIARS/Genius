@@ -1,3 +1,4 @@
+// Domain: session-discard
 #pragma once
 //GET /v1/sessions/:id (Concordia の正本 src/api/sessions/lifecycle.ts) でセッションが終わったかを引く
 //(src/sessions/concordia-session-status.ts)。応答の session.status だけを読み、本文・イベントは使わない

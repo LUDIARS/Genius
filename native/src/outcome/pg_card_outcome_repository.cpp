@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "outcome/pg_card_outcome_repository.hpp"
 
 #include <algorithm>

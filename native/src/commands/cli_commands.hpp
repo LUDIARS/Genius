@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 #pragma once
 //genius のサブコマンド (src/cli.ts と src/commands/ の移植)。どれも終了コードを返し、失敗は例外 (引数の誤りは UsageError)
 //  HTTP のコマンドは動いているサーバの API を叩く。reembed・categorize・seats propose・outcome followup・outcome propose は

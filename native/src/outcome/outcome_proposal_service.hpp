@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //行動ログからの案の照会と確定 (spec/feature/outcome-lifelog.md §6・§7、W4c)。HTTP・CLI・「結果は?」の返信はどれもここを通る
 //  confirm: 案のとおり outcome にする。correct: 人の書いた内容で outcome にし、案は rejected (決めた verdict は残す)。

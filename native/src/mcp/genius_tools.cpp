@@ -1,3 +1,4 @@
+// Domain: external-supply
 #include "mcp/genius_tools.hpp"
 
 #include <utility>

@@ -1,3 +1,4 @@
+// Domain: elegantia-route
 #pragma once
 //Elegantia の outbox の状態 (src/elegantia/elegantia-outbox.ts の ELEGANTIA_OUTBOX_STATES)。
 //migration 012 の CHECK もここを正本にする。outbox 本体は W4 で移す

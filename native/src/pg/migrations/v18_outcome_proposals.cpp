@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //PostgreSQL 版の v18: 行動ログからの outcome の案 (spec/feature/outcome-lifelog.md §5.2)。PostgreSQL 版だけの版
 //  - card_outcome_proposals: 1 枚に 1 つの案。根拠は種類・日付・Memoria 側の id だけで、行動ログの本文は持たない。
 //    decided_verdict は人の決めた verdict (席の提案の decided_seat と同じ役)。案の当たり具合 (§7) をここから数える

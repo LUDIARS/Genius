@@ -1,3 +1,4 @@
+// Domain: elegantia-route
 #pragma once
 //POST /api/antipatterns のクライアント (src/elegantia/elegantia-client.ts の移植)
 //  Elegantia は同じ sourceRef を冪等に扱う (201 = 新規 / 200 = 既存) ので、outbox の再送で二重登録にはならない

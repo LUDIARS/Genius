@@ -1,3 +1,4 @@
+// Domain: configuration
 #include "config/load_config.hpp"
 
 #include <filesystem>

@@ -1,3 +1,4 @@
+// Domain: data-migration
 //移す値の綴りと、両側で比べるバイト列 (PostgreSQL の *send 関数と同じ形)
 #include <cmath>
 #include <limits>

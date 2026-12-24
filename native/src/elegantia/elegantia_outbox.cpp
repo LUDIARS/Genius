@@ -1,3 +1,4 @@
+// Domain: elegantia-route
 #include "elegantia/elegantia_outbox.hpp"
 
 namespace gn::elegantia {

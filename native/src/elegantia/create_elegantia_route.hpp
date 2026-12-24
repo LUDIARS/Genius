@@ -1,3 +1,4 @@
+// Domain: elegantia-route
 #pragma once
 //Elegantia 連携を組み立てる (src/runtime/create-runtime.ts の createElegantiaRoute の移植、spec/feature/elegantia-route.md)
 //  無効は許すが黙らない: 品質基準のカードが Elegantia に届かない状態を起動のログから読めるように 1 行出して nullptr を返す

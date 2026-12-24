@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //カードの型と上限値 (src/domain/card.ts の移植)。検証は card_schema.hpp
 //  domain / visibility などの統制語彙は文字列のまま持つ (DB・HTTP の値と同じ綴り)。値の検査は card_schema が行う

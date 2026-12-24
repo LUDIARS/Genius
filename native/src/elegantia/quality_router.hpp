@@ -1,3 +1,4 @@
+// Domain: elegantia-route
 #pragma once
 //判断カードのうち「製品の品質基準・実装のアンチパターン」に当たるものを Elegantia へ正式に登録する
 //(src/elegantia/quality-router.ts の移植、spec/feature/elegantia-route.md)

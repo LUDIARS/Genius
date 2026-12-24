@@ -1,3 +1,4 @@
+// Domain: embedding
 //test/reembed.test.ts の移植 (SQLite 版)。ケースは reembed_cases.inc
 #include "cards/card_repository.hpp"
 #include "embedding/embedding_cache.hpp"

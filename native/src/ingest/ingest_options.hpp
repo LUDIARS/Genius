@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #pragma once
 //ingest の options の検査と既定 (src/ingest/ingest-service.ts の normalizeOptions)
 #include <array>

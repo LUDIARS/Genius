@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #pragma once
 //検索 (src/query/query-service.ts の移植、W4b-4)
 //  埋め込みはローカルの Ollama だけ。API・MCP・hook の全経路がここへ集まるので、検索ミスの計測 (query_log) の記録点もここ 1 か所

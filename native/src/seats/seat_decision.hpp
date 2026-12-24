@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //席の提案に人間の確定 / 却下を当てる規則 (src/seats/seat-decision.ts、spec/feature/judgment-outcome.md §4.3)
 //  確定・却下できるのは proposed の提案だけ (二重確定で人の判断を上書きしない)

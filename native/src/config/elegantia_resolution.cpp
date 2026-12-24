@@ -1,3 +1,4 @@
+// Domain: configuration
 #include "config/elegantia_resolution.hpp"
 
 #include <filesystem>

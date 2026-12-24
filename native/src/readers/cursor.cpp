@@ -1,3 +1,4 @@
+// Domain: source-readers
 #include "readers/cursor.hpp"
 
 #include <cmath>

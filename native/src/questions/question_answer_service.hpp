@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #pragma once
 //Q7: 回答を判断のカードにし、質問が始めた整理を終える (src/questions/question-answer-service.ts の移植、
 //spec/feature/active-questioning.md §4、W4b-2)

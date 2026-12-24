@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //services-compat.ts の手順を PostgreSQL の上で動かし直す道具 (services の突き合わせと、データの移行のテストで使う)
 //  Replay は使い捨てのスキーマに全マイグレーションを当て、手順の JSON に書いた疎なベクトルで service と検索を動かす

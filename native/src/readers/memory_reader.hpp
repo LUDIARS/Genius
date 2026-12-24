@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //source "memory" のリーダ (src/readers/memory-reader.ts)
 #include "readers/markdown_directory_reader.hpp"

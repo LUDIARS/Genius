@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #pragma once
 //質問のキューの失敗の型 (src/questions/question-repository.ts・question-queue-repository.ts・question-answer-service.ts の移植)
 //  どれも黙って飛ばさずに型で分けて返す。HTTP の写し方 (404 / 409 / 400) は W5

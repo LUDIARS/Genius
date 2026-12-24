@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 //genius serve を通しで動かす: 本物の設定ファイル・PostgreSQL・ソケット。Ollama だけは偽物のサーバ (差し替えた fetch) と偽物の LLM
 #include <fstream>
 #include <memory>

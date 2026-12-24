@@ -1,3 +1,4 @@
+// Domain: session-discard
 //test/ingest/ended-session-discard.test.ts の移植 (W4a は findUnansweredTail だけ。取り込みと Concordia の部分は
 //ingest のサービスを移す段で足す)
 #include <memory>

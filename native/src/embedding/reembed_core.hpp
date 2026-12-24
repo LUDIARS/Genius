@@ -1,3 +1,4 @@
+// Domain: embedding
 #pragma once
 //埋め込みモデルの入れ替えの手順 (src/embedding/reembed.ts の移植)。SQLite 版 ReembedService と PostgreSQL 版 PgReembedService が使う
 //  1. 全カードの埋め込みを記憶へ作り切る (ここで失敗しても索引とモデルは古いまま)

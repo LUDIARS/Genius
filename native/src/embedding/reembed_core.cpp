@@ -1,3 +1,4 @@
+// Domain: embedding
 #include "embedding/reembed_core.hpp"
 
 namespace gn::embedding {

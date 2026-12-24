@@ -5,7 +5,7 @@
   "templateRules": [],
   "membership": [
     {
-      "pathPattern": "/src/ingest/"
+      "pathPattern": "^src/ingest/"
     },
     {
       "namePattern": "Ingest"
@@ -26,13 +26,22 @@
       "namePattern": "IngestRun"
     },
     {
-      "pathPattern": "(^|/)src/ingest/(?:.*/)?[^/]+$"
+      "pathPattern": "^src/ingest/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "(^|/)src/services/(?:.*/)?[^/]+$"
+      "pathPattern": "^src/services/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "(^|/)src/runtime/(?:.*/)?[^/]+$"
+      "pathPattern": "^src/runtime/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/ingest/(?:bounded_reader_calls|distillation_service_distiller|failure_classification|ingest_[a-z_]+|jsonl_ingest_logger|pg_ingest_[a-z_]+|run_notes)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/runtime/(?:post_ingest_pipeline)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/ingest/(?:failure_classification_test|(?:pg_)?ingest_[a-z_]+|jsonl_ingest_logger_test|transcript_fixture)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"ingest-pipeline\" domain: Orchestrates ingest runs: incremental cursor advance, running progress persistence, per-document failure isolation, ingest_failures persistence, --retry-failed, and completed-with-errors run status.",

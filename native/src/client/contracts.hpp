@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //Genius の HTTP API を外から使うときの入力と応答の約束 (src/client/{query,feedback,ingest-run}-contract.ts の移植)
 //  入力も応答も JSON の値のまま扱い、検証して決まった key の並びに整える。文面の頭には場所が付く ("cards.0.id: …")

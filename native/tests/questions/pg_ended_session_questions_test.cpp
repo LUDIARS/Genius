@@ -1,3 +1,4 @@
+// Domain: session-discard
 //終わったセッションの質問の掃除 (test/questions/ended-session-questions.test.ts の sweep の部分、PostgreSQL 版、W4b-3a)
 //  遅れて届いた答えを断るケース (UI / Discord) は W4b-2 の pg_question_queue_test と W4b-3b の Discord の中継で見る
 #include <map>

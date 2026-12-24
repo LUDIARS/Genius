@@ -1,3 +1,4 @@
+// Domain: configuration
 #include "config/config_schema.hpp"
 
 #include <cmath>

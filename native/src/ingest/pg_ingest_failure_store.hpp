@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #pragma once
 //失敗した文書 (ingest_failures) の PostgreSQL 版 (src/ingest/sqlite-ingest-failure-store.ts)。本文は残さない (operations.md §4)
 //  呼び出しごとに pool から接続を借りる。並びは failed_at、source、locator (source と locator はバイト順 = SQLite と同じ)

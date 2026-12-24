@@ -1,3 +1,4 @@
+// Domain: http-api
 //質問のキューの service と health の service (TS 版は API のテストの中で通しているので、service だけのケースは C++ 版で足したもの、W4b-4)
 #include <string>
 #include <vector>

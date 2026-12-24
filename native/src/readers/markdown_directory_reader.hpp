@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //Markdown のディレクトリを読む Tier 1 リーダの共通部分 (src/readers/markdown-directory-reader.ts)
 #include <string>

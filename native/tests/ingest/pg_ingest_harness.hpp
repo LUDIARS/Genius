@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #pragma once
 //IngestService を PostgreSQL の store で組むテストの枠 (TS 版のテストは SQLite の store で組む)
 #include <atomic>

@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //C-4 summarize_outcome_stats(rows, query): 合計が合い、記入 0 件の一致率は null、席の絞り込みはその席だけを残す
 //(src/contracts/outcome-stats.contract.ts の C++ 版)

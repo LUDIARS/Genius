@@ -1,3 +1,4 @@
+// Domain: service-runtime
 //test/runtime/shutdown-resources.test.ts の移植
 #include <stdexcept>
 #include <string>

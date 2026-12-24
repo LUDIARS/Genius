@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //設定から行動ログの案づくりを組み立てる (spec/feature/outcome-lifelog.md §5.1・§8、W4c)
 //  無効 (outcome.lifelog.enabled が false・sources.memoriaBaseUrl が null) なら理由を 1 行出して nullptr。

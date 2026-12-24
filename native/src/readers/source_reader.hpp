@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //取り込み元 (source) を読むリーダの共通の型 (src/readers/source-reader.ts)
 #include <array>

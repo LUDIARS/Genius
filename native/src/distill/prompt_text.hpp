@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //backend へ渡す prompt を 1 つの文字列にする
 //  Node 版は transcript を流したまま子プロセスの stdin や HTTP の本文へ書く。C++ 版は lapilli::process と portus::fetch が

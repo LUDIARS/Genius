@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //SQLite 版 v13 (001〜013 を当てた後) と同じ形の PostgreSQL のスキーマ
 //  型の写し方: 時刻 (epoch ms) と件数は BIGINT、REAL は DOUBLE PRECISION、BLOB は BYTEA、JSON の配列は TEXT のまま
 //  (Node 版と同じ JSON.stringify の綴りを持つため jsonb にしない) で `IS JSON ARRAY` を CHECK する (PostgreSQL 16 以上)。

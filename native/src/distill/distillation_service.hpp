@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //文書からカードを蒸留して保存する (src/distill/distillation-service.ts の移植)
 //  1. LLM にカードの候補を出させ、統制語彙の enum まで検証する (json-completion)

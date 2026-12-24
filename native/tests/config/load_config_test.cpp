@@ -1,3 +1,4 @@
+// Domain: configuration
 //test/config-loader.test.ts の移植 (ケース名は TS の it('…') と同じ)
 #include <filesystem>
 #include <fstream>

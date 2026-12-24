@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 //genius seats <propose|list|confirm|reject> (src/commands/seat-commands.ts の移植、spec/feature/judgment-outcome.md §4・§6)
 //  propose は categorize と同じく DB と判定の backend を直接使う。確定は人間の操作で、サーバの API を叩く
 //@implements SPEC-GENIUS-SEAT-TAG

@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //蒸留の prompt に入れるカテゴリの語彙 (src/distill/category-vocabulary.ts の移植)
 //  prompts/distill.md に語彙を直に書くと card_categories 表と別の正本になり、カテゴリを足したときに黙ってずれる

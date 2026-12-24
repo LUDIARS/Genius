@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //clone_cards の読み書き (src/cards/card-repository.ts の移植)
 //  - 検証・整形・置き換えの鎖の検査は cards/card_rules (PostgreSQL 版と同じ規則)

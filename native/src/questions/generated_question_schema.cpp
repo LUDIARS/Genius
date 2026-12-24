@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #include "questions/generated_question_schema.hpp"
 
 #include "distill/output_check.hpp"

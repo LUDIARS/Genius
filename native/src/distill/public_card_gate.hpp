@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //公開してよいカードかの 2 度目の確認 (src/distill/public-card-gate.ts の移植)
 //  public のカードだけを LLM の sensitive-check に通し、sensitive と言われたら sensitive に落とす。

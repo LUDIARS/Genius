@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //source "review" のリーダ (src/readers/review-reader.ts)
 //  プロジェクトごとの latest.json が指す日付ディレクトリの Markdown を文書にし、latest.json の中身を頭に付ける

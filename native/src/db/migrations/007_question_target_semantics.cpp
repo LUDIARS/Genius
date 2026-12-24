@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //migration 7: 質問の根拠の意味を分ける (src/db/migrations/007-question-target-semantics.ts)。
 //card-context (矛盾ペアの表示用、複数の質問に出てよい) と category を足し、重複排除は部分 UNIQUE 索引にする
 #include "db/migrations/migrations.hpp"

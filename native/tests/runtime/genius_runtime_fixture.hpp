@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #pragma once
 //genius の runtime を組み立てるテストの枠: 一時の設定と prompt・差し替えた Ollama・決まった答えを返す LLM。DB は使い捨てのスキーマ
 #include <atomic>

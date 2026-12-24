@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #include "db/sqlite_vec.hpp"
 
 #include <mutex>

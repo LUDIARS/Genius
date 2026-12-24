@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #include "ingest/pg_ingest_run_store.hpp"
 
 #include <stdexcept>

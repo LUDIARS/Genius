@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //PATCH によるカードの変更の監査記録 (src/cards/card-revision-repository.ts の移植)
 //  変えた列の名前だけを残し、値は残さない (センシティブな本文を改訂表へ増やさない、operations.md §2)

@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //cursor から次に読む文書の並びを決める (src/readers/batch.ts)
 //  Tier 1: cursor より新しいものを古い順に全部

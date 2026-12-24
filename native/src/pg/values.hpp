@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //PostgreSQL の文字列の値 ⇔ C++ の値 (gn::pg の文はどれも text 形式で送り、text 形式で受ける)
 //  - 整数は 10 進、浮動小数は往復で同じ値に戻る最短の綴り (std::to_chars)。NaN・無限大は送らない

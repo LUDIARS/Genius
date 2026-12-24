@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //行動ログから outcome の案を作る (spec/feature/outcome-lifelog.md §2 の [1]〜[3]、W4c)
 //  集める (Memoria) → 絞る (ローカルの埋め込み) → 案を作る (ローカルの LLM) → 保存。1 枚の失敗はその回の記録に数えて次のカードへ進み、

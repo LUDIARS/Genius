@@ -1,3 +1,4 @@
+// Domain: data-migration
 #pragma once
 //SQLite (版 13) から PostgreSQL へ移す表と列の一覧 (spec/plan/cpp-port-cutover.md の 3 章)
 //  並びは外部キーの親から。PostgreSQL 版だけの表 (genius_write_versions・card_outcome_proposals*) と、挿入順の列 seq は入れない

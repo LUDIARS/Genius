@@ -1,3 +1,4 @@
+// Domain: distillation
 //test/distill/prompt-calibration.test.ts の移植
 //  prompts/distill.md の見本 (```json の囲み) が DistilledCard の形と合っているか、出力を安定させる指示が
 //  消えていないかを見る。LLM は呼ばない

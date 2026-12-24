@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //migration 11: 判断の outcome 記録と席タグ (src/db/migrations/011-card-outcomes-and-seats.ts、spec/feature/judgment-outcome.md)。
 //すべて別の表で持ち、clone_cards には列を足さない。語彙と上限は domain/ が正本 (CHECK に二重に書かない)
 #include "db/migrations/migrations.hpp"

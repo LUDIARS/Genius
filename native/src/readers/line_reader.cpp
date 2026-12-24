@@ -1,3 +1,4 @@
+// Domain: source-readers
 #include "readers/line_reader.hpp"
 
 #include <cerrno>

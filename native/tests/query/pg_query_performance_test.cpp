@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 //test/performance/query-performance.test.ts の移植 (PostgreSQL 版、W4b-4)。ケース名は TS の it('…') と同じ
 //  本物の Ollama (bge-m3) が要るので、GENIUS_TEST_OLLAMA=1 のときだけ動かす (無ければ 77 = 「飛ばした」)
 #include <algorithm>

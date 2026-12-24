@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #pragma once
 //ingest の run (distill_runs) の PostgreSQL 版 (src/ingest/sqlite-ingest-stores.ts の SqliteIngestRunStore)
 //  status・error・失敗の件数・Elegantia の件数は notes の JSON に入れる (Node 版と同じ綴り)。呼び出しごとに pool から接続を借りる

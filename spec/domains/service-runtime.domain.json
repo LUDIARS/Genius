@@ -1,0 +1,19 @@
+{
+  "name": "service-runtime",
+  "description": "C++ 版の常駐プロセスの組み立て。main、各ドメインの実体の生成と接続、HTTP の受け口の起動、停止の合図と後始末を持つ。",
+  "presetRules": [],
+  "templateRules": [],
+  "membership": [
+    {
+      "pathPattern": "(^|/)native/src/main\\.cpp$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/runtime/(?:api_backend|genius_runtime|http_transport|shutdown_resources|stop_signal)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/(?:runtime|portus)/(?:.*/)?[^/]+$"
+    }
+  ],
+  "cardTemplate": "Summarise the \"service-runtime\" domain: C++ 版の常駐プロセスの組み立て。main、各ドメインの実体の生成と接続、HTTP の受け口の起動、停止の合図と後始末を持つ。",
+  "rationale": "全ドメインを束ねる最上層で、機能の規則は持たない。"
+}

@@ -1,3 +1,4 @@
+// Domain: service-runtime
 #include "runtime/stop_signal.hpp"
 
 #include <array>

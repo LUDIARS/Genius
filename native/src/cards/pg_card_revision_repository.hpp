@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //PATCH によるカードの変更の監査記録の PostgreSQL 版 (cards/card_revision_repository の SQLite 版と同じ約束、PG-b)
 //  同じミリ秒の中は記録した順 (v14 の seq。SQLite 版の rowid に当たる)

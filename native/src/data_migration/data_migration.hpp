@@ -1,3 +1,4 @@
+// Domain: data-migration
 #pragma once
 //Node 版の DB (SQLite、版 13) の中身を PostgreSQL へ移す (spec/plan/cpp-port-cutover.md の 3 章)
 //  - 元の DB は読むだけ。1 つの読み取りの transaction で読むので、途中の書き込みは混ざらない (それでも Node 版は止めてから使う)

@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //source "memoria" のリーダ (src/readers/memoria-reader.ts)
 //  loopback の Memoria の HTTP API を GET だけで読む: 日記は月ごとの一覧を全部の月について、

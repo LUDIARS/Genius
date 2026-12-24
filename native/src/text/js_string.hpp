@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //JavaScript の文字列操作を UTF-8 の std::string で同じ結果になるように行う
 //  zod の .trim() は String.prototype.trim (Unicode の空白 U+3000 なども落とす)、.max(n) は UTF-16 の符号単位で

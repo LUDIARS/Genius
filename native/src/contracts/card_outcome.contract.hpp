@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //C-1 to_card_outcome(row): 行が無い既存カードは null、行は card id と統制語彙の verdict を保つ
 //(src/contracts/card-outcome.contract.ts の C++ 版)

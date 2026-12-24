@@ -1,3 +1,4 @@
+// Domain: distillation
 #include "classify/classifier.hpp"
 
 namespace gn::classify {

@@ -1,3 +1,4 @@
+// Domain: embedding
 #pragma once
 //埋め込みの共通の型 (src/embedding/types.ts の移植)
 //  埋め込みは常にローカル (Ollama)。センシティブなテキストを外部の embedding API へ送らない (CLAUDE.md)

@@ -1,3 +1,4 @@
+// Domain: configuration
 #include "config/source_resolution.hpp"
 
 #include <stdexcept>

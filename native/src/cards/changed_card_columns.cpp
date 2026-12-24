@@ -1,3 +1,4 @@
+// Domain: cards-store
 #include "cards/changed_card_columns.hpp"
 
 namespace gn::cards {

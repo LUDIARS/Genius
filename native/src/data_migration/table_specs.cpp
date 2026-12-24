@@ -1,3 +1,4 @@
+// Domain: data-migration
 #include "data_migration/table_specs.hpp"
 
 namespace gn::data_migration {

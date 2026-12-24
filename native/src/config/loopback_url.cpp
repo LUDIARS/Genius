@@ -1,3 +1,4 @@
+// Domain: configuration
 #include "config/loopback_url.hpp"
 
 #include <array>

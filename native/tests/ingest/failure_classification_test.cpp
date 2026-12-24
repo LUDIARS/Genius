@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 //test/ingest/failure-classification.test.ts の移植
 //  C++ の例外はスタックを持たないので、TS 版の「スタックの先頭のフレーム (ファイル名:行:列)」は確かめない (4.6)。
 //  かわりに型の名前と入れ子の例外 (std::throw_with_nested) の型の名前を見る

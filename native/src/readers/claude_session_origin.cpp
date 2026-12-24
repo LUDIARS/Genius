@@ -1,3 +1,4 @@
+// Domain: session-discard
 #include "readers/claude_session_origin.hpp"
 
 #include <set>

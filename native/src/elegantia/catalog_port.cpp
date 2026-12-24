@@ -1,3 +1,4 @@
+// Domain: elegantia-route
 #include "elegantia/catalog_port.hpp"
 
 #include <cctype>
@@ -114,7 +115,7 @@ std::vector<Item> read_service_items(std::string_view catalog_text) {
 
 }
 
-int catalog_service_port(std::string_view catalog_text, std::string_view code) { return ::augur::invoke_observed(::augur::ContractSpec{"C-8", "395fd473", "src/elegantia/catalog_port.cpp:115"}, contracts::catalog_service_port_checks, [&]() -> int { /* augur-inject:contract-wrap:395fd473 */
+int catalog_service_port(std::string_view catalog_text, std::string_view code) { return ::augur::invoke_observed(::augur::ContractSpec{"C-8", "395fd473", "src/elegantia/catalog_port.cpp:116"}, contracts::catalog_service_port_checks, [&]() -> int { /* augur-inject:contract-wrap:395fd473 */
 	const std::string name(code);
 	//match は items の要素を指すので、items はループの後まで生きている変数に持つ
 	const std::vector<Item> items = read_service_items(catalog_text);

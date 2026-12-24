@@ -1,3 +1,4 @@
+// Domain: cards-store
 //cards/card_revision_repository の PostgreSQL 版のテスト (PG-b)。ケースは card_revision_repository_cases.inc (SQLite 版と同じ)
 #include "cards/pg_card_repository.hpp"
 #include "cards/pg_card_revision_repository.hpp"

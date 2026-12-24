@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //「active なカード」の SQL での唯一の定義 (src/cards/active-card-sql.ts の移植)
 //  カードは 3 つの独立した理由で active から外れる: 置き換え (superseded_by)・置き換え無しの退役 (retired_at)・

@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //例外の型の名前 (TS 版の error.name に当たる)。名前は型だけで決まり、文書の内容や what() を含まないので、警告に載せてよい
 #include <exception>

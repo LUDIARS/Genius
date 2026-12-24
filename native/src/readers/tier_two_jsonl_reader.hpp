@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //JSONL の transcript を読む Tier 2 リーダ (src/readers/tier-two-jsonl-reader.ts)
 #include <optional>

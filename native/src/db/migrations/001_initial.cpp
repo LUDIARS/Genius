@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //migration 1: 判断カードの初期スキーマ (src/db/migrations/001-initial.ts)。SQL の文面は TS と同じ (sqlite_master に残る文面を揃える)
 #include "db/migrations/migrations.hpp"
 

@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //migration 12: Elegantia 登録の outbox (src/db/migrations/012-elegantia-outbox.ts、spec/feature/elegantia-route.md §4)。
 //カード本文は持たない (送信時に clone_cards から読み直す)。未処理行だけを部分索引で引く
 #include "db/migrations/migrations.hpp"

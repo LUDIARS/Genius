@@ -1,3 +1,4 @@
+// Domain: session-discard
 #pragma once
 //カードの source_ref から元の Concordia のセッションを引く (src/sessions/transcript-session-origins.ts、operations.md §14)
 //  蒸留のカードの source_ref は "<source>:<locator>#card-sha256-..."。source が transcript を読めるリーダに当たるときだけ、その

@@ -1,3 +1,4 @@
+// Domain: embedding
 //embedding/model_registry の SQLite 版のテスト。ケースは model_registry_cases.inc
 #include "embedding/model_registry.hpp"
 #include "migrated_db.hpp"

@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 //test/outcome/outcome-followup.test.ts の配信の記録の部分の移植 (PostgreSQL 版、W4b-1)
 //  返信の読み方・窓・文面は outcome_followup_test.cpp。Discord への配信と取り込み (relay) は W4b-3 で移す
 #include <string>

@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //判断の後の行動ログを Memoria から集める (spec/feature/outcome-lifelog.md §3)
 //  期間はローカルの日付で 1 日ずつ読む。読める種類は全部読み、API が無い (404)・期間中のデータが 1 件も無い種類は

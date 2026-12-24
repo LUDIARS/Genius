@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //マイグレーションの一覧 (src/db/migrations/index.ts の移植)。1 本 = 1 ファイル (NNN_<名前>.cpp)
 #include <span>

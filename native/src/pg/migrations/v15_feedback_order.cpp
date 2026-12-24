@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //PostgreSQL 版の v15: 評価の新しい順 (recent) を SQLite 版と同じに並べるための足し分。PostgreSQL 版だけの版
 //  SQLite 版は同じ created_at の中を rowid の逆順で並べる。PostgreSQL には無いので、挿入順の連番の列を足す (v14 の改訂の seq と同じ)
 #include "pg/migrations/migrations.hpp"

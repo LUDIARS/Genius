@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //「結果は?」の配信 (OutcomeFollowupRelay) を PostgreSQL の repository につなぐ。ingest の後の処理と `genius outcome followup` が使う
 //  どの口も呼び出しごとに pool から接続を借りる。行動ログからの案の欄は、案づくりが設定で有効なときだけ付ける

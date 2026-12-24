@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 //行動ログからの案の保存・確定・当たり具合と、案づくりの全体 (偽の Memoria と偽の Ollama、spec/feature/outcome-lifelog.md §5〜§10、W4c)
 #include <algorithm>
 #include <memory>

@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //カードの改訂の記録の型と、DB に依らない規則 (SQLite 版と PostgreSQL 版の repository が同じものを使う)
 //  変えた列の名前だけを残し、値は残さない (センシティブな本文を改訂表へ増やさない、operations.md §2)

@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //「結果は?」への返信を outcome に読む (src/outcome/outcome-reply.ts、spec/feature/judgment-outcome.md §3.3)
 //  1 行目    一致 / 不一致 (英語の match / mismatch も可)。続けて結果を書いてよい

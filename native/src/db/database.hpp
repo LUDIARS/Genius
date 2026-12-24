@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //Genius の DB (data/genius.db) を開く。src/db/database.ts の移植
 //  - 開く前に sqlite-vec を登録する (Node 版の sqliteVec.load)

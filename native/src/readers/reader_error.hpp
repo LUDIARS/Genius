@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //リーダの失敗 (src/readers/reader-error.ts)。文面は "[<source>] <message>"
 #include <optional>

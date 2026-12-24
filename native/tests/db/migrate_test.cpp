@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //移植元: test/db-migrations.test.ts (describe "database migrations")。ケース名は TS の it('…') と同じ
 #include <algorithm>
 #include <cstdint>

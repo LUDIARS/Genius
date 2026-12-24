@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //clone_cards の読み書きの PostgreSQL 版 (cards/card_repository の SQLite 版と同じ約束・同じ規則、PG-b)
 //  - 検証・整形・置き換えの鎖の検査は cards/card_rules (SQLite 版と同じもの)

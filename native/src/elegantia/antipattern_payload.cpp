@@ -1,3 +1,4 @@
+// Domain: elegantia-route
 #include "elegantia/antipattern_payload.hpp"
 
 #include <cstddef>
@@ -43,7 +44,7 @@ std::string elegantia_source_ref(std::string_view card_id) {
 	return "genius:card:" + std::string(card_id);
 }
 
-ElegantiaAntipatternInput to_elegantia_antipattern(const domain::CloneCard& card) { return ::augur::invoke_observed(::augur::ContractSpec{"C-9", "b38a7356", "src/elegantia/antipattern_payload.cpp:44"}, contracts::to_elegantia_antipattern_checks, [&]() -> ElegantiaAntipatternInput { /* augur-inject:contract-wrap:b38a7356 */
+ElegantiaAntipatternInput to_elegantia_antipattern(const domain::CloneCard& card) { return ::augur::invoke_observed(::augur::ContractSpec{"C-9", "b38a7356", "src/elegantia/antipattern_payload.cpp:45"}, contracts::to_elegantia_antipattern_checks, [&]() -> ElegantiaAntipatternInput { /* augur-inject:contract-wrap:b38a7356 */
 	return {
 		elegantia_source_ref(card.id),
 		truncate(first_line(card.judgment), MAX_TITLE_LENGTH),

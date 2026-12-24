@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //蒸留の LLM が返すカードの検証 (src/distill/distillation-service.ts の buildCardArraySchema / buildMergeSchema)
 //  distilledCardSchema の category を統制語彙の enum に置き換えたもの。語彙の外のカテゴリは

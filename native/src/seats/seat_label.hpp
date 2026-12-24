@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //席の判定に渡すラベルと、判定が返したラベルの読み方 (src/seats/seat-label.ts、spec/feature/judgment-outcome.md §4.2)
 #include <optional>

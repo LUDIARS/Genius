@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //GENIUS_DATABASE_URL をテストの間だけ差し替える
 #include <cstdlib>

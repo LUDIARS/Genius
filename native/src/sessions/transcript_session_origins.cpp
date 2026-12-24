@@ -1,3 +1,4 @@
+// Domain: session-discard
 #include "sessions/transcript_session_origins.hpp"
 
 #include <utility>

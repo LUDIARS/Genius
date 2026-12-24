@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 //質問の型・入力の検証・LLM の出力の検証 (test/questions/question-queue.test.ts の splitCardPairId と、C++ 版で足したケース)
 #include <string>
 

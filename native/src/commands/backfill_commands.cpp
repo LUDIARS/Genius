@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 //DB と backend を直接使う埋め戻し: reembed・categorize
 #include "cards/pg_card_repository.hpp"
 #include "categories/pg_category_repository.hpp"

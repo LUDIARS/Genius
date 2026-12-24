@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #pragma once
 //ingest の run (src/ingest/ingest-service.ts)
 //  start は run を記録してすぐ返し、run はそれぞれ自分のスレッドで走る (Node 版の Promise に当たる)。source が重なる run は

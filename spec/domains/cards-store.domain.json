@@ -38,7 +38,19 @@
       "pathPattern": "(^|/)src/categories/(?:.*/)?[^/]+$"
     },
     {
-      "pathPattern": "(^|/)src/domain/(?:.*/)?[^/]+$"
+      "pathPattern": "^src/domain/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/domain/(?:card|card_schema|category|category_schema|distilled_card_json|feedback|safe_integer|validation_error)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/src/services/(?:card_promotion_rejected_error|card_service|categorize_backfill|pg_distillation_card_gateway)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/(?:cards|categories|domain)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "(^|/)native/tests/services/(?:card_service_fixture|compat_replay|node_compat_test|pg_(?:card_[a-z_]+|categorize_backfill)_test)\\.[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"cards-store\" domain: Card model, CardRepository, active-card SQL definition (superseded_by/retired_at/discarded_at), patch/supersede/retire logic, and revision auditing (clone_card_revisions).",

@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #include "questions/ingest_question_hook.hpp"
 
 #include <exception>

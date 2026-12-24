@@ -1,3 +1,4 @@
+// Domain: source-readers
 #pragma once
 //リーダのテストの道具: TS の test/fixtures/readers の場所とファイル書き出し
 #include <chrono>

@@ -1,3 +1,4 @@
+// Domain: source-readers
 #include "readers/channel_archive_reader.hpp"
 
 #include "readers/markdown.hpp"

@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //「結果は?」の配信の経路を組み立てる (src/outcome/create-outcome-followup-relay.ts の移植、spec/feature/judgment-outcome.md §3.4)
 //  無効は許すが黙らない: 補完質問と同じく理由を 1 行出して nullptr を返す。DB の口は呼び出し側 (配線) が渡す

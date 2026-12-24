@@ -1,3 +1,4 @@
+// Domain: embedding
 //test/embedding-client.test.ts の OllamaEmbeddingClient の部分の移植 (CachedEmbeddingClient の 2 件は embedding_cache_test)
 //  fetch は差し替える (Node 版の options.fetch と同じ)。実際の Ollama に繋ぐ 1 件 (GENIUS_TEST_OLLAMA=1 のときだけ) は移さない
 #include <string>

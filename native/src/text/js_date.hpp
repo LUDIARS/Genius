@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //Date.parse と Date のローカル時刻の読み方を Node (V8) と同じ値で行う
 //  受ける形は 2 つ (それ以外は std::nullopt = Date.parse の NaN。V8 の古い書式の解釈は全部はまねない):

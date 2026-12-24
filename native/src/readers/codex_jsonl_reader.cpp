@@ -1,3 +1,4 @@
+// Domain: source-readers
 #include "readers/codex_jsonl_reader.hpp"
 
 namespace gn::readers {

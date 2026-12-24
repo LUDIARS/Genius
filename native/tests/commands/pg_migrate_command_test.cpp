@@ -1,3 +1,4 @@
+// Domain: cli-and-eval
 //genius migrate --postgres (gn::commands::run_pg_migrate_command) を本物の PostgreSQL で確かめる
 #include <sstream>
 #include <string>

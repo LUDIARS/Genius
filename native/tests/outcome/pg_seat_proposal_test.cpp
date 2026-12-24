@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 //test/outcome/seat-proposal.test.ts の SeatProposalService の移植 (PostgreSQL 版、W4b-1)。ケース名は TS の it('…') と同じ
 //  席の語彙と planSeatDecision は seat_proposal_test.cpp
 #include <deque>

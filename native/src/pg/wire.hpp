@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //libpq の 1 往復 (Actio の postgres_wire と同じ方式)。どの待ちも同じ絶対の期限で切る (非同期の API と poll)
 #include <memory>

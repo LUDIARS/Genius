@@ -1,3 +1,4 @@
+// Domain: session-discard
 #pragma once
 //transcript の末尾の「人間の答えが無いまま終わった判断」を見つけて切り分ける (src/ingest/unanswered-tail.ts、
 //spec/feature/operations.md §14)

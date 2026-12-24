@@ -1,3 +1,4 @@
+// Domain: embedding
 #pragma once
 //埋め込みの記憶の、呼び出しごとに pool から接続を借りる版。HTTP のスレッドと ingest の run から同時に呼ばれる所で使う
 #include <optional>

@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //カテゴリの型と上限値 (src/domain/category.ts の移植)
 //  統制語彙そのものは card_categories 表が正本。ここに名前の一覧は持たない

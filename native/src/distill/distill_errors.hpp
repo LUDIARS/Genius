@@ -1,3 +1,4 @@
+// Domain: distillation
 #pragma once
 //蒸留のパイプラインが自分で組み立てた「管理された文面」を持つエラー (src/distill/distill-errors.ts の移植)
 //  失敗の分類はこの文面を ingest_failures や通知へ (切り詰めて) そのまま写してよい。

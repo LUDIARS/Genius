@@ -1,3 +1,4 @@
+// Domain: cards-store
 //categories/category_repository の PostgreSQL 版のテスト (PG-b)。ケースは category_repository_cases.inc (SQLite 版と同じ)
 #include "categories/pg_category_repository.hpp"
 #include "pg/migrate.hpp"

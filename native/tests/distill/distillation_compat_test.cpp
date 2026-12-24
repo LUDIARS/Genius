@@ -1,3 +1,4 @@
+// Domain: distillation
 //DistillationService の Node 版との突き合わせ (native/tests/tools/distillation-compat.ts が書いた期待値と比べる)
 //  用途ごとに出力を決めた偽の LLM と偽の保存先で C++ 版を動かし、LLM への依頼・保存したカード・置き換え・警告・
 //  結果か失敗の文面が Node 版と同じかを見る

@@ -1,3 +1,4 @@
+// Domain: distillation
 //test/distill/json-completion.test.ts の移植
 //  zod のスキーマの代わりに、同じ形を検べて zod と同じ issue (path と code、enum なら受け付ける値) を出す小さな検証を書く
 #include <algorithm>

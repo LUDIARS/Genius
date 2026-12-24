@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #include "ingest/ingest_types.hpp"
 
 #include <algorithm>

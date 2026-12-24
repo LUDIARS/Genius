@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //行動ログの出来事 (spec/feature/outcome-lifelog.md §3)。照合と判定の間だけ持ち、どこにも保存しない
 //  text はローカルの埋め込みとローカルの LLM にだけ渡す。Discord の発言の本文と生の座標は、ここに入れる時点で落とす

@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "outcome/lifelog/lifelog_event_mapping.hpp"
 
 #include <algorithm>

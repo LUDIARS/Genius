@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 //migration 6: 補完質問 (能動学習) の 3 表 (src/db/migrations/006-questions.ts、spec/feature/active-questioning.md §2.1)。
 //統制語彙 (gap_kind / status / target_kind / answered_via) は CHECK で止める
 #include "db/migrations/migrations.hpp"

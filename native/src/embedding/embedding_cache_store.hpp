@@ -1,3 +1,4 @@
+// Domain: embedding
 #pragma once
 //埋め込みの記憶の口 (SQLite 版 EmbeddingCache と PostgreSQL 版 PgEmbeddingCache が実装する)
 //  (モデル・次元・形式の版・本文の SHA-256) で覚える。壊れた値は読み直さずに EmbeddingError (黙って計算し直さない)

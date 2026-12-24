@@ -1,3 +1,4 @@
+// Domain: http-api
 #pragma once
 //死活と準備の状態 (src/services/health-service.ts の移植、spec/feature/operations.md §9、W4b-4)
 //  /healthz はこのプロセスが応答できているかだけを答える (I/O なし)。依存の遅さを生存の判定に混ぜると、生きているサービスを

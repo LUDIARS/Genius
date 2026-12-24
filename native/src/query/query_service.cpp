@@ -1,3 +1,4 @@
+// Domain: query-retrieval
 #include "query/query_service.hpp"
 
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: configuration
 #pragma once
 //genius.config.json (環境変数の上書き後) を検証して型付きの値にする (src/config/load-config.ts の
 //configSchema の移植)

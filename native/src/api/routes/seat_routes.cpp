@@ -1,3 +1,4 @@
+// Domain: http-api
 //席の提案と人間の確定 (spec/feature/judgment-outcome.md §4)
 //@implements SPEC-GENIUS-SEAT-TAG
 #include <algorithm>

@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #include "outcome/lifelog/proposal_completion.hpp"
 
 #include <algorithm>

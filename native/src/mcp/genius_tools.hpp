@@ -1,3 +1,4 @@
+// Domain: external-supply
 #pragma once
 //MCP の道具の呼び出し (src/mcp/create-server.ts の移植)。public のカードだけを、id・出典・時刻を落として返す。
 //失敗の中身は呼び出し元へ返さず、種類だけを診断 (標準エラー) に出す

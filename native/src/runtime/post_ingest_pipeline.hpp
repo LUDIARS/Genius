@@ -1,3 +1,4 @@
+// Domain: ingest-pipeline
 #pragma once
 //ingest の run の後の処理 (IngestQuestionHook) を設定から組む (src/runtime/create-runtime.ts の completionHook の部分)
 //  query_log の掃除 → 終わったセッションの質問の掃除 → 質問の生成 → Discord の中継 → 行動ログからの案 → 「結果は?」の配信

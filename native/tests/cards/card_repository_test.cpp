@@ -1,3 +1,4 @@
+// Domain: cards-store
 //test/cards-repository.test.ts の移植 (SQLite 版)。ケースは card_repository_cases.inc
 #include <string>
 

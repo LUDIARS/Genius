@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 //test/outcome/outcome-record.test.ts の CardOutcomeService の移植 (PostgreSQL 版、W4b-1)。ケース名は TS の it('…') と同じ
 //  toCardOutcome と summarizeOutcomeStats は outcome_record_test.cpp
 #include <string>

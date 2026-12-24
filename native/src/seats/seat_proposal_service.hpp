@@ -1,3 +1,4 @@
+// Domain: judgment-outcome
 #pragma once
 //S1-4: 既存のカードへ席を提案し、人間の確定を受ける (src/seats/seat-proposal-service.ts の移植、spec/feature/judgment-outcome.md §4、W4b-1)
 //  提案は判定 (AI)、確定は人間。このサービスはカードの席を自分では決めない

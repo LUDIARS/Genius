@@ -1,3 +1,4 @@
+// Domain: cards-store
 #pragma once
 //カテゴリの統制語彙の読み書き (src/categories/category-repository.ts の移植)
 //  card_categories 表が「どのカテゴリがあるか」の唯一の正本 (operations.md §1.1)。ほかの名前の一覧を正としない

@@ -1,3 +1,4 @@
+// Domain: native-foundation
 #pragma once
 //応答の本文を Response#json() と同じに読む: UTF-8 として復号し (不正なバイトは U+FFFD)、先頭の BOM を落として JSON.parse
 #include <string_view>

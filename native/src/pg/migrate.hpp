@@ -1,3 +1,4 @@
+// Domain: persistence-schema
 #pragma once
 //PostgreSQL 版のマイグレーションを順に当てる (SQLite 版 src/db/migrate.hpp と同じ約束)
 //  - schema_migrations に当てた版を記録し、当て済みの版は飛ばす (何度呼んでもよい)
