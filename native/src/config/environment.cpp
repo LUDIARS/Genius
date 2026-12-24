@@ -5,6 +5,10 @@
 #include <cstdlib>
 #include <utility>
 
+#ifdef _WIN32
+#include "text/malloc_text.hpp"
+#endif
+
 namespace gn::config {
 namespace {
 
@@ -14,9 +18,8 @@ std::optional<std::string> read_process_variable(const std::string& name) {
 	char* value = nullptr;
 	std::size_t length = 0;
 	if (_dupenv_s(&value, &length, name.c_str()) != 0 || value == nullptr) return std::nullopt;
-	std::string out(value);
-	std::free(value);
-	return out;
+	const text::MallocText owned(value);
+	return std::string(value);
 #else
 	const char* value = std::getenv(name.c_str());
 	if (value == nullptr) return std::nullopt;
