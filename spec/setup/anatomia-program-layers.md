@@ -47,3 +47,15 @@ node ../Anatomia/bin/anatomia.mjs domains program --repo .
 `unclassified: 0 module(s), 0 symbol(s)` になっていれば二層ゲートは通る。
 新しいディレクトリに実装を足したらこのコマンドを回して 0 を保つこと。
 ゲートではなくレンズなので、放置しても exit code は 0 のまま静かに増える。
+
+## 仕様への結び付け
+
+コードの `@implements SPEC-…` は、仕様の段落の末尾に付けた `{#SPEC-…}` を指す。
+`Traceability ID:` の行だけでは結ばれないので、次のように両方を 1 行に書き、前後を空ける。
+
+```md
+Traceability ID: `SPEC-GENIUS-OUTCOME-RECORD` {#SPEC-GENIUS-OUTCOME-RECORD}
+```
+
+ID の無い節は、見出しの文を `@spec <見出し>` に書いて指す。結び付きの無い関数を変えると、
+`anatomia verify` の `spec_linkage` が指摘する。

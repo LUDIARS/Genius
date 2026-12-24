@@ -1,4 +1,5 @@
 // Domain: source-readers
+//@spec 4. データソースと Tier
 #include "readers/registry.hpp"
 
 #include <stdexcept>

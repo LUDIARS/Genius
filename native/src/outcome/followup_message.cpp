@@ -1,4 +1,5 @@
 // Domain: judgment-outcome
+//@implements SPEC-GENIUS-OUTCOME-FOLLOWUP
 #include "outcome/followup_message.hpp"
 
 #include <cstddef>
@@ -21,7 +22,7 @@ std::string excerpt(const std::string& text) {
 
 }
 
-std::string format_outcome_followup_text(const domain::CloneCard& card, std::int64_t delay_days) { return ::augur::invoke_observed(::augur::ContractSpec{"C-7", "88071606", "src/outcome/followup_message.cpp:22"}, contracts::format_outcome_followup_text_checks, [&]() -> std::string { /* augur-inject:contract-wrap:88071606 */
+std::string format_outcome_followup_text(const domain::CloneCard& card, std::int64_t delay_days) { return ::augur::invoke_observed(::augur::ContractSpec{"C-7", "88071606", "src/outcome/followup_message.cpp:23"}, contracts::format_outcome_followup_text_checks, [&]() -> std::string { /* augur-inject:contract-wrap:88071606 */
 	const std::string judgment_line = card.visibility == "public"
 		? "判断: " + excerpt(card.judgment)
 		: std::string("判断: (sensitive のため本文は WebUI で確認してください)");

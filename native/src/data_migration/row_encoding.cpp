@@ -1,4 +1,5 @@
 // Domain: data-migration
+//@spec 3. データの移行の道具
 #include "data_migration/row_encoding.hpp"
 
 #include <bit>

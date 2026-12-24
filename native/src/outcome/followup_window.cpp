@@ -1,4 +1,5 @@
 // Domain: judgment-outcome
+//@implements SPEC-GENIUS-OUTCOME-FOLLOWUP
 #include "outcome/followup_window.hpp"
 
 #include <stdexcept>
@@ -15,7 +16,7 @@ constexpr std::int64_t MAX_DAYS = MAX_SAFE_INTEGER / DAY_MS;
 
 }
 
-FollowupWindow followup_due_window(std::int64_t now, std::int64_t delay_days, std::int64_t window_days) { return ::augur::invoke_observed(::augur::ContractSpec{"C-3", "ee0311b1", "src/outcome/followup_window.cpp:16"}, contracts::followup_due_window_checks, [&]() -> FollowupWindow { /* augur-inject:contract-wrap:ee0311b1 */
+FollowupWindow followup_due_window(std::int64_t now, std::int64_t delay_days, std::int64_t window_days) { return ::augur::invoke_observed(::augur::ContractSpec{"C-3", "ee0311b1", "src/outcome/followup_window.cpp:17"}, contracts::followup_due_window_checks, [&]() -> FollowupWindow { /* augur-inject:contract-wrap:ee0311b1 */
 	if (now < 0 || now > MAX_SAFE_INTEGER) throw std::out_of_range("now must be a non-negative integer");
 	if (delay_days < 1) throw std::out_of_range("delayDays must be >= 1");
 	if (window_days < 1) throw std::out_of_range("windowDays must be >= 1");

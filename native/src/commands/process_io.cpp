@@ -1,4 +1,5 @@
 // Domain: cli-and-eval
+//@spec 4.5 Windows
 #include "commands/process_io.hpp"
 
 #include "text/utf8_decode.hpp"

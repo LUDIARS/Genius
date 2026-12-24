@@ -14,7 +14,7 @@ Actio: `actio:101806d1-6a45-4454-9f50-f39fbfc3c800`
 
 ## 2. outcome (S1-1)
 
-Traceability ID: `SPEC-GENIUS-OUTCOME-RECORD`
+Traceability ID: `SPEC-GENIUS-OUTCOME-RECORD` {#SPEC-GENIUS-OUTCOME-RECORD}
 
 1 枚のカードに 1 つ。書き直しは上書き (最後の記入者・時刻が残る)。
 
@@ -60,7 +60,7 @@ Traceability ID: `SPEC-GENIUS-OUTCOME-RECORD`
 
 ## 3. 「結果は?」の後日配信 (S1-2)
 
-Traceability ID: `SPEC-GENIUS-OUTCOME-FOLLOWUP`
+Traceability ID: `SPEC-GENIUS-OUTCOME-FOLLOWUP` {#SPEC-GENIUS-OUTCOME-FOLLOWUP}
 
 ### 3.1 対象
 
@@ -104,7 +104,7 @@ Traceability ID: `SPEC-GENIUS-OUTCOME-FOLLOWUP`
 
 ## 4. 席タグ (S1-4)
 
-Traceability ID: `SPEC-GENIUS-SEAT-TAG`
+Traceability ID: `SPEC-GENIUS-SEAT-TAG` {#SPEC-GENIUS-SEAT-TAG}
 
 ### 4.1 語彙 (§7 の 9 席)
 
@@ -146,7 +146,7 @@ Traceability ID: `SPEC-GENIUS-SEAT-TAG`
 
 ## 5. 席別の一致率 (S1-3)
 
-Traceability ID: `SPEC-GENIUS-OUTCOME-STATS`
+Traceability ID: `SPEC-GENIUS-OUTCOME-STATS` {#SPEC-GENIUS-OUTCOME-STATS}
 
 `GET /api/clone/stats/outcome?seat=&from=&to=`
 

@@ -1,4 +1,5 @@
 // Domain: judgment-outcome
+//@implements SPEC-GENIUS-OUTCOME-LIFELOG
 #include "outcome/proposal_message.hpp"
 
 #include <array>

@@ -1,4 +1,5 @@
 // Domain: source-readers
+//@spec ingest_state — 増分カーソル
 #include "readers/batch.hpp"
 
 #include <algorithm>

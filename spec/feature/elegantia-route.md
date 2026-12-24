@@ -12,7 +12,7 @@ ingest で作った判断カードのうち、**製品の UX 品質基準・実�
 Elegantia にも正式項目として登録する。人の承認は挟まない。登録した項目は Revisor の
 レビュー観点・Augur のテスト項目の入力になる (各リポ側の責務)。
 
-Traceability ID: `SPEC-GENIUS-ELEGANTIA-ROUTE`
+Traceability ID: `SPEC-GENIUS-ELEGANTIA-ROUTE` {#SPEC-GENIUS-ELEGANTIA-ROUTE}
 
 ## 2. 不変条件
 

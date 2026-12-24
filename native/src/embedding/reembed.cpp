@@ -1,4 +1,5 @@
 // Domain: embedding
+//@spec トラブルシューティング) / Re-embedding
 #include "embedding/reembed.hpp"
 
 #include "db/savepoint.hpp"

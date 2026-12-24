@@ -1,4 +1,5 @@
 // Domain: native-foundation
+//@spec 4.6 意図した差
 #include "json/stringify.hpp"
 
 #include <cmath>

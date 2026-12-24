@@ -186,7 +186,7 @@ status: draft (2026-07-30 neco 方針決定の反映)
 
 ## 5. カード棚卸し WebUI (#7)
 
-Traceability ID: `SPEC-GENIUS-HTTP-ORIGIN-BOUNDARY`
+Traceability ID: `SPEC-GENIUS-HTTP-ORIGIN-BOUNDARY` {#SPEC-GENIUS-HTTP-ORIGIN-BOUNDARY}
 
 - Hono に `/ui/` を追加し、静的 SPA (ビルドレスの素の HTML+JS または Vite 静的出力)
   を配信する。Genius 自身は認証を持たない。
@@ -338,7 +338,7 @@ T7、T8 (UI) の 5 PR 程度を想定。実装は Codex 委託可 (fmt 必須・
 
 ## 9. 死活と準備状態の分離 (2026-08-12)
 
-Traceability ID: `SPEC-GENIUS-HEALTH-READINESS`
+Traceability ID: `SPEC-GENIUS-HEALTH-READINESS` {#SPEC-GENIUS-HEALTH-READINESS}
 
 `/healthz` は **フロントワーカー (HTTP プロセス) が応答できるか**だけを答える。
 カードも Ollama も見ない。依存込みの判定は `/readyz` に分ける。
@@ -364,7 +364,7 @@ uptime_ratio 0.11)。**依存の遅さを生存判定に混ぜると、生きて
 
 ## 10. 頻出カードグループのキャッシュ (2026-08-12)
 
-Traceability ID: `SPEC-GENIUS-CARD-GROUP-CACHE`
+Traceability ID: `SPEC-GENIUS-CARD-GROUP-CACHE` {#SPEC-GENIUS-CARD-GROUP-CACHE}
 
 「カードグループ」= ある絞り込み条件が選ぶカードの並び (一覧 1 ページ分)。
 同じ条件が繰り返し引かれる形 (WebUI の再表示、ページ送りの往復、決まったカテゴリを
@@ -385,7 +385,7 @@ Traceability ID: `SPEC-GENIUS-CARD-GROUP-CACHE`
 
 ## 11. running 中の進捗可視化 (2026-08-26)
 
-Traceability ID: `SPEC-GENIUS-INGEST-RUN-PROGRESS`
+Traceability ID: `SPEC-GENIUS-INGEST-RUN-PROGRESS` {#SPEC-GENIUS-INGEST-RUN-PROGRESS}
 
 現状の問題: `IngestRunStore.create()` は `distill_runs.files_processed` を 0 で
 INSERT し、`finish()`/`fail()` (run 完了時) までこの値を更新しない。したがって
@@ -410,7 +410,7 @@ delegation の polling) からは「進捗ゼロで停滞している」よう�
 
 ## 12. dist 鮮度チェック (2026-08-29)
 
-Traceability ID: `SPEC-GENIUS-BUILD-FRESHNESS`
+Traceability ID: `SPEC-GENIUS-BUILD-FRESHNESS` {#SPEC-GENIUS-BUILD-FRESHNESS}
 
 現状の問題: 上記 §11 の fix (commit 3313e33/4152037, 2026-08-26 main マージ) を
 反映した後も、2026-08-29 の日次 ingest run (`01M17EW8CHDEZA7C2FEYAZ21NP`) で
@@ -448,7 +448,7 @@ DB を直接 SELECT して `dist/` のファイル時刻と突き合わせない
 
 ## 13. reader I/O のタイムアウト (2026-09-01)
 
-Traceability ID: `SPEC-GENIUS-INGEST-READER-IO-TIMEOUT`
+Traceability ID: `SPEC-GENIUS-INGEST-READER-IO-TIMEOUT` {#SPEC-GENIUS-INGEST-READER-IO-TIMEOUT}
 
 現状の問題: 2026-09-01 の Tier1 run (`01M1CKP6D2EG2TPD2S0EPG0SNA`) は
 `filesProcessed=0` のまま 6 分超無進行、`logs/ingest.jsonl` と stderr の
@@ -490,7 +490,7 @@ Memoria reader の fetch 30 秒)。しかし `IngestService#ingestSource` の
 
 ## 14. 終了したセッション由来の未回答判断の discard (2026-11-24)
 
-Traceability ID: `SPEC-GENIUS-ENDED-SESSION-DISCARD`
+Traceability ID: `SPEC-GENIUS-ENDED-SESSION-DISCARD` {#SPEC-GENIUS-ENDED-SESSION-DISCARD}
 
 neco 指示 (2026-11-24): 「すでに終了したセッション (現状管制が持つアクティブでない
 セッション) の判断カードは捨ててよい」「Genius の ingest でも問題になってた。そっちの

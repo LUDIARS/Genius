@@ -1,4 +1,5 @@
 // Domain: embedding
+//@spec トラブルシューティング) / Re-embedding
 #include "embedding/reembed_core.hpp"
 
 namespace gn::embedding {

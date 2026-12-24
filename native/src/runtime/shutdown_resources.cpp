@@ -1,4 +1,5 @@
 // Domain: service-runtime
+//@spec 4.4 非同期処理
 #include "runtime/shutdown_resources.hpp"
 
 #include <exception>

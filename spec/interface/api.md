@@ -58,7 +58,7 @@
 
 ### 補完質問 (`/api/clone/questions`)
 
-Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-HTTP`
+Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-HTTP` {#SPEC-GENIUS-ACTIVE-QUESTION-HTTP}
 
 `spec/feature/active-questioning.md` §3.1・§4。loopback 限定なので sensitive な
 質問もそのまま返す。**公開 export には一切出さない。**
