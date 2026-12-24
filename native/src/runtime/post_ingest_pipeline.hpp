@@ -56,6 +56,7 @@ struct PostIngestPipelineOptions {
 	log::WarningSink warning_sink{};
 };
 
+// Thread-safety: on_run_completed は thread-safe で、1 本ずつ流す (その中から on_run_completed を呼ばない)。
 class PostIngestPipeline final : public ingest::IngestCompletionHook {
 public:
 	explicit PostIngestPipeline(PostIngestPipelineOptions options);

@@ -4,6 +4,8 @@
 //  GN_NODE_DB    … Node 版が全マイグレーションを当てた DB (vec の行入り)
 //  GN_NODE_DB_V8 … Node 版が版 8 までを当て、旧版の行を入れた DB
 //既存の data/genius.db を移行作業なしで引き継ぐための確認 (spec/plan/cpp-port.md の 4.1)
+#include <array>
+#include <bit>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
@@ -44,7 +46,7 @@ std::vector<std::uint8_t> unit2(float x, float y) {
 	v[1] = y;
 	std::vector<std::uint8_t> bytes(v.size() * sizeof(float));
 	for (std::size_t i = 0; i < v.size(); ++i) {
-		const auto* raw = reinterpret_cast<const std::uint8_t*>(&v[i]);
+		const auto raw = std::bit_cast<std::array<std::uint8_t, sizeof(float)>>(v[i]);
 		for (std::size_t b = 0; b < sizeof(float); ++b) bytes[i * sizeof(float) + b] = raw[b];
 	}
 	return bytes;

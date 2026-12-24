@@ -190,8 +190,21 @@ inline void set_present(Value& out, const char* key, const std::optional<std::op
 }
 
 inline api::ApiServices FakeApi::services() {
-	using namespace fake;
+	using fake::failing;
+	using fake::require_existing;
+	using fake::require_open_card;
+	using fake::card_of;
+	using fake::summary_of;
+	using fake::outcome_of;
+	using fake::feedback_entry;
+	using fake::question_of;
+	using fake::question_failure;
+	using fake::run_of;
+	using fake::seat_of;
+	using fake::proposal_of;
+	using fake::set_present;
 	using api::to_json;
+	using json::Value;
 	api::ApiServices out;
 	out.health.ready = [this] {
 		return services::ReadinessStatus{ .ok = ready, .model = "bge-m3", .cards = 12, .ollama = ready, .build_stale = false };

@@ -185,18 +185,21 @@ GN_TEST("defaults notify to disabled and honors the documented override") {
 GN_TEST("defaults the optional service sections when absent") {
 	TempDir directory;
 	const auto config = load_config(at(write_config(directory.path())));
-	GN_CHECK((config.questions == gn::config::QuestionsConfig{ true, 5, 20, 0.5, 0.5, true, std::nullopt }));
-	GN_CHECK((config.contradiction == gn::config::ContradictionConfig{ 0.85, 0.5 }));
-	GN_CHECK((config.query_log == gn::config::QueryLogConfig{ true, 30 }));
-	GN_CHECK((config.feedback == gn::config::FeedbackConfig{ 3, 0.6 }));
-	GN_CHECK((config.card_group_cache == gn::config::CardGroupCacheConfig{ 2, 64 }));
-	GN_CHECK((config.outcome == gn::config::OutcomeConfig{ true, 14, 7, 3, { false, "test-local-model", 30, 0.35 } }));
+	GN_CHECK((config.questions == gn::config::QuestionsConfig{ .enabled = true, .max_per_run = 5, .max_open = 20, .low_confidence_below = 0.5,
+		.retrieval_miss_below = 0.5, .discord_enabled = true, .decider_discord_user_id = std::nullopt }));
+	GN_CHECK((config.contradiction == gn::config::ContradictionConfig{ .situation_similarity_min = 0.85, .judgment_similarity_max = 0.5 }));
+	GN_CHECK((config.query_log == gn::config::QueryLogConfig{ .enabled = true, .retention_days = 30 }));
+	GN_CHECK((config.feedback == gn::config::FeedbackConfig{ .minimum_poor = 3, .poor_ratio = 0.6 }));
+	GN_CHECK((config.card_group_cache == gn::config::CardGroupCacheConfig{ .hot_threshold = 2, .max_entries = 64 }));
+	GN_CHECK((config.outcome == gn::config::OutcomeConfig{ .followup_enabled = true, .followup_delay_days = 14, .followup_window_days = 7, .max_per_run = 3,
+		.lifelog = { .enabled = false, .model = "test-local-model", .max_evidence = 30, .min_similarity = 0.35 } }));
 }
 
 GN_TEST("leaves the Elegantia route disabled when the section is absent") {
 	TempDir directory;
 	const auto config = load_config(at(write_config(directory.path())));
-	GN_CHECK((config.elegantia == gn::config::ElegantiaConfig{ std::nullopt, std::nullopt, 0.7, 10'000, 50 }));
+	GN_CHECK((config.elegantia == gn::config::ElegantiaConfig{ .base_url = std::nullopt, .catalog_path = std::nullopt, .threshold = 0.7,
+		.timeout_ms = 10'000, .max_per_run = 50 }));
 }
 
 GN_TEST("resolves the Elegantia port from the owning Excubitor catalog") {

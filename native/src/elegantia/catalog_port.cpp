@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "config/errors.hpp"
+#include "text/ascii_integer.hpp"
 #include "text/js_string.hpp"
 #include "augur/contract_runtime.hpp" /* augur-inject:import:fa2403c4 */
 #include "../contracts/catalog_port.contract.hpp" /* augur-inject:contract-predicate:e7e87561 */
@@ -115,7 +116,7 @@ std::vector<Item> read_service_items(std::string_view catalog_text) {
 
 }
 
-int catalog_service_port(std::string_view catalog_text, std::string_view code) { return ::augur::invoke_observed(::augur::ContractSpec{"C-8", "395fd473", "src/elegantia/catalog_port.cpp:116"}, contracts::catalog_service_port_checks, [&]() -> int { /* augur-inject:contract-wrap:395fd473 */
+int catalog_service_port(std::string_view catalog_text, std::string_view code) { return ::augur::invoke_observed(::augur::ContractSpec{"C-8", "395fd473", "src/elegantia/catalog_port.cpp:117"}, contracts::catalog_service_port_checks, [&]() -> int { /* augur-inject:contract-wrap:395fd473 */
 	const std::string name(code);
 	//match は items の要素を指すので、items はループの後まで生きている変数に持つ
 	const std::vector<Item> items = read_service_items(catalog_text);
@@ -137,10 +138,10 @@ int catalog_service_port(std::string_view catalog_text, std::string_view code) {
 	if (digits.size() > 1 && digits.front() == '0') {
 		throw ConfigError("Excubitor catalog service \"" + name + "\" has a port with a leading zero (ambiguous: YAML 1.1 reads it as octal)");
 	}
-	//桁数で先に範囲外を見る (stol の桁あふれを避ける)
-	const long port = digits.size() > 5 ? 0 : std::stol(std::string(digits));
+	//空と、int に収まらない桁数も範囲外として断る
+	const int port = text::parse_ascii_integer<int>(digits).value_or(0);
 	if (port < 1 || port > 65535) throw ConfigError("Excubitor catalog service \"" + name + "\" has an out-of-range port");
-	return static_cast<int>(port);
+	return port;
 }, catalog_text, code); /* augur-inject:contract-end:395fd473 */ }
 
 }

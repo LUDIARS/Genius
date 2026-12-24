@@ -1,12 +1,15 @@
 // Domain: embedding
 //埋め込みの記憶の PostgreSQL 版のテスト (PG-c)。ケースは embedding_cache_cases.inc (SQLite 版と同じ)
+#include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "embedding/pg_embedding_cache.hpp"
 #include "pg/migrate.hpp"
 #include "pg/values.hpp"
 #include "pg_test_database.hpp"
+#include "text/ascii_integer.hpp"
 
 namespace {
 
@@ -45,7 +48,7 @@ struct Fixture {
 		const std::string value = session.query("SELECT encode(embedding, 'hex') FROM embedding_cache WHERE model = $1 AND dim = $2 AND text_sha256 = $3",
 			params.views()).at(0).at(0).value();
 		std::vector<std::uint8_t> bytes;
-		for (std::size_t i = 0; i + 1 < value.size(); i += 2) bytes.push_back(static_cast<std::uint8_t>(std::stoi(value.substr(i, 2), nullptr, 16)));
+		for (std::size_t i = 0; i + 1 < value.size(); i += 2) bytes.push_back(gn::text::parse_ascii_integer<std::uint8_t>(std::string_view(value).substr(i, 2), 16).value());
 		return bytes;
 	}
 };

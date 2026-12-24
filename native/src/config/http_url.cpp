@@ -5,6 +5,7 @@
 #include <string>
 
 #include "config/errors.hpp"
+#include "text/ascii_integer.hpp"
 
 namespace gn::config {
 namespace {
@@ -52,7 +53,7 @@ bool is_ipv4_part(std::string_view part) {
 	if (part.empty() || part.size() > 3) return false;
 	for (const char c : part) if (!is_digit(c)) return false;
 	if (part.size() > 1 && part[0] == '0') return false;
-	return std::stoi(std::string(part)) <= 255;
+	return text::parse_ascii_integer<int>(part).value_or(256) <= 255;
 }
 
 bool is_canonical_ipv4(std::string_view host) {

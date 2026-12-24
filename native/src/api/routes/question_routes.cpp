@@ -2,6 +2,8 @@
 //レビューの画面のための質問のキュー (spec/feature/active-questioning.md §3.1)
 //  回答は loopback からしか来ないので answered_via は ui に決める (Discord の回答は別の経路で記録し、ここを通らない)
 //@implements SPEC-GENIUS-ACTIVE-QUESTION-HTTP
+#include <concepts>
+
 #include "api/dto.hpp"
 #include "api/routes/route_support.hpp"
 #include "api/routes/routes.hpp"
@@ -16,7 +18,7 @@ using json::Value;
 constexpr std::int64_t MAX_QUESTION_LIST_LIMIT = 200;
 
 //断った理由の文面はそのまま返す (画面が見せる)。閉じた質問・待ちの回答の置き換え・矛盾の勝ちカードの誤りは 409
-template <class Handler>
+template <std::invocable Handler>
 ApiResponse question_scoped(Handler handler) {
 	try {
 		return handler();

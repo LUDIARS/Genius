@@ -13,6 +13,7 @@
 #include "json/parse.hpp"
 #include "json/stringify.hpp"
 #include "json/v8_parse_error.hpp"
+#include "text/ascii_integer.hpp"
 #include "text/js_date.hpp"
 #include "text/js_number.hpp"
 
@@ -48,8 +49,8 @@ GN_TEST("formats doubles exactly as String(number)") {
 	const auto data = expectations();
 	std::size_t checked = 0;
 	for (const auto& item : data.find("doubles")->as_array()) {
-		const auto bits = std::stoull(item.find("bits")->as_string(), nullptr, 16);
-		const double value = std::bit_cast<double>(static_cast<std::uint64_t>(bits));
+		const auto bits = gn::text::parse_ascii_integer<std::uint64_t>(item.find("bits")->as_string(), 16).value();
+		const double value = std::bit_cast<double>(bits);
 		const auto& expected = item.find("text")->as_string();
 		const auto actual = show(value);
 		if (actual != expected) throw gn::test::Failure("String(0x" + item.find("bits")->as_string() + "): C++ " + actual + ", Node " + expected);

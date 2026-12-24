@@ -39,8 +39,8 @@ inline bool starts_ci(std::string_view s, std::string_view word) {
 }
 
 inline const auto parse_outcome_reply_checks = augur::post_only([](const std::expected<gn::outcome::OutcomeReply, std::string>& result, std::string_view text, std::string_view) -> augur::Verdict {
-	using namespace outcome_reply_detail;
-	const std::string first = first_line(text);
+	using outcome_reply_detail::starts_ci;
+	const std::string first = outcome_reply_detail::first_line(text);
 	const char* expected = (first.starts_with("不一致") || starts_ci(first, "mismatch")) ? "mismatch"
 		: (first.starts_with("一致") || starts_ci(first, "match")) ? "match" : nullptr;
 	if (!result) return augur::pass();

@@ -1,6 +1,7 @@
 // Domain: persistence-schema
 #include "db/migrate.hpp"
 
+#include <concepts>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -41,7 +42,7 @@ bool foreign_keys_enabled(Database& database) {
 }
 
 //foreign_keys を止めて body を動かし、どの経路でも元に戻す (Node 版の withForeignKeysSuspended)
-template <class F>
+template <std::invocable F>
 void with_foreign_keys_suspended(Database& database, F&& body) {
 	const bool was_enabled = foreign_keys_enabled(database);
 	if (!was_enabled) {

@@ -33,6 +33,7 @@ struct ElegantiaQualityRouterOptions {
 	log::WarningSink warning_sink;	//空なら stderr
 };
 
+// Thread-safety: thread-safe。flush は 1 本ずつ流す。flush の中から flush を呼ばない。
 class ElegantiaQualityRouter final : public SavedCardSink, public ingest::IngestElegantiaRoute {
 public:
 	//card_by_id か sink が空なら std::invalid_argument

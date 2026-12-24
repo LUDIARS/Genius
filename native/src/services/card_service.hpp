@@ -44,6 +44,7 @@ struct CardServiceOptions {
 	cards::CardGroupCacheOptions group_cache{};
 };
 
+// Thread-safety: thread-safe。変わる状態は groups_ だけで、groups_mutex_ で守る。DB は呼び出しごとに接続を 1 本借りる。
 class CardService final : public questions::QuestionCardPort {
 public:
 	explicit CardService(CardServiceOptions options);

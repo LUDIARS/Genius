@@ -2,6 +2,8 @@
 //gn::db::open_database (src/db/database.ts の移植) と sqlite-vec の静的登録
 //移植元に専用の TS テストは無い (openDatabase は test/db-migrations.test.ts などが前提として使う)。
 //Node 版の openDatabase が設定する PRAGMA と vec0 の振る舞いをここで固定する
+#include <array>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <filesystem>
@@ -33,7 +35,7 @@ std::int64_t pragma_int(Database& db, const std::string& name) {
 std::vector<std::uint8_t> encode(const std::vector<float>& values) {
 	std::vector<std::uint8_t> bytes(values.size() * sizeof(float));
 	for (std::size_t i = 0; i < values.size(); ++i) {
-		const auto* raw = reinterpret_cast<const std::uint8_t*>(&values[i]);
+		const auto raw = std::bit_cast<std::array<std::uint8_t, sizeof(float)>>(values[i]);
 		for (std::size_t b = 0; b < sizeof(float); ++b) bytes[i * sizeof(float) + b] = raw[b];
 	}
 	return bytes;

@@ -1,6 +1,8 @@
 // Domain: persistence-schema
 //移植元: test/db-migrations.test.ts (describe "database migrations")。ケース名は TS の it('…') と同じ
 #include <algorithm>
+#include <array>
+#include <bit>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -59,7 +61,7 @@ std::optional<IndexInfo> find_index(Database& db, const std::string& table, cons
 	std::optional<IndexInfo> found;
 	db.prepare("PRAGMA index_list('" + table + "')").for_each([&](const Statement& row) {
 		//列は seq, name, unique, origin, partial
-		if (row.column_text(1) == name) found = IndexInfo{ row.column_text(1), row.column_int64(2), row.column_int64(4) };
+		if (row.column_text(1) == name) found = IndexInfo{ .name = row.column_text(1), .unique = row.column_int64(2), .partial = row.column_int64(4) };
 	});
 	return found;
 }
@@ -70,7 +72,7 @@ std::vector<std::uint8_t> vector2(float first, float second) {
 	values[1] = second;
 	std::vector<std::uint8_t> bytes(values.size() * sizeof(float));
 	for (std::size_t i = 0; i < values.size(); ++i) {
-		const auto* raw = reinterpret_cast<const std::uint8_t*>(&values[i]);
+		const auto raw = std::bit_cast<std::array<std::uint8_t, sizeof(float)>>(values[i]);
 		for (std::size_t b = 0; b < sizeof(float); ++b) bytes[i * sizeof(float) + b] = raw[b];
 	}
 	return bytes;
