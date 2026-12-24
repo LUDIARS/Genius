@@ -1,4 +1,5 @@
 // Domain: http-api
+//@spec HTTP API (port 4230, Hono)
 #include "api/router.hpp"
 
 #include <utility>

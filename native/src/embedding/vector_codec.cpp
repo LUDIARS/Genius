@@ -1,4 +1,5 @@
 // Domain: embedding
+//@spec clone_vec — ベクトル索引
 #include "embedding/vector_codec.hpp"
 
 #include <bit>

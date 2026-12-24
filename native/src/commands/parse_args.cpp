@@ -1,4 +1,5 @@
 // Domain: cli-and-eval
+//@spec Genius API / 設定 / CLI
 #include "commands/parse_args.hpp"
 
 #include <algorithm>

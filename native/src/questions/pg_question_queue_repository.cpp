@@ -1,4 +1,5 @@
 // Domain: active-questioning
+//@implements SPEC-GENIUS-ACTIVE-QUESTION-QUEUE
 #include "questions/pg_question_queue_repository.hpp"
 
 #include <algorithm>

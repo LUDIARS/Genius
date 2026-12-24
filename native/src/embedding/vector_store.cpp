@@ -1,4 +1,5 @@
 // Domain: embedding
+//@spec clone_vec — ベクトル索引
 #include "embedding/vector_store.hpp"
 
 #include "cards/active_card_sql.hpp"

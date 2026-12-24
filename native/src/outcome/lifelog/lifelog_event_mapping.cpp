@@ -1,4 +1,5 @@
 // Domain: judgment-outcome
+//@implements SPEC-GENIUS-OUTCOME-LIFELOG
 #include "outcome/lifelog/lifelog_event_mapping.hpp"
 
 #include <algorithm>

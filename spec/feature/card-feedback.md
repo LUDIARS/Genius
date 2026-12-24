@@ -63,7 +63,7 @@ CREATE TABLE card_feedback (
 
 ## 4. アーカイブ規則
 
-Traceability ID: `SPEC-GENIUS-CARD-FEEDBACK-ARCHIVE`
+Traceability ID: `SPEC-GENIUS-CARD-FEEDBACK-ARCHIVE` {#SPEC-GENIUS-CARD-FEEDBACK-ARCHIVE}
 
 `great` / `good` / `poor` の実数だけを数える (`not-in-case` は除外)。
 
@@ -90,7 +90,7 @@ archive if  poor >= feedback.minimumPoor  AND  poorRatio >= feedback.poorRatio
 
 ## 5. 送信経路
 
-Traceability ID: `SPEC-GENIUS-CARD-FEEDBACK-HTTP`
+Traceability ID: `SPEC-GENIUS-CARD-FEEDBACK-HTTP` {#SPEC-GENIUS-CARD-FEEDBACK-HTTP}
 
 利用側がどの経路でも同じ語彙で返せるようにする。
 
@@ -110,7 +110,7 @@ Traceability ID: `SPEC-GENIUS-CARD-FEEDBACK-HTTP`
 
 ## 6. 表示
 
-Traceability ID: `SPEC-GENIUS-CARD-FEEDBACK-UI`
+Traceability ID: `SPEC-GENIUS-CARD-FEEDBACK-UI` {#SPEC-GENIUS-CARD-FEEDBACK-UI}
 
 カード一覧 / 詳細の DTO に集計だけを載せる (`great` / `good` / `poor` / `notInCase` の
 件数)。note は載せない。集計は一覧 1 回につき 1 本のグループ集計で引き、

@@ -1,4 +1,5 @@
 // Domain: cards-store
+//@implements SPEC-GENIUS-CARD-FEEDBACK-ARCHIVE
 #include "feedback/archive_policy.hpp"
 
 #include <cmath>

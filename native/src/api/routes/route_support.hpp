@@ -1,4 +1,5 @@
 // Domain: http-api
+//@spec HTTP API (port 4230, Hono)
 #pragma once
 //経路に共通の読み方と、カードに付く記録 (評価・outcome・席) の失敗の写し方
 #include <concepts>

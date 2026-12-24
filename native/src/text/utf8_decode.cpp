@@ -1,4 +1,5 @@
 // Domain: native-foundation
+//@spec 4.6 意図した差
 #include "text/utf8_decode.hpp"
 
 #include <cstdint>

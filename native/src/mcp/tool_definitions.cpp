@@ -1,4 +1,5 @@
 // Domain: external-supply
+//@spec MCP server (stdio)
 #include "mcp/tool_definitions.hpp"
 
 #include <initializer_list>

@@ -1,4 +1,5 @@
 // Domain: embedding
+//@spec トラブルシューティング) / Re-embedding
 #include "embedding/pg_reembed.hpp"
 
 namespace gn::embedding {

@@ -110,7 +110,7 @@ Discord へ出すのを public 判定の質問だけに限っていた。2026-09
 
 ### 3.1 WebUI (全質問)
 
-Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-QUEUE`
+Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-QUEUE` {#SPEC-GENIUS-ACTIVE-QUESTION-QUEUE}
 
 - 棚卸し WebUI (`/ui/`) に質問キュー画面を追加する。loopback 限定なので
   sensitive な場面もそのまま表示できる。
@@ -120,7 +120,7 @@ Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-QUEUE`
 
 ### 3.2 Discord (専用 Genius channel、Concordia 経由)
 
-Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-DISCORD`
+Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-DISCORD` {#SPEC-GENIUS-ACTIVE-QUESTION-DISCORD}
 
 当初は Concordia の既存 chat API で完結する想定で「Concordia 側の改修は不要」としていた。
 
@@ -188,7 +188,7 @@ Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-DISCORD`
 
 ## 4. 回答 → カード
 
-Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-ANSWER`
+Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-ANSWER` {#SPEC-GENIUS-ACTIVE-QUESTION-ANSWER}
 
 ### 4.0 判断者 (decider) — 誰の判断を採るか
 
@@ -228,7 +228,7 @@ neco 指示 (2026-09-03): 「セッション登録者と判断回答者が違う
 
 ## 5. cadence と運用
 
-Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-INGEST`
+Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-INGEST` {#SPEC-GENIUS-ACTIVE-QUESTION-INGEST}
 
 - 起動契機: Tier 1 ingest の完了後 (`completed` / `completed-with-errors` 双方)。
   ingest の run 通知と同じ経路に「質問 N 件を生成」を 1 行足す。

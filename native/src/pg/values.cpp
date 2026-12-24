@@ -1,4 +1,5 @@
 // Domain: persistence-schema
+//@spec 8. 人間の判断が要ること
 #include "pg/values.hpp"
 
 #include <charconv>

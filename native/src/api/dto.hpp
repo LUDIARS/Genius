@@ -1,4 +1,5 @@
 // Domain: http-api
+//@spec HTTP API (port 4230, Hono)
 #pragma once
 //HTTP の応答の JSON の形 (Node 版の DTO と同じ項目)。null を取る項目は必ず null で出す (省略しない)
 #include "domain/card.hpp"

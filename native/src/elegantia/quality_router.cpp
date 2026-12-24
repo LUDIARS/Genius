@@ -1,4 +1,5 @@
 // Domain: elegantia-route
+//@implements SPEC-GENIUS-ELEGANTIA-ROUTE
 #include "elegantia/quality_router.hpp"
 
 #include <stdexcept>

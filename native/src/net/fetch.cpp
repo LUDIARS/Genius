@@ -1,4 +1,5 @@
 // Domain: native-foundation
+//@spec 2.2 移行後 (C++)
 #include "net/fetch.hpp"
 
 #include <climits>

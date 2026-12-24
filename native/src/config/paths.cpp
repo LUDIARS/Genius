@@ -1,4 +1,5 @@
 // Domain: configuration
+//@spec 設定 — genius.config.json
 #include "config/paths.hpp"
 
 #include <filesystem>

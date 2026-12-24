@@ -1,4 +1,5 @@
 // Domain: configuration
+//@spec 環境変数 override
 #include "config/environment.hpp"
 
 #include <cstdlib>
