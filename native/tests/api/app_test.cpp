@@ -145,6 +145,20 @@ GN_TEST("never emits CORS headers, and offers no preflight") {
 	}
 }
 
+GN_TEST("走っている run と重なる取り込みは 409、設定の無いソースは 400 で断る") {
+	Harness harness;
+	const auto busy = harness.json("POST", "/api/clone/ingest/run", R"({"sources":["claude-jsonl"],"tier2":true,"budgetFiles":98})");
+	GN_CHECK_EQ(busy.status, 409);
+	GN_CHECK_EQ(error_of(busy), std::string("Ingest source already has an active run: claude-jsonl"));
+	GN_CHECK_EQ(harness.json("POST", "/api/clone/ingest/run", R"({"sources":["claude-jsonl"],"tier2":true,"budgetFiles":99})").status, 400);
+}
+
+GN_TEST("書き出しは知らない項目を断る") {
+	Harness harness;
+	GN_CHECK_EQ(harness.get("/api/clone/export?visibility=public").status, 200);
+	GN_CHECK_EQ(harness.get("/api/clone/export?visibility=public&catgory=general").status, 400);
+}
+
 GN_TEST("想定外の例外の中身は応答に出さず、警告の口にだけ出す") {
 	Harness harness;
 	const auto response = harness.get("/api/clone/cards/broken");

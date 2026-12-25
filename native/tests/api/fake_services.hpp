@@ -331,6 +331,7 @@ inline api::ApiServices FakeApi::services() {
 		set_present(input, "allowMissing", options.allow_missing);
 		set_present(input, "retryFailed", options.retry_failed);
 		call("ingest.start", std::move(input));
+		if (options.budget_files == 98) throw ingest::IngestSourceBusyError("Ingest source already has an active run: claude-jsonl");
 		if (options.budget_files == 99) throw ingest::IngestValidationError("no source is configured");
 		ingest::IngestRunRecord run = run_of("run-1");
 		run.status = "running";

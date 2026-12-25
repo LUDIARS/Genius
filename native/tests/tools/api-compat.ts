@@ -441,8 +441,9 @@ send("POST", run, {}, { sources: ["memory", "review"], allowMissing: true }, { s
 get(`${api}/ingest/runs/plain`, `${api}/ingest/runs/full`, `${api}/ingest/runs/missing`);
 
 // 書き出し
+// 知らない項目は、C++ 版だけが 400 で断る (app_test が見る)
 get(`${api}/export`, `${api}/export?visibility=public`, `${api}/export?visibility=sensitive`, `${api}/export?visibility=public&category=tech`,
-  `${api}/export?visibility=public&category=nope`, `${api}/export?visibility=public&category=`, `${api}/export?visibility=public&other=1`,
+  `${api}/export?visibility=public&category=nope`, `${api}/export?visibility=public&category=`,
   `${api}/export?visibility=public&visibility=sensitive`);
 
 // 質問

@@ -354,6 +354,7 @@ GN_TEST("filters card list and public export by category") {
 	GN_CHECK_EQ(ids_in(exported["cards"]), id_list({ &filed }));
 	GN_CHECK_EQ(exported["cards"].as_array()[0].find("category")->as_string(), std::string("impl-design"));
 	GN_CHECK_EQ(h.get("/api/clone/export?visibility=public&category=not-a-category").status, 400);
+	GN_CHECK_EQ(h.get("/api/clone/export?visibility=public&catgory=impl-design").status, 400);
 }
 
 GN_TEST("lists seeded categories and creates new ones without exposing DELETE") {

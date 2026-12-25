@@ -25,6 +25,12 @@ public:
 	using std::runtime_error::runtime_error;
 };
 
+//頼んだ source を、まだ終わっていない run が使っている。頼み方は正しく、その run が終われば通る (HTTP では 409)
+class IngestSourceBusyError : public std::runtime_error {
+public:
+	using std::runtime_error::runtime_error;
+};
+
 struct NormalizedIngestOptions {
 	std::vector<std::string> sources;	//重なりを落とした指定の順。無ければ Tier 1 (tier2 なら Tier 2 も)
 	bool tier2 = false;

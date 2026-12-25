@@ -62,7 +62,7 @@ IngestRunRecord IngestService::start(const IngestOptions& options) {
 	ReaderMap readers = resolve_readers(normalized);
 	const std::lock_guard lock(mutex_);
 	for (const auto& source : normalized.sources) {
-		if (active_sources_.contains(source)) throw IngestValidationError("Ingest source already has an active run: " + source);
+		if (active_sources_.contains(source)) throw IngestSourceBusyError("Ingest source already has an active run: " + source);
 	}
 	//終わった run の future を片付ける (run のスレッドの中では消さない: 自分の future を自分で壊すと待ち合わせになる)
 	std::erase_if(active_, [](const auto& entry) { return entry.second.wait_for(std::chrono::seconds(0)) == std::future_status::ready; });

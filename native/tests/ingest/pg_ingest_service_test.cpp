@@ -273,7 +273,7 @@ GN_TEST("rejects a second run that overlaps an active source") {
 	const test::OpenOnExit release_on_exit(distillation);
 
 	const auto first = service->start(sources({ "memory" }));
-	GN_CHECK_THROWS_WITH(service->start(sources({ "memory" })), IngestValidationError, "already has an active run: memory");
+	GN_CHECK_THROWS_WITH(service->start(sources({ "memory" })), IngestSourceBusyError, "already has an active run: memory");
 
 	distillation.open();
 	GN_CHECK_EQ(service->wait(first.id).status, std::string("completed"));
