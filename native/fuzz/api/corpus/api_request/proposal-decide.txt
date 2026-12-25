@@ -1,0 +1,4 @@
+POST /api/clone/outcome-proposals/plain/decision
+
+application/json
+{"action":"confirm","by":"someone","via":"ui"}

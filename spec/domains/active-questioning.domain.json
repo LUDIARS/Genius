@@ -21,6 +21,9 @@
     },
     {
       "pathPattern": "^native/tests/questions/(?:discord_relay_test|ingest_question_hook_test|pg_active_questioning_test|pg_question_queue_test|question_types_test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/questions/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"active-questioning\" domain: 補完質問 (能動学習)。カードの穴と矛盾の検出、質問の生成と検証、質問のキュー、Genius 専用チャンネルでの配信と返信の取り込み、回答からのカード作りを持つ。カードの正本は cards-store、終わったセッションの質問の掃除は session-discard が持つ。",

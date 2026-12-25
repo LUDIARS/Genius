@@ -15,6 +15,9 @@
     },
     {
       "pathPattern": "^native/tests/embedding/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/embedding/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"embedding\" domain: Local Ollama embedding client (bge-m3, 1024-dim), content-addressed embedding cache, keep-alive/num_gpu handling, and re-embedding for model migration. External embedding URLs are rejected.",

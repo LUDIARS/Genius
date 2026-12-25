@@ -121,7 +121,24 @@
     { "glob": "native/tests/embedding/*", "layer": "shared" },
     { "glob": "native/tests/readers/*", "layer": "shared" },
     { "glob": "native/tests/distill/*", "layer": "shared" },
-    { "glob": "native/tests/tools/*", "layer": "shared" }
+    { "glob": "native/tests/tools/*", "layer": "shared" },
+    { "glob": "native/fuzz/*", "layer": "shared" },
+    { "glob": "native/fuzz/api/*", "layer": "shared" },
+    { "glob": "native/fuzz/client/*", "layer": "shared" },
+    { "glob": "native/fuzz/commands/*", "layer": "shared" },
+    { "glob": "native/fuzz/config/*", "layer": "shared" },
+    { "glob": "native/fuzz/distill/*", "layer": "shared" },
+    { "glob": "native/fuzz/elegantia/*", "layer": "shared" },
+    { "glob": "native/fuzz/embedding/*", "layer": "shared" },
+    { "glob": "native/fuzz/eval/*", "layer": "shared" },
+    { "glob": "native/fuzz/ingest/*", "layer": "shared" },
+    { "glob": "native/fuzz/json/*", "layer": "shared" },
+    { "glob": "native/fuzz/mcp/*", "layer": "shared" },
+    { "glob": "native/fuzz/outcome/*", "layer": "shared" },
+    { "glob": "native/fuzz/questions/*", "layer": "shared" },
+    { "glob": "native/fuzz/readers/*", "layer": "shared" },
+    { "glob": "native/fuzz/sessions/*", "layer": "shared" },
+    { "glob": "native/fuzz/text/*", "layer": "shared" }
   ],
 
   "mergeCouplingThreshold": 1

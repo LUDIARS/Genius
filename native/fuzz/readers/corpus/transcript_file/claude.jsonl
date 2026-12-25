@@ -1,0 +1,3 @@
+{"attachment":{"type":"environment","snapshot":{"additionalWorkingDirectories":["C:\\x\\lictor\\sessions\\lictor-01234567-89ab-cdef-0123-456789abcdef\\","/tmp"]}}}
+{"type":"user","message":{"role":"user","content":"お願い"}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"はい"},{"type":"tool_use","name":"x"},{"type":"tool_result","content":"y"},"z",{"content":[{"text":"深い"}]}]}}

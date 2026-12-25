@@ -15,8 +15,9 @@ public:
 	using std::runtime_error::runtime_error;
 };
 
-//入れ子の深さの上限。JS の JSON.parse に上限は無い (メモリまで) が、再帰で読むので置く
-inline constexpr std::size_t MAX_PARSE_DEPTH = 10000;
+//入れ子の深さの上限。JS の JSON.parse に上限は無い (メモリまで) が、読むのも書くのも片付けるのも再帰なので置く
+//  Windows のスレッドのスタック (1 MiB) でも溢れない深さにする。ここを越えた入力は ParseError になる
+inline constexpr std::size_t MAX_PARSE_DEPTH = 512;
 
 Value parse(std::string_view text);
 

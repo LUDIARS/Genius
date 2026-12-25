@@ -1,0 +1,3 @@
+GET /api/clone/cards/%E3%81%82
+
+application/json

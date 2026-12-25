@@ -2,6 +2,7 @@
 //@spec 4. データソースと Tier
 #include "readers/markdown.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 
@@ -81,28 +82,27 @@ std::optional<std::pair<int, std::string>> match_heading(std::string_view line) 
 	if (hashes == 0 || hashes > 6 || hashes >= chars.size() || !is_js_space(chars.cps[hashes])) return std::nullopt;
 	const std::size_t base = hashes;
 	const std::size_t n = chars.size();
-	//ok[i]: chars[i..] が \s*#*\s* に一致する (右から: 末尾の空白 → # → 空白)
-	std::vector<bool> ok(n + 1, false);
+	//tail: chars[tail..] が \s*#*\s* に一致する最初の位置 (右から: 末尾の空白 → # → 空白)
+	std::size_t tail = n;
 	{
-		int state = 0;	//0 = 末尾の空白、1 = #、2 = 前の空白、3 = 不一致
-		ok[n] = true;
-		for (std::size_t i = n; i-- > base;) {
-			const auto cp = chars.cps[i];
-			if (state == 0) state = is_js_space(cp) ? 0 : (cp == '#' ? 1 : 3);
-			else if (state == 1) state = cp == '#' ? 1 : (is_js_space(cp) ? 2 : 3);
-			else if (state == 2) state = is_js_space(cp) ? 2 : 3;
-			ok[i] = state != 3;
-			if (state == 3) break;
+		int state = 0;	//0 = 末尾の空白、1 = #、2 = 前の空白
+		while (tail > base) {
+			const auto cp = chars.cps[tail - 1];
+			if (is_js_space(cp)) state = state == 0 ? 0 : 2;
+			else if (cp == '#' && state != 2) state = 1;
+			else break;
+			--tail;
 		}
 	}
-	//\s+ は貪欲に取り、だめなら 1 つずつ返す。(.+?) は最短で、改行文字を含まない
+	//\s+ は貪欲に取り、だめなら 1 つずつ返す。(.+?) は最短 (1 文字以上で、残りが tail に入る所まで) で、改行文字を含まない。
+	//空白も改行文字になりうる (U+2028 など) ので、start から後ろの最初の改行文字を右から順に持ち、長い行でも 1 度の走査で済ませる
 	const std::size_t spaces = chars.leading_space(base);
-	for (std::size_t w = spaces; w >= 1; --w) {
-		const std::size_t start = base + w;
-		for (std::size_t end = start + 1; end <= n; ++end) {
-			if (is_js_line_terminator(chars.cps[end - 1])) break;
-			if (ok[end]) return std::make_pair(static_cast<int>(hashes), chars.slice(start, end));
-		}
+	std::size_t terminator = base + spaces;
+	while (terminator < n && !is_js_line_terminator(chars.cps[terminator])) ++terminator;
+	for (std::size_t start = base + spaces; start > base; --start) {
+		if (start < n && is_js_line_terminator(chars.cps[start])) terminator = start;
+		const std::size_t end = std::max(tail, start + 1);
+		if (end <= n && terminator >= end) return std::make_pair(static_cast<int>(hashes), chars.slice(start, end));
 	}
 	return std::nullopt;
 }
@@ -166,16 +166,20 @@ std::size_t indent_of(std::string_view line) { return Chars(line).leading_space(
 
 std::string line_label(std::size_t index) { return "frontmatter line " + std::to_string(index + 1); }
 
-json::Value parse_yaml_scalar(std::string_view raw_value) {
+//1 行の中の配列の入れ子の上限。再帰で読むので置く (Node 版に上限は無い)。手で書く frontmatter には 2 段もまず現れない
+constexpr std::size_t MAX_INLINE_LIST_DEPTH = 32;
+
+json::Value parse_yaml_scalar(std::string_view raw_value, std::size_t depth = 0) {
 	const std::string value = text::js_trim(raw_value);
 	if (!value.empty() && value.front() == '[' && value.back() == ']') {
+		if (depth >= MAX_INLINE_LIST_DEPTH) throw FrontmatterError("frontmatter list nests too deeply");
 		const std::string inner = text::js_trim(std::string_view(value).substr(1, value.size() >= 2 ? value.size() - 2 : 0));
 		json::Value::Array items;
 		if (inner.empty()) return json::Value(items);
 		std::size_t start = 0;
 		while (true) {
 			const auto comma = inner.find(',', start);
-			items.push_back(parse_yaml_scalar(std::string_view(inner).substr(start, comma == std::string::npos ? std::string::npos : comma - start)));
+			items.push_back(parse_yaml_scalar(std::string_view(inner).substr(start, comma == std::string::npos ? std::string::npos : comma - start), depth + 1));
 			if (comma == std::string::npos) break;
 			start = comma + 1;
 		}

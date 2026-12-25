@@ -1,0 +1,4 @@
+POST /api/clone/questions/plain/answer
+
+application/json
+{"text":"答え","winnerCardId":"c1"}

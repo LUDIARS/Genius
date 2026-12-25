@@ -1,0 +1,1 @@
+{"merge":true,"card":{"domain":"work","visibility":"public","category":"general","situation":"s","judgment":"j","rationale":"r","tags":["t"],"confidence":0.7}}

@@ -48,6 +48,9 @@
     },
     {
       "pathPattern": "^native/tests/questions/(?:pg_ended_session_questions_test)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:sessions|ingest)/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"session-discard\" domain: how unanswered judgments and questions from Concordia-confirmed ended sessions are stored as discarded and kept out of learning, search, export, and the open-question budget.",

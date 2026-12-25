@@ -1,0 +1,11 @@
+genius
+# catalog
+services:
+  - code: genius   # this service
+    name: "Genius"
+    port: 4230
+    health:
+      url: http://127.0.0.1:9999/healthz
+  - code: 'elegantia'
+    port: "4240" # quoted
+other: 1

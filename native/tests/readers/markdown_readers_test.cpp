@@ -129,4 +129,11 @@ GN_TEST("parses frontmatter scalars with JavaScript Number semantics and key ord
 	GN_CHECK_EQ(parsed.body, std::string("body"));
 }
 
+GN_TEST("refuses an inline list that nests without end instead of running out of stack") {
+	const auto nested = [](std::size_t depth) { return "---\na: " + std::string(depth, '[') + std::string(depth, ']') + "\n---\nbody"; };
+	GN_CHECK(gn::readers::parse_frontmatter(nested(32)).attributes.find("a")->is_array());
+	GN_CHECK_THROWS_WITH(gn::readers::parse_frontmatter(nested(33)), gn::readers::FrontmatterError, "nests too deeply");
+	GN_CHECK_THROWS_WITH(gn::readers::parse_frontmatter(nested(100'000)), gn::readers::FrontmatterError, "nests too deeply");
+}
+
 GN_TEST_MAIN()

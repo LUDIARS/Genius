@@ -51,7 +51,8 @@ std::optional<std::string> fenced_block(const std::string& text) {
 				const std::size_t close = skip_js_whitespace(text, end);
 				if (text.compare(close, 3, "```") == 0) return text.substr(start, end - start);
 				if (end == text.size()) break;
-				end += text::next_code_point(text, end).length;
+				//空白の並びの途中から始めても同じ close に着くので、並びごと飛ばす (長い空白で 2 乗の手間にしない)
+				end = close > end ? close : end + text::next_code_point(text, end).length;
 			}
 		}
 	}

@@ -36,6 +36,8 @@ public:
 	~Value();
 
 	static Value object();
+	//entries を順に set したものと同じオブジェクト。key の多いオブジェクトを、key の数に比例する手間で作る (読んだ JSON 用)
+	static Value object_from(Object entries);
 
 	bool is_null() const { return std::holds_alternative<std::nullptr_t>(data_); }
 	bool is_bool() const { return std::holds_alternative<bool>(data_); }

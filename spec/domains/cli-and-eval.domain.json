@@ -27,6 +27,9 @@
     },
     {
       "pathPattern": "^native/tests/tools/(?:cli-compat)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:eval|commands)/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"cli-and-eval\" domain: CLI entrypoint (query/ingest/stats/reembed/categorize) driving the running API, and recall evaluation (eval/gold.jsonl, npm run eval) with fail-fast on malformed gold or query failure.",

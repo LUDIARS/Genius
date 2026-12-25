@@ -222,7 +222,8 @@ Node 版と挙動を変えたところ。入力の扱いは「Node 版が受け�
 | W1b | `genius migrate` の出力 | `JSON.stringify` | Portus の `Json::dump` | パスに制御文字 (0x7F・\b・\f) を含むときだけ escape の綴りが違う (どちらも正しい JSON) |
 | W1c | カードの入力検証のエラー文 (`ValidationError`) | zod の `ZodError` (問題を全部並べる) | 最初の問題 1 つを `<項目>: …` の文で投げる | 断る入力・受ける入力は同じ (`gn.domain.card_schema` が境界を見る)。W5 で HTTP 400 の本文に出るので、golden ではエラー文を意図した差として扱う |
 | W2a | JSON の対になっていないサロゲートの escape (`"\ud800"`) | JS の文字列に孤立サロゲートとして入る | U+FFFD にする (UTF-8 の std::string に入れられない) | 取り込み元の JSON (latest.json・JSONL・Memoria の応答) にしか現れず、Node 版も DB へ書くときに U+FFFD になる。違うのは review の本文に埋める `JSON.stringify` の綴りだけ (`"\ud800"` と `"�"`) |
-| W2a | JSON の入れ子の深さ | 上限なし (メモリまで) | 10000 段で「malformed」 | 再帰で読むための上限。取り込み元の JSON にこの深さは無い |
+| W2a | JSON の入れ子の深さ | 上限なし (メモリまで) | 512 段で「malformed」 (LLM の出力なら位置の無い SyntaxError) | 再帰で読むための上限。Windows のスレッドのスタック (1 MiB) でも溢れない深さにする。取り込み元の JSON にこの深さは無い |
+| W2a | frontmatter の 1 行の配列の入れ子の深さ | 上限なし (スタックまで) | 32 段で「malformed」 | 同じ。手で書く frontmatter にこの深さは無い |
 | W2c | Memoria の時刻 (`updated_at` などの文字列) の `Date.parse` | ES の ISO 形に加えて V8 の古い書式の解釈 (`Jul 1 2026`・`2026/07/01`・RFC 2822 など) も受ける | ES の ISO 形と SQLite の `datetime('now')` の形 (`YYYY-MM-DD HH:MM:SS`、時差が無ければローカル時刻) だけ。ほかは「no valid update timestamp」 | Memoria が書くのはこの 2 つだけ (tasks は SQLite の `datetime('now')`、diary は UTC の ISO)。受けた形の値は夏時間の切り替わりまで V8 と同じ (`gn.text.js_compat` を東京とニューヨークで、`gn.readers.node_compat` をニューヨークで比べる) |
 | W3a | 蒸留の prompt (Tier 2 の transcript) | 流したまま子プロセスの stdin / HTTP の本文へ書く (上限なし) | 渡す直前に 1 つの文字列にし、64 MiB を超えたら DistillationBackendError | `lapilli::process` と `portus::fetch` が文字列を受けるため。claude -p / Ollama の文脈に入る大きさよりずっと大きく、届くのは壊れた入力だけ。流している途中の失敗の文面 (`Failed to stream Claude CLI prompt` / `Ollama completion request failed`) は同じ |
 | W3a | claude CLI の readiness の失敗の文面に入れる stderr | 頭の 4 KiB | stderr が 1 MiB までなら頭の 4 KiB (同じ)、それより長いと末尾 1 MiB の頭の 4 KiB | `lapilli::process` は stderr の末尾を残す。`--version` が 1 MiB を超える stderr を出すことは無い |

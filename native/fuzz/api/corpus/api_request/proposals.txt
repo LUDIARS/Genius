@@ -1,0 +1,3 @@
+GET /api/clone/outcome-proposals?status=proposed&limit=-1
+
+application/json

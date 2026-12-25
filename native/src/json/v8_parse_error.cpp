@@ -1,6 +1,7 @@
 // Domain: native-foundation
 #include "json/v8_parse_error.hpp"
 
+#include "json/parse.hpp"
 #include "text/js_string.hpp"
 
 namespace gn::json {
@@ -16,7 +17,7 @@ public:
 	explicit Scanner(std::string_view text) : text_(text) {}
 
 	void parse() {
-		value();
+		value(0);
 		skip_whitespace();
 		if (!at_end()) throw Report{ i_ };	//Unexpected non-whitespace character after JSON
 	}
@@ -31,15 +32,16 @@ private:
 		while (!at_end() && (current() == ' ' || current() == '\t' || current() == '\n' || current() == '\r')) ++i_;
 	}
 
-	//値の位置: 終わり・値になれない文字は位置なし
-	void value() {
+	//値の位置: 終わり・値になれない文字は位置なし。json::parse が断る深さ (V8 には無い上限) も位置なし
+	void value(std::size_t depth) {
+		if (depth > MAX_PARSE_DEPTH) throw Report{};
 		skip_whitespace();
 		if (at_end()) throw Report{};	//Unexpected end of JSON input
 		const char c = current();
 		if (c == '"') return string();
 		if (c == '-' || is_digit(c)) return number();
-		if (c == '{') return object();
-		if (c == '[') return array();
+		if (c == '{') return object(depth);
+		if (c == '[') return array(depth);
 		if (c == 't') return literal("true");
 		if (c == 'f') return literal("false");
 		if (c == 'n') return literal("null");
@@ -119,7 +121,7 @@ private:
 		}
 	}
 
-	void object() {
+	void object(std::size_t depth) {
 		++i_;
 		skip_whitespace();
 		if (!at_end() && current() == '}') {
@@ -133,7 +135,7 @@ private:
 			skip_whitespace();
 			if (at_end() || current() != ':') throw Report{ i_ };	//Expected ':' after property name
 			++i_;
-			value();
+			value(depth + 1);
 			skip_whitespace();
 			if (!at_end() && current() == ',') {
 				++i_;
@@ -147,7 +149,7 @@ private:
 		}
 	}
 
-	void array() {
+	void array(std::size_t depth) {
 		++i_;
 		skip_whitespace();
 		if (!at_end() && current() == ']') {
@@ -155,7 +157,7 @@ private:
 			return;
 		}
 		while (true) {
-			value();
+			value(depth + 1);
 			skip_whitespace();
 			if (!at_end() && current() == ',') {
 				++i_;
