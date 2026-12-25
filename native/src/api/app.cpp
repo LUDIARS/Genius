@@ -47,6 +47,8 @@ ApiResponse ApiApp::handle(ApiRequest request) const {
 		response = guarded(request);
 	} catch (const ApiInputError& error) {
 		response = error_response(error.what(), 400);
+	} catch (const ApiBusyError& error) {
+		response = error_response(error.what(), 503);
 	} catch (const std::exception& error) {
 		options_.warning_sink(std::string("[api-error] ") + error.what());
 		response = error_response("Internal server error", 500);
