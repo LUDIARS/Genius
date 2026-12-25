@@ -2,6 +2,7 @@
 #  GN_BUILD_TESTS: fuzz_corpus_<対象> が <モジュール>/corpus/<対象>/ の見本を全部流す。コンパイラを選ばず、毎回の ctest で回る
 #  GN_FUZZ:        gn_fuzz_<対象> は libFuzzer の実行ファイル (Clang だけ。依存も含めて ASan・UBSan 付きになる)
 #                  使い方: gn_fuzz_<対象> -max_total_time=60 <見つけた入力を置く所> <見本のディレクトリ>
+#@implements SPEC-GENIUS-NATIVE-FUZZ
 function(gn_add_fuzz module target)
 	set(source ${module}/fuzz_${target}.cpp)
 	set(executables "")
