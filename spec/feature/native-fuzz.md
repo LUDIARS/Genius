@@ -36,6 +36,7 @@ Traceability ID: `SPEC-GENIUS-NATIVE-FUZZ` {#SPEC-GENIUS-NATIVE-FUZZ}
 - 入口は落ちないことに加えて、書いて読み直すと同じ値になることなど、どの入力でも守る性質を確かめる。
 - 応答を読む入口は、偽の `net::Fetch` に見本を返させる。外へは繋がない。
 - 落ちた入力は、直した変更と一緒に見本へ足す。
+- 見本の拡張子に `.md` は使わない。壊れた Markdown を、文書を集める道具 (Anatomia など) が読みに行くため。
 
 ## libFuzzer で回す
 
