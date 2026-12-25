@@ -34,6 +34,9 @@ public:
 	//failed_documents は必須 (隔離した件数を黙って 0 に落とさない)
 	virtual void fail(const std::string& id, const IngestTotals& totals, const std::string& error, std::int64_t failed_documents) = 0;
 	virtual std::optional<IngestRunRecord> get(const std::string& id) = 0;
+	//finished_at の無い run のうち active に無いものを、理由 error の failed で閉じ、その id を始まった順に返す。
+	//件数はそれまでの進み具合を残し、failedDocuments は ingest_failures に記録した件数にする
+	virtual std::vector<std::string> fail_unfinished(const std::vector<std::string>& active, const std::string& error) = 0;
 };
 
 //失敗した文書の記録。文書ごとに先へ進むと cursor が失敗した文書を追い越すので、cursor と別にここへ残し --retry-failed の

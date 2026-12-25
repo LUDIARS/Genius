@@ -7,6 +7,7 @@
 //  どれも失敗しても run の status は覆さない。口の実装は別々のスレッドから同時に呼ばれてもよいものにする (ingest_ports.hpp)。
 //  デストラクタは走っている run が終わるのを待つ
 #include <chrono>
+#include <cstddef>
 #include <future>
 #include <map>
 #include <mutex>
@@ -48,18 +49,22 @@ public:
 	IngestService(const IngestService&) = delete;
 	IngestService& operator=(const IngestService&) = delete;
 
-	//指定の誤り・設定されていない source・走っている run と重なる source は IngestValidationError
+	//指定の誤り・設定されていない source は IngestValidationError。走っている run と重なる source は IngestSourceBusyError
 	IngestRunRecord start(const IngestOptions& options);
 	std::optional<IngestRunRecord> status(const std::string& id);
 	std::int64_t unresolved_failures(const std::vector<std::string>& sources = {});
 	//run が終わるのを待って記録を返す。知らない run なら std::runtime_error。run の後始末そのものが投げたらそれを投げ直す
 	IngestRunRecord wait(const std::string& id);
 	void wait_for_idle();
+	//前のプロセスが running のまま残した run を failed (interrupted) で閉じ、記録と通知を出して件数を返す。このプロセスが始めた
+	//run には触れない。同じ DB の別の genius が動いていないと分かってから (= 待ち受けのポートを取ってから) 1 度だけ呼ぶ
+	std::size_t close_interrupted_runs();
 
 private:
 	using ReaderMap = std::map<std::string, readers::SourceReader*>;
 
 	ReaderMap resolve_readers(const NormalizedIngestOptions& options);
+	void report_interrupted(const std::string& run_id);
 	void run_safely(const IngestRunRecord& run, const NormalizedIngestOptions& options, const ReaderMap& readers);
 	void ingest_source(const std::string& run_id, const std::string& source, readers::SourceReader& reader,
 		const NormalizedIngestOptions& options, IngestTotals& totals, std::vector<IngestRunNotificationFailure>& failures);

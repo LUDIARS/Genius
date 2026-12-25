@@ -113,6 +113,39 @@ IngestService::ReaderMap IngestService::resolve_readers(const NormalizedIngestOp
 	return readers;
 }
 
+//@implements SPEC-GENIUS-INGEST-RUN-INTERRUPTED
+std::size_t IngestService::close_interrupted_runs() {
+	std::vector<std::string> closed;
+	{
+		//start も同じ錠の中で run を作るので、いま作られた run を取り違えない
+		const std::lock_guard lock(mutex_);
+		std::vector<std::string> active;
+		for (const auto& [id, task] : active_) active.push_back(id);
+		closed = deps_.runs.fail_unfinished(active, std::string(RUN_ERROR_INTERRUPTED));
+	}
+	for (const auto& id : closed) report_interrupted(id);
+	return closed.size();
+}
+
+//run は閉じ終わっているので、記録や通知の失敗で起動を止めない
+void IngestService::report_interrupted(const std::string& run_id) {
+	deps_.warning_sink("Ingest run " + run_id + " was left running by an earlier process and is now failed (interrupted)");
+	try {
+		const auto run = deps_.runs.get(run_id);
+		if (!run || run->sources.empty()) return;
+		deps_.logger.append(log_entry(run_id, run->sources.front(), run->totals, "run-failed", std::string(RUN_ERROR_INTERRUPTED)));
+		if (deps_.notifier == nullptr) return;
+		std::vector<IngestRunNotificationFailure> documents;
+		for (const auto& failure : deps_.failures.list_unresolved(run->sources)) {
+			if (failure.run_id != run_id) continue;
+			documents.push_back({ .source = failure.source, .locator = failure.locator, .error_kind = failure.error_kind, .error_message = failure.error_message });
+		}
+		notify_outcome(run_id, RUN_FAILED, run->sources, documents, std::string(RUN_ERROR_INTERRUPTED), std::nullopt);
+	} catch (...) {
+		deps_.warning_sink("Failed to report interrupted ingest run " + run_id + ": " + exception_message(std::current_exception()));
+	}
+}
+
 void IngestService::run_safely(const IngestRunRecord& run, const NormalizedIngestOptions& options, const ReaderMap& readers) {
 	IngestTotals totals;
 	std::vector<IngestRunNotificationFailure> failures;

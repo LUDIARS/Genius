@@ -28,6 +28,7 @@ public:
 	void fail(const std::string& id, const IngestTotals& totals, const std::string& error, std::int64_t failed_documents) override;
 	//notes や source の並びが読めなければ std::runtime_error
 	std::optional<IngestRunRecord> get(const std::string& id) override;
+	std::vector<std::string> fail_unfinished(const std::vector<std::string>& active, const std::string& error) override;
 
 private:
 	void update_finished(const std::string& id, const IngestTotals& totals, const RunNotes& notes);

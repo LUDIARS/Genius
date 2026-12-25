@@ -130,6 +130,32 @@ GN_TEST("reads a run row written before failedDocuments and elegantia existed") 
 	GN_CHECK(!runs.get("MISSING").has_value());
 }
 
+GN_TEST("終わりを書けなかった run だけを、進み具合を残して閉じる") {
+	test::PgMigratedSession db;
+	int next = 0;
+	std::int64_t now = 10;
+	PgIngestRunStore runs(*db.pool, { .clock = [&] { return now; }, .id_factory = [&] { return "RUN" + std::to_string(++next); } });
+	PgIngestFailureStore failures(*db.pool, [] { return std::int64_t{ 1 }; });
+	runs.create({ "memory" });
+	runs.create({ "review" });
+	runs.create({ "memoria" });
+	runs.finish("RUN2", {}, "completed", 0, std::nullopt);
+	runs.progress("RUN1", { .files_processed = 4, .cards_created = 2, .cards_merged = 1, .skipped = 0 });
+	failures.record(failure("memory", "a.md", 1, "RUN1"));
+	db.session.execute("UPDATE distill_runs SET notes = 'broken' WHERE id = 'RUN1'");
+	now = 20;
+	GN_CHECK(runs.fail_unfinished({ "RUN3" }, "Ingest failed: interrupted") == std::vector<std::string>{ "RUN1" });
+	const auto closed = runs.get("RUN1");
+	GN_CHECK_EQ(closed->status, std::string("failed"));
+	GN_CHECK_EQ(*closed->error, std::string("Ingest failed: interrupted"));
+	GN_CHECK_EQ(*closed->finished_at, std::int64_t{ 20 });
+	GN_CHECK_EQ(closed->totals.files_processed, std::int64_t{ 4 });
+	GN_CHECK_EQ(closed->failed_documents, std::int64_t{ 1 });
+	GN_CHECK_EQ(runs.get("RUN2")->status, std::string("completed"));
+	GN_CHECK_EQ(runs.get("RUN3")->status, std::string("running"));
+	GN_CHECK(runs.fail_unfinished({ "RUN3" }, "x").empty());
+}
+
 GN_TEST("rejects writes to an unknown run and rows with a broken source list") {
 	test::PgMigratedSession db;
 	PgIngestRunStore runs(*db.pool);

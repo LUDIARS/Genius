@@ -17,6 +17,9 @@ inline constexpr std::string_view RUN_COMPLETED_WITH_ERRORS = "completed-with-er
 inline constexpr std::string_view RUN_FAILED = "failed";
 inline constexpr std::array<std::string_view, 4> RUN_STATUSES = { RUN_RUNNING, RUN_COMPLETED, RUN_COMPLETED_WITH_ERRORS, RUN_FAILED };
 
+//プロセスが落ちて終わりを書けなかった run の error (SPEC-GENIUS-INGEST-RUN-INTERRUPTED)
+inline constexpr std::string_view RUN_ERROR_INTERRUPTED = "Ingest failed: interrupted";
+
 //ingest_failures.error_kind の統制語彙 (定数は failure_classification.hpp)
 bool is_ingest_error_kind(std::string_view value);
 

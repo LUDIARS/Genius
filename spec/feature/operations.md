@@ -408,6 +408,21 @@ delegation の polling) からは「進捗ゼロで停滞している」よう�
   `filesProcessed: 0` を早期に「停滞」と誤判定するリスクを下げる。ログ
   (`ingest.jsonl`) を tail する必要なく API だけで進捗を確認できる。
 
+### 11.1 落ちたプロセスが残した run (2026-12-25)
+
+Traceability ID: `SPEC-GENIUS-INGEST-RUN-INTERRUPTED` {#SPEC-GENIUS-INGEST-RUN-INTERRUPTED}
+
+取り込みの途中でプロセスが落ちると、run の行は `running` のまま残る。待つ側 (CLI の
+`ingest`、日次の取り込み) は、終わらない run を待ち続ける。
+
+- C++ 版の `genius serve` は、待ち受けのポートを取った直後に、`finished_at` の無い run を
+  `failed`、`error` は `Ingest failed: interrupted` で閉じる。
+- ポートを取る前には閉じない。先に動いている genius の run を落とさないため。
+- そこまでの件数 (`filesProcessed` など) は残す。`failedDocuments` は、その run が
+  `ingest_failures` に残した件数にする。
+- §4 と同じく、`logs/ingest.jsonl` に `run-failed` を書き、Concordia へ知らせる。
+- 取り込みは自動ではやり直さない。cursor はソースを読み終えてから進むので、次の普通の run がそのソースを読み直す。
+
 ## 12. dist 鮮度チェック (2026-08-29)
 
 Traceability ID: `SPEC-GENIUS-BUILD-FRESHNESS` {#SPEC-GENIUS-BUILD-FRESHNESS}

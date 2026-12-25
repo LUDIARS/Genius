@@ -1,5 +1,6 @@
 // Domain: ingest-pipeline
 //IngestService の運用の振る舞い (test/ingest/ingest-service.test.ts と ingest-elegantia-stats.test.ts の移植、PostgreSQL 版、W4b-3a)
+#include <future>
 #include <memory>
 #include <string>
 #include <vector>
@@ -54,6 +55,47 @@ private:
 	std::function<IngestElegantiaStats()> body_;
 };
 
+}
+
+GN_TEST("前のプロセスが残した run を閉じ、ログと通知に出す。自分の run には触れない") {
+	PgIngestHarness h;
+	h.runs.create({ "memory", "review" });
+	h.failures.record({ .source = "memory", .locator = "a.md", .mtime_ms = 1, .native_id = std::nullopt, .run_id = "run-1",
+		.error_kind = "processing-failed", .error_message = "x" });
+	std::promise<void> release;
+	const std::shared_future<void> released = release.get_future().share();
+	const auto reader = fixture_reader(FIXTURE, "body");
+	test::FunctionResolver resolver([&](const std::string&) -> readers::SourceReader* { return reader.get(); });
+	test::FunctionDistiller distiller([&](const readers::SourceDocument&) {
+		released.wait();
+		return test::cards(1);
+	});
+	auto service = h.service({ .distiller = distiller, .readers = resolver, .notifier = &h.notifier });
+	const auto own = service->start(sources({ "memory" }));
+	const std::size_t closed = service->close_interrupted_runs();
+	release.set_value();
+	GN_CHECK_EQ(closed, std::size_t{ 1 });
+	GN_CHECK_EQ(h.runs.get("run-1")->status, std::string("failed"));
+	GN_CHECK_EQ(service->wait(own.id).status, std::string("completed"));
+	GN_CHECK_EQ(*h.logger.find("run-failed")->reason, std::string("Ingest failed: interrupted"));
+	const auto sent = h.notifier.notifications();
+	GN_CHECK_EQ(sent.size(), std::size_t{ 1 });
+	GN_CHECK_EQ(sent[0].run_id, std::string("run-1"));
+	GN_CHECK_EQ(sent[0].status, std::string("failed"));
+	GN_CHECK_EQ(sent[0].failed_documents, std::int64_t{ 1 });
+	GN_CHECK_EQ(service->close_interrupted_runs(), std::size_t{ 0 });
+}
+
+GN_TEST("通知が失敗しても、残った run は閉じる") {
+	PgIngestHarness h;
+	h.runs.create({ "memory" });
+	h.notifier.fail_with = "unreachable";
+	test::FunctionResolver resolver([](const std::string&) -> readers::SourceReader* { return nullptr; });
+	test::FunctionDistiller distiller([](const readers::SourceDocument&) { return test::cards(0); });
+	auto service = h.service({ .distiller = distiller, .readers = resolver, .notifier = &h.notifier });
+	GN_CHECK_EQ(service->close_interrupted_runs(), std::size_t{ 1 });
+	GN_CHECK_EQ(h.runs.get("run-1")->status, std::string("failed"));
+	GN_CHECK(h.logger.find("notify-failed").has_value());
 }
 
 GN_TEST("rejects missing source configuration before creating a run") {
