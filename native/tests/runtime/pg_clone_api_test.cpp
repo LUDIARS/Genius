@@ -28,6 +28,7 @@ namespace {
 
 constexpr std::size_t DIMENSION = 1024;
 
+//同時に呼ばれるので、数は atomic
 class SyntheticEmbedder final : public embedding::EmbeddingClient {
 public:
 	const std::string& model() const override { return model_; }
@@ -47,9 +48,9 @@ public:
 		}
 		return out;
 	}
-	int calls = 0;
-	int invocations = 0;
-	int ready_checks = 0;
+	std::atomic<int> calls = 0;
+	std::atomic<int> invocations = 0;
+	std::atomic<int> ready_checks = 0;
 	bool available = true;
 
 private:
@@ -205,7 +206,7 @@ GN_TEST("answers healthz from the front worker alone, without reading cards") {
 	const Reply reply = h.get("/healthz");
 	GN_CHECK_EQ(reply.status, 200);
 	GN_CHECK_EQ(json::stringify(reply.body), std::string(R"({"ok":true})"));
-	GN_CHECK_EQ(h.embedder.ready_checks, 0);
+	GN_CHECK_EQ(h.embedder.ready_checks.load(), 0);
 }
 
 GN_TEST("/api/health は依存を見ずに、名前と版を答える") {
@@ -213,7 +214,7 @@ GN_TEST("/api/health は依存を見ずに、名前と版を答える") {
 	const Reply reply = h.get("/api/health");
 	GN_CHECK_EQ(reply.status, 200);
 	GN_CHECK_EQ(json::stringify(reply.body), std::string(R"({"ok":true,"service":"genius","version":"unknown"})"));
-	GN_CHECK_EQ(h.embedder.ready_checks, 0);
+	GN_CHECK_EQ(h.embedder.ready_checks.load(), 0);
 }
 
 GN_TEST("reports model readiness and card count from readyz") {
@@ -249,10 +250,10 @@ GN_TEST("batches several queries into a single embedding round trip") {
 	Harness h;
 	const auto alpha = h.create("work", "public", "alpha", "fixture:alpha");
 	const auto beta = h.create("hobby", "public", "beta", "fixture:beta");
-	const int before = h.embedder.invocations;
+	const int before = h.embedder.invocations.load();
 	const Reply reply = h.post("/api/clone/query-batch", R"({"queries":[{"text":"alpha","domain":"work","k":1},{"text":"beta","domain":"hobby","k":1}]})");
 	GN_CHECK_EQ(reply.status, 200);
-	GN_CHECK_EQ(h.embedder.invocations, before + 1);
+	GN_CHECK_EQ(h.embedder.invocations.load(), before + 1);
 	const auto& results = reply["results"].as_array();
 	GN_CHECK_EQ(results.size(), std::size_t{ 2 });
 	GN_CHECK_EQ(ids_in(*results[0].find("cards")), id_list({ &alpha }));
@@ -264,11 +265,11 @@ GN_TEST("supports card create, list, get, and patch without exposing DELETE") {
 	const Reply created = h.post("/api/clone/cards", card_body("work", "public", "alpha"));
 	GN_CHECK_EQ(created.status, 201);
 	const std::string id = created.text("id");
-	const int calls = h.embedder.calls;
+	const int calls = h.embedder.calls.load();
 	const Reply patched = h.patch(id, R"({"domain":"hobby"})");
 	GN_CHECK_EQ(patched.status, 200);
 	GN_CHECK_EQ(patched.text("domain"), std::string("hobby"));
-	GN_CHECK_EQ(h.embedder.calls, calls + 1);
+	GN_CHECK_EQ(h.embedder.calls.load(), calls + 1);
 	const Reply fetched = h.get("/api/clone/cards/" + id);
 	GN_CHECK_EQ(fetched.status, 200);
 	GN_CHECK_EQ(fetched.text("domain"), std::string("hobby"));
