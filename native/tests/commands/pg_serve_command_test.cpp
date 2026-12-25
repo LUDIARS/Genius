@@ -10,6 +10,7 @@
 
 #include "check.hpp"
 #include "commands/serve_command.hpp"
+#include "ingest/pg_ingest_run_store.hpp"
 #include "pg_migrated_session.hpp"
 #include "runtime/genius_runtime_fixture.hpp"
 
@@ -49,6 +50,29 @@ GN_TEST("待ち受けて /healthz と /readyz に答え、合図で閉じて 0 �
 	GN_CHECK_EQ(identity, std::string(R"({"ok":true,"service":"genius","version":"2.0.0+abc1234"})"));
 	GN_CHECK_EQ(ready, std::string(R"({"ok":true,"model":"bge-m3","cards":0,"ollama":true,"buildStale":false})"));
 	GN_CHECK_EQ(err.str(), "[listen] \"127.0.0.1\":" + std::to_string(port) + "\n[shutdown] SIGTERM\n");
+}
+
+GN_TEST("前に落ちたときの run は、ポートを取れたら閉じ、取れなければ触らない") {
+	const test::TestSchema schema;
+	const auto pool = test::PgMigratedSession::migrated_pool(schema);
+	ingest::PgIngestRunStore runs(*pool, { .clock = {}, .id_factory = [] { return std::string("LEFT"); } });
+	runs.create({ "memory" });
+	const portus::Listener taken = portus::listen_tcp("127.0.0.1", 0);
+	test::Warnings warnings;
+	std::ostringstream err;
+	const auto serve = [&](int port) {
+		const test::Installation installation("bge-m3", test::SOURCES_NONE, port);
+		commands::ServeOptions options;
+		options.runtime = test::options_for(installation, schema, test::ollama(), warnings);
+		options.wait_for_stop = [](int) { return std::string("SIGTERM"); };
+		return commands::run_serve_command(std::move(options), err);
+	};
+	GN_CHECK_EQ(serve(taken.port), 1);
+	GN_CHECK_EQ(runs.get("LEFT")->status, std::string("running"));
+	portus::close_socket(taken.fd);
+	GN_CHECK_EQ(serve(free_port()), 0);
+	GN_CHECK_EQ(runs.get("LEFT")->status, std::string("failed"));
+	GN_CHECK(warnings.joined().contains("Ingest run LEFT was left running by an earlier process"));
 }
 
 GN_TEST("ポートが取れなければ起動に失敗して 1 を返す") {

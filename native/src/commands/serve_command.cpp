@@ -38,6 +38,8 @@ int run_serve_command(ServeOptions options, std::ostream& err) {
 		genius = std::make_unique<runtime::GeniusRuntime>(std::move(options.runtime));
 		server = std::make_unique<runtime::HttpTransport>(genius->app());
 		port = server->listen(genius->config().port, genius->config().server.bind_host);
+		//ポートを取れた = 同じ設定の genius は他に動いていない。取れないうちに閉じると、動いている方の run を落としてしまう
+		(void)genius->close_interrupted_runs();
 		//起動の途中の合図は OS の既定のまま (すぐ終わる)。受けるのは待ち受けてから (Node 版と同じ)
 		if (!options.wait_for_stop) signal.emplace();
 	} catch (const std::exception& error) {

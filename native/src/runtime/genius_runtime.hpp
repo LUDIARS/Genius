@@ -55,6 +55,8 @@ public:
 	outcome::OutcomeProposer* outcome_proposer();
 	//走っている ingest の run が終わるのを待つ
 	void wait_for_idle();
+	//前のプロセスが残した ingest の run を閉じる。待ち受けのポートを取ってから呼ぶ (ingest_service.hpp)
+	std::size_t close_interrupted_runs();
 
 private:
 	struct Impl;

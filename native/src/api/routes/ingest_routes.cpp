@@ -61,6 +61,8 @@ void register_ingest_routes(ApiRouter& router, const SharedServices& services) {
 			return json_response(body, 202);
 		} catch (const ingest::IngestValidationError& error) {
 			throw ApiInputError(error.what());
+		} catch (const ingest::IngestSourceBusyError& error) {
+			return error_response(error.what(), 409);
 		}
 	});
 

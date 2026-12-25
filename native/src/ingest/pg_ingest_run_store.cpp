@@ -1,6 +1,7 @@
 // Domain: ingest-pipeline
 #include "ingest/pg_ingest_run_store.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 #include <utility>
 
@@ -119,6 +120,32 @@ std::optional<IngestRunRecord> PgIngestRunStore::get(const std::string& id) {
 		.finished_at = pg::optional_int(row, 7, "finished_at"),
 		.error = std::move(notes.error),
 	};
+}
+
+std::vector<std::string> PgIngestRunStore::fail_unfinished(const std::vector<std::string>& active, const std::string& error) {
+	pg::Session session(pool_);
+	return session.transaction([&] {
+		const auto rows = session.query(
+			"SELECT id, (SELECT count(*) FROM ingest_failures WHERE run_id = distill_runs.id)\n"
+			"  FROM distill_runs WHERE finished_at IS NULL ORDER BY started_at, id FOR UPDATE");
+		std::vector<std::string> ids;
+		for (const auto& row : rows) {
+			std::string id = pg::required_text(row, 0, "id");
+			if (std::ranges::find(active, id) != active.end()) continue;
+			//起動を止めないよう、残った notes は読まない (壊れていても閉じられる)
+			const RunNotes notes{
+				.status = std::string(RUN_FAILED),
+				.error = error,
+				.failed_documents = pg::required_int(row, 1, "failed_documents"),
+				.elegantia = std::nullopt,
+			};
+			pg::Params params;
+			params.integer(clock_()).text(encode_run_notes(notes)).text(id);
+			session.execute("UPDATE distill_runs SET finished_at = $1, notes = $2 WHERE id = $3", params.views());
+			ids.push_back(std::move(id));
+		}
+		return ids;
+	});
 }
 
 void PgIngestRunStore::update_finished(const std::string& id, const IngestTotals& totals, const RunNotes& notes) {

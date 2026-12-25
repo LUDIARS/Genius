@@ -1,5 +1,6 @@
 // Domain: http-api
 #include "api/dto.hpp"
+#include "api/input_reader.hpp"
 #include "api/routes/routes.hpp"
 
 namespace gn::api {
@@ -8,6 +9,10 @@ void register_stats_routes(ApiRouter& router, const SharedServices& services) {
 	router.add("GET", "/api/clone/stats", [services](const ApiRequest&) { return json_response(to_json(services->stats.get())); });
 
 	router.add("GET", "/api/clone/export", [services](const ApiRequest& request) {
+		//絞り込みの綴りを間違えたとき、黙って全部を書き出さない
+		InputReader reader;
+		reader.reject_unknown_keys(request.query, { "visibility", "category" });
+		reader.throw_if_failed();
 		const json::Value* visibility = request.query.find("visibility");
 		if (visibility == nullptr || visibility->as_string() != "public") return error_response("visibility=public is required", 400);
 		std::optional<std::string> category;
