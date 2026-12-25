@@ -6,6 +6,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -31,6 +32,12 @@
 #include "stats/pg_stats_repository.hpp"
 
 namespace gn::api {
+
+//同時に動かせる長い呼び出しの数を超えた。要求は正しく、少し待って出し直せば通る。HTTP では 503 と { "error": what() } になる
+class ApiBusyError : public std::runtime_error {
+public:
+	ApiBusyError() : std::runtime_error("Genius is busy with other long requests; try again shortly") {}
+};
 
 struct HealthApi {
 	std::function<services::ReadinessStatus()> ready;	//生存 (/healthz・/api/health) は経路だけで答える

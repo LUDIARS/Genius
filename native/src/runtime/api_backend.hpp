@@ -2,12 +2,12 @@
 #pragma once
 //HTTP の口 (api::ApiServices) の実体を PostgreSQL の service と repository で組む (src/runtime/create-runtime.ts の services の部分)
 //  - どの口も呼び出しごとに pool から接続を借りる。HTTP のスレッドから同時に呼ばれてよい
-//  - 回答 (questions.answer) と席の提案づくり (seats.generate) は LLM を待つ間も接続を 1 本持つので、同時に MAX_LONG_CALLS 本までに
-//    抑える (それより多い呼び出しは順番を待つ。pool を使い切ってほかの要求を止めないため)
+//  - LLM と埋め込みを待つ呼び出し (カードの追加と中身の訂正・回答・席の提案づくり) は、合わせて同時に MAX_LONG_CALLS 本まで。それより
+//    多い呼び出しは、分の単位で黙って待たせずに api::ApiBusyError で断る (HTTP では 503)。待つ間も接続を 1 本持つものがあるので、
+//    pool を使い切ってほかの要求を止めないためでもある。ingest とその後の処理は数えない (接続の数は別に見込んである)
 //  - 評価・outcome・席は CardService ではなく repository を直接見る (1 件ごとに埋め込み直しの判定を走らせない、card-feedback.md §4)
-#include <cstddef>
+#include <atomic>
 #include <optional>
-#include <semaphore>
 #include <string>
 
 #include <portus/db.hpp>
@@ -29,7 +29,7 @@
 
 namespace gn::runtime {
 
-inline constexpr std::ptrdiff_t MAX_LONG_CALLS = 2;
+inline constexpr int MAX_LONG_CALLS = 2;
 
 //参照で受け取るものは ApiBackend より長く生きること
 struct ApiBackendOptions {
@@ -75,7 +75,7 @@ private:
 	query::QueryService query_;
 	services::HealthService health_;
 	services::QuestionQueueService questions_;
-	std::counting_semaphore<MAX_LONG_CALLS> long_calls_{ MAX_LONG_CALLS };
+	std::atomic<int> long_calls_{ 0 };	//今動いている長い呼び出しの数
 };
 
 }

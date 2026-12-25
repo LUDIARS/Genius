@@ -21,14 +21,24 @@ namespace {
 
 class LongCall {
 public:
-	explicit LongCall(std::counting_semaphore<MAX_LONG_CALLS>& calls) : calls_(calls) { calls_.acquire(); }
-	~LongCall() { calls_.release(); }
+	explicit LongCall(std::atomic<int>& calls) : calls_(calls) {
+		int running = calls_.load();
+		do {
+			if (running >= MAX_LONG_CALLS) throw api::ApiBusyError();
+		} while (!calls_.compare_exchange_weak(running, running + 1));
+	}
+	~LongCall() { --calls_; }
 	LongCall(const LongCall&) = delete;
 	LongCall& operator=(const LongCall&) = delete;
 
 private:
-	std::counting_semaphore<MAX_LONG_CALLS>& calls_;
+	std::atomic<int>& calls_;
 };
+
+//公開の確認 (LLM) か埋め込みのやり直しが要りうる訂正か。退役・置き換え・確信度などの記録だけの訂正は、混んでいても通す
+bool waits_for_model(const domain::CardPatch& patch) {
+	return patch.domain || patch.visibility || patch.situation || patch.judgment || patch.rationale || patch.tags;
+}
 
 //1 回の呼び出しの間だけ生きる、評価・outcome・席の service (接続 1 本を分け合う)
 struct FeedbackScope {
@@ -90,8 +100,13 @@ api::ApiServices ApiBackend::services(api::IngestApi ingest) {
 	out.query.query_many = [this](const std::vector<query::QueryInput>& inputs) { return query_.query_many(inputs); };
 	out.cards.list = [this](const cards::CardListFilters& filters) { return cards_.list(filters); };
 	out.cards.get = [this](const std::string& id) { return cards_.get(id); };
-	out.cards.create = [this](const services::ManualCardInput& input) { return cards_.create_manual(input); };
+	out.cards.create = [this](const services::ManualCardInput& input) {
+		const LongCall slot(long_calls_);
+		return cards_.create_manual(input);
+	};
 	out.cards.patch = [this](const std::string& id, const domain::CardPatch& patch, const std::string& changed_by) {
+		std::optional<LongCall> slot;
+		if (waits_for_model(patch)) slot.emplace(long_calls_);
 		return cards_.patch(id, patch, changed_by);
 	};
 	out.cards.supersede_chain = [this](const std::string& id) { return cards_.supersede_chain(id); };

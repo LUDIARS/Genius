@@ -97,6 +97,11 @@ Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-HTTP` {#SPEC-GENIUS-ACTIVE-QUESTIO
   `interview:<questionId>#<answerId>`、`confidence` は 1.0、象限とカテゴリーは
   質問から継承する。
 
+### 同時に動かす数
+
+- C++ 版は、LLM と埋め込みを待つ呼び出し (カードの追加と中身の訂正、質問への回答、席の提案づくり) を、合わせて同時に 2 本まで動かす。
+  3 本目は待たせずに 503 で断る。少し待って出し直せば通る。退役・置き換えなど記録だけの訂正と、読む呼び出しは断らない。
+
 ### ブラウザ経由の防御 (全 endpoint に適用)
 
 - **CORS ヘッダを一切返さない** (`Access-Control-Allow-*` を付けるミドルウェアを

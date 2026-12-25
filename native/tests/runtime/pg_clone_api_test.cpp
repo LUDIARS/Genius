@@ -2,6 +2,10 @@
 //本物の service と PostgreSQL の上の HTTP API (test/api/clone-api.test.ts の移植)。埋め込み・公開の確認・判定・ingest だけが偽物
 //  要求の本文の誤り・応答の綴りの細かい所は gn.api.node_compat が Node 版と比べるので、ここは service までつないだ動きを見る
 #include <algorithm>
+#include <atomic>
+#include <functional>
+#include <future>
+#include <latch>
 #include <mutex>
 #include <set>
 #include <string>
@@ -24,6 +28,7 @@ namespace {
 
 constexpr std::size_t DIMENSION = 1024;
 
+//同時に呼ばれるので、数は atomic
 class SyntheticEmbedder final : public embedding::EmbeddingClient {
 public:
 	const std::string& model() const override { return model_; }
@@ -43,9 +48,9 @@ public:
 		}
 		return out;
 	}
-	int calls = 0;
-	int invocations = 0;
-	int ready_checks = 0;
+	std::atomic<int> calls = 0;
+	std::atomic<int> invocations = 0;
+	std::atomic<int> ready_checks = 0;
 	bool available = true;
 
 private:
@@ -58,11 +63,13 @@ public:
 	domain::DistilledCard check(const domain::DistilledCard& card) override {
 		if (card.visibility == "sensitive") return card;
 		++checked;
+		if (during_check) during_check();
 		domain::DistilledCard out = card;
 		if ((card.situation + card.judgment + card.rationale).contains("private-marker")) out.visibility = "sensitive";
 		return out;
 	}
-	int checked = 0;
+	std::atomic<int> checked = 0;
+	std::function<void()> during_check;
 };
 
 class SeatClassifier final : public classify::Classifier {
@@ -199,7 +206,7 @@ GN_TEST("answers healthz from the front worker alone, without reading cards") {
 	const Reply reply = h.get("/healthz");
 	GN_CHECK_EQ(reply.status, 200);
 	GN_CHECK_EQ(json::stringify(reply.body), std::string(R"({"ok":true})"));
-	GN_CHECK_EQ(h.embedder.ready_checks, 0);
+	GN_CHECK_EQ(h.embedder.ready_checks.load(), 0);
 }
 
 GN_TEST("/api/health は依存を見ずに、名前と版を答える") {
@@ -207,7 +214,7 @@ GN_TEST("/api/health は依存を見ずに、名前と版を答える") {
 	const Reply reply = h.get("/api/health");
 	GN_CHECK_EQ(reply.status, 200);
 	GN_CHECK_EQ(json::stringify(reply.body), std::string(R"({"ok":true,"service":"genius","version":"unknown"})"));
-	GN_CHECK_EQ(h.embedder.ready_checks, 0);
+	GN_CHECK_EQ(h.embedder.ready_checks.load(), 0);
 }
 
 GN_TEST("reports model readiness and card count from readyz") {
@@ -243,10 +250,10 @@ GN_TEST("batches several queries into a single embedding round trip") {
 	Harness h;
 	const auto alpha = h.create("work", "public", "alpha", "fixture:alpha");
 	const auto beta = h.create("hobby", "public", "beta", "fixture:beta");
-	const int before = h.embedder.invocations;
+	const int before = h.embedder.invocations.load();
 	const Reply reply = h.post("/api/clone/query-batch", R"({"queries":[{"text":"alpha","domain":"work","k":1},{"text":"beta","domain":"hobby","k":1}]})");
 	GN_CHECK_EQ(reply.status, 200);
-	GN_CHECK_EQ(h.embedder.invocations, before + 1);
+	GN_CHECK_EQ(h.embedder.invocations.load(), before + 1);
 	const auto& results = reply["results"].as_array();
 	GN_CHECK_EQ(results.size(), std::size_t{ 2 });
 	GN_CHECK_EQ(ids_in(*results[0].find("cards")), id_list({ &alpha }));
@@ -258,11 +265,11 @@ GN_TEST("supports card create, list, get, and patch without exposing DELETE") {
 	const Reply created = h.post("/api/clone/cards", card_body("work", "public", "alpha"));
 	GN_CHECK_EQ(created.status, 201);
 	const std::string id = created.text("id");
-	const int calls = h.embedder.calls;
+	const int calls = h.embedder.calls.load();
 	const Reply patched = h.patch(id, R"({"domain":"hobby"})");
 	GN_CHECK_EQ(patched.status, 200);
 	GN_CHECK_EQ(patched.text("domain"), std::string("hobby"));
-	GN_CHECK_EQ(h.embedder.calls, calls + 1);
+	GN_CHECK_EQ(h.embedder.calls.load(), calls + 1);
 	const Reply fetched = h.get("/api/clone/cards/" + id);
 	GN_CHECK_EQ(fetched.status, 200);
 	GN_CHECK_EQ(fetched.text("domain"), std::string("hobby"));
@@ -327,7 +334,7 @@ GN_TEST("checks manual public writes and downgrades flagged create or patch cont
 	const Reply patched = h.patch(safe.id, R"({"rationale":"private-marker rationale"})");
 	GN_CHECK_EQ(patched.status, 200);
 	GN_CHECK_EQ(patched.text("visibility"), std::string("sensitive"));
-	GN_CHECK_EQ(h.gate.checked, 4);
+	GN_CHECK_EQ(h.gate.checked.load(), 4);
 }
 
 GN_TEST("filters queries by controlled-vocabulary categories and rejects unknown values") {
@@ -616,7 +623,7 @@ GN_TEST("行動ログからの案の経路: 案の無いカードの確定は 40
 		std::string(R"({"proposed":0,"confirmed":0,"corrected":0,"rejected":0,"unknown":0})"));
 }
 
-GN_TEST("別々のスレッドから同時に呼んでも、接続を使い切らずに全部答える") {
+GN_TEST("別々のスレッドから同時に呼んでも、接続を使い切らない。断るのは数を超えた長い呼び出しだけ") {
 	Harness h;
 	const auto card = h.create("work", "public", "alpha", "fixture:parallel");
 	std::mutex mutex;
@@ -631,14 +638,49 @@ GN_TEST("別々のスレッドから同時に呼んでも、接続を使い切�
 									 : h.post("/api/clone/seat-proposals/generate", "{}")).status;
 					const std::scoped_lock lock(mutex);
 					statuses.push_back(status);
+					if (i % 3 != 2) GN_CHECK(status != 503);
 				}
 			});
 		}
 	}
 	GN_CHECK_EQ(statuses.size(), std::size_t{ 60 });
-	for (const int status : statuses) GN_CHECK(status == 200 || status == 201);
+	for (const int status : statuses) GN_CHECK(status == 200 || status == 201 || status == 503);
 	GN_CHECK_EQ(number_at(h.get("/api/clone/cards/" + card.id)["feedback"], "good"), 20.0);
 	GN_CHECK(h.warnings.empty());
+}
+
+GN_TEST("長い呼び出しが 2 つ動いている間、3 つ目の追加・訂正・提案づくり・回答は待たせずに 503。短い呼び出しは通る") {
+	Harness h;
+	const auto card = h.create("work", "sensitive", "alpha", "fixture:busy");
+	std::latch started(2);
+	std::promise<void> release;
+	const std::shared_future<void> released = release.get_future().share();
+	h.gate.during_check = [&] {
+		started.count_down();
+		released.wait();
+	};
+	std::vector<std::future<int>> running;
+	for (const char* text : { "beta", "gamma" }) {
+		running.push_back(std::async(std::launch::async, [&h, text] { return h.post("/api/clone/cards", card_body("work", "public", text)).status; }));
+	}
+	started.wait();
+	//断る確認が投げても、待っている 2 つを必ず終わらせる
+	std::vector<int> refused;
+	refused.push_back(h.post("/api/clone/cards", card_body("work", "sensitive", "delta")).status);
+	refused.push_back(h.patch(card.id, R"({"judgment":"changed"})").status);
+	refused.push_back(h.post("/api/clone/seat-proposals/generate", "{}").status);
+	refused.push_back(h.post("/api/clone/questions/missing/answer", R"({"text":"x"})").status);
+	const int retired = h.patch(card.id, R"({"retired":true})").status;
+	const int read = h.get("/api/clone/cards/" + card.id).status;
+	release.set_value();
+	std::vector<int> finished;
+	for (auto& task : running) finished.push_back(task.get());
+	for (const int status : refused) GN_CHECK_EQ(status, 503);
+	GN_CHECK_EQ(retired, 200);
+	GN_CHECK_EQ(read, 200);
+	for (const int status : finished) GN_CHECK_EQ(status, 201);
+	h.gate.during_check = {};
+	GN_CHECK_EQ(h.post("/api/clone/cards", card_body("work", "public", "delta")).status, 201);
 }
 
 GN_TEST_MAIN()
