@@ -30,7 +30,7 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/config/` | `genius.config.json` の読み込み・環境変数の上書き・検証・解決 (`src/config/` の移植)。port 4230 などはここから引く |
 | `src/elegantia/` | Excubitor catalog から Elegantia の port を読む限定パーサ (`src/elegantia/catalog-port.ts`)・カードを Elegantia のアンチパターンへ写す規則と対象の判定・保存したカードの受け口 (`SavedCardSink`)。Elegantia への登録のクライアント・outbox (PostgreSQL 版 `PgElegantiaOutbox`)・判定と送信 (`ElegantiaQualityRouter`、W4b-3b) |
 | `src/log/` | 運用者に見せる警告の受け口 (既定は stderr)・例外の型の名前 (警告に文面の代わりに載せる) |
-| `src/contracts/` `augur.contracts.json` `augur.inject.json` `augur_runtime/` | Augur の契約の C++ 版 (`native/` は別の Augur project、`augur ... --project native`)。`augur_runtime/` は `augur contracts runtime sync` の生成物なので手で直さない (SYSTEM include) |
+| `src/contracts/` `augur.contracts.json` `augur.inject.json` `augur_runtime/` | Augur の契約の C++ 版 (`native/` は別の Augur project、`augur ... --project native`)。`augur_runtime/` は `augur contracts runtime sync` の生成物なので手で直さない |
 | `src/api/` `src/api/routes/` | HTTP の経路 (W5a)。`ApiApp::handle` が要求 1 件を応答にする (Origin・Content-Type・本文の上限・経路・入力の検証・応答の JSON)。通信の層と service の実体は知らない (`ApiServices` の口で受ける)。`/ui/` は無い |
 | `src/client/` | Genius 自身の HTTP API のクライアント (loopback だけ、W5b)。入力と応答の約束の検証・接続先の決め方。CLI・評価・MCP が使う |
 | `src/mcp/` | 標準入出力の MCP サーバ (`genius mcp`、手書きの JSON-RPC、W5c)。道具は `genius_query` と `genius_card_feedback`。public のカードだけを id・出典なしで返す |
