@@ -30,11 +30,10 @@ else()
 	endif()
 endif()
 
-#augur_runtime: `augur contracts runtime sync` が書く生成物 (Augur の template が正本)。手で直すと sha256 がずれるので
-#依存ライブラリと同じく SYSTEM include にして、こちらの -Werror を生成コードへ当てない
+#augur_runtime: `augur contracts runtime sync` が書く生成物 (Augur の template が正本)。手で直すと sha256 がずれるので、警告が出たら template を直して写し直す
 function(gn_target target)
 	target_link_libraries(${target} PRIVATE gn_warnings Lorica::boundary)
-	target_include_directories(${target} SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/augur_runtime)
+	target_include_directories(${target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/augur_runtime)
 	lorica_harden_target(${target})
 	lorica_deprecate_unsafe_apis(${target})
 endfunction()

@@ -386,7 +386,7 @@ JSON の要素数と深さ・JSONL の 1 行の大きさ・ディレクトリ列
    同居させられない。`native/` を別の Augur project にして (`augur ... --project native`)、関数を移した段で契約を C++ 側へ足す。
    W3 までに移した C-8 (`catalog_service_port`)・C-11 (`resolve_claude_model`) に続き、W4a で C-1〜C-7・C-9・C-10 も付け替えた (11 本すべて)。
    ランタイム (`native/augur_runtime/augur/contract_runtime.hpp`) は `augur contracts runtime sync` の生成物で、手で直すと
-   sha256 がずれるので SYSTEM include にしてこちらの `-Werror` を当てない。ルートの TS 用の manifest は W7 で消す。
+   sha256 がずれる。警告が出たら Augur の template を直して写し直す。ルートの TS 用の manifest は W7 で消す。
 6. ~~Lorica のコミット~~ → `5e8281b` に決めた (上の「決まったこと」)。
 8. ~~Portus の上流の不具合~~ → Portus PR #6 で直ったので `0c68522` に上げた (2026-12-14)。
 7. ~~Windows の確認の担当~~ → 本人が後で実機で行う (クラウドでは Linux でしか確かめられない、4.5)。
