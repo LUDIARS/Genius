@@ -1,0 +1,3 @@
+GET /api/clone/ingest/runs/full
+
+application/json

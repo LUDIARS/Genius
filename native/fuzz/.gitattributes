@@ -1,0 +1,3 @@
+*/corpus/** -text
+# 入れ子の深い見本は差分に中身を出さない。差分を構文木にして読む道具 (Anatomia の verify) のスタックが溢れるため
+*/corpus/**/*nested* binary

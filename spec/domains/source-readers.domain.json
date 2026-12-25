@@ -21,6 +21,9 @@
     },
     {
       "pathPattern": "^native/tests/tools/(?:reader-compat)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/readers/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"source-readers\" domain: Tier 1/Tier 2 source readers that extract documents from memory, session-logs, channel-archives, review, Memoria API, and Claude/Codex JSONL transcripts. Read-only; never mutate source data.",

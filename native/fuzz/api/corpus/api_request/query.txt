@@ -1,0 +1,4 @@
+POST /api/clone/query
+
+application/json
+{"text":"どうする?","domain":"work","categories":["general"],"k":5}

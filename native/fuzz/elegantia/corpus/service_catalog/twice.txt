@@ -1,0 +1,6 @@
+a
+services:
+ - code: a
+   port: 1
+ - code: a
+   port: 2

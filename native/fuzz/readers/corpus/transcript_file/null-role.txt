@@ -1,0 +1,2 @@
+{"message":{"role":null,"content":null},"role":"human","content":"x"}
+{"type":"system","message":"plain"}

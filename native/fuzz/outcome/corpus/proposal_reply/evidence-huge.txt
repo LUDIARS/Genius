@@ -1,0 +1,1 @@
+{"verdict":"match","actualResult":"b","evidence":[1e400,1e300,-1e300],"confidence":1e-400}

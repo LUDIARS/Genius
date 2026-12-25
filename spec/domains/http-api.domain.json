@@ -45,6 +45,9 @@
     },
     {
       "pathPattern": "^native/tests/tools/(?:api-compat)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:api|client)/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"http-api\" domain: Hono HTTP service (loopback bind by default, configurable published bind), exact browser-origin guard, clone query/query-batch, card CRUD/list/supersede-chain, ingest run endpoints, healthz, stats, middleware, and UI static serving.",

@@ -1,0 +1,4 @@
+PATCH /api/clone/cards/plain
+
+application/json
+{"confidence":0.25,"supersededBy":null,"retired":true,"tags":[]}

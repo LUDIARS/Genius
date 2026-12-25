@@ -1,0 +1,7 @@
+[user]
+お願い
+---
+[assistant]
+```ask
+A or B
+```

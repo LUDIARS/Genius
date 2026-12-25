@@ -1,6 +1,7 @@
 // Domain: native-foundation
 #include "text/js_number.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <cmath>
 #include <limits>
@@ -31,9 +32,14 @@ double out_of_range_value(std::string_view digits) {
 	}
 	if (first_nonzero < 0) return 0.0;
 	if (point < 0) point = position;
+	//書かれた桁の数より十分大きな指数は、向きだけが効くので頭打ちにする (long long に入らない指数と、下の足し算の桁あふれを防ぐ)
+	constexpr long long MAX_EXPONENT = 1'000'000'000'000'000;
 	long long exponent = 0;
 	if (i < digits.size()) {
-		std::from_chars(digits.data() + i + 1 + (digits[i + 1] == '+' ? 1 : 0), digits.data() + digits.size(), exponent);
+		const bool negative = digits[i + 1] == '-';
+		const char* first = digits.data() + i + 1 + (negative || digits[i + 1] == '+' ? 1 : 0);
+		if (std::from_chars(first, digits.data() + digits.size(), exponent).ec == std::errc::result_out_of_range) exponent = MAX_EXPONENT;
+		exponent = std::min(exponent, MAX_EXPONENT) * (negative ? -1 : 1);
 	}
 	//値の桁の位置 (10^magnitude の桁から始まる)
 	const long long magnitude = point - first_nonzero - 1 + exponent;

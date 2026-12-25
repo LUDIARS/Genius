@@ -15,6 +15,12 @@
     },
     {
       "pathPattern": "^native/tests/tools/(?:js-compat)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/(?:text|json)/(?:.*/)?[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"native-foundation\" domain: C++ 版の土台。Node 版と同じ結果を返す文字列・数・日付・URI・JSON の扱い、ULID、時計、警告の受け口、HTTP の 1 往復の差し替え口と、テストの共通部品を持つ。Genius の機能の規則は持たない。",

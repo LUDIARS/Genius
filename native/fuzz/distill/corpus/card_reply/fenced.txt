@@ -1,0 +1,5 @@
+結果は次の通りです [参考]。
+```json
+{"cards":[{"domain":"work","visibility":"public","category":"general","situation":"s","judgment":"j","rationale":"r","tags":["t"],"confidence":0.7}]}
+```
+以上 {です}

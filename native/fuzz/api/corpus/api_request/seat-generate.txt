@@ -1,0 +1,4 @@
+POST /api/clone/seat-proposals/generate
+
+application/json
+{"limit":3}

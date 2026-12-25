@@ -13,6 +13,16 @@ endif()
 option(GN_WARNINGS_AS_ERRORS "Treat compiler warnings in Genius sources as errors" OFF)
 option(GN_BUILD_TESTS "Build the Genius C++ tests" ${PROJECT_IS_TOP_LEVEL})
 
+#依存も含めて全部に網羅の計測と ASan・UBSan を付けるので、どのターゲットよりも先に置く
+option(GN_FUZZ "Build the libFuzzer entries in fuzz/ (Clang only)" OFF)
+if(GN_FUZZ)
+	if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR NOT CMAKE_C_COMPILER_ID STREQUAL "Clang" OR MSVC)
+		message(FATAL_ERROR "GN_FUZZ needs Clang (libFuzzer) for C and C++")
+	endif()
+	add_compile_options(-fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g)
+	add_link_options(-fsanitize=address,undefined)
+endif()
+
 include(cmake/GnDependencies.cmake)
 
 #Genius 自身のターゲットに付ける警告と守り。第三者のコード (gn_sqlite など) には付けない
@@ -477,4 +487,7 @@ endif()
 if(GN_BUILD_TESTS)
 	enable_testing()
 	add_subdirectory(tests)
+endif()
+if(GN_BUILD_TESTS OR GN_FUZZ)
+	add_subdirectory(fuzz)
 endif()

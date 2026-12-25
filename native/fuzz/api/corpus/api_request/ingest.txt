@@ -1,0 +1,4 @@
+POST /api/clone/ingest/run
+
+application/json
+{"sources":["memory"],"budgetFiles":10}

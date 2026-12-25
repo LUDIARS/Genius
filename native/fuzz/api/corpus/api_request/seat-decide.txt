@@ -1,0 +1,4 @@
+POST /api/clone/seat-proposals/plain/decision
+
+application/json
+{"action":"confirm","seat":"pm","decidedBy":"someone"}

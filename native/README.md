@@ -38,6 +38,7 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/data_migration/` | Node 版の DB (SQLite、版 13) の中身を PostgreSQL へ移して両側を比べる (切り替えの時に 1 度だけ使う。[`cpp-port-cutover.md`](../spec/plan/cpp-port-cutover.md) の 3 章) |
 | `src/commands/` `src/main.cpp` | 実行ファイル `genius`: `serve`・`query`・`ingest`・`stats`・`feedback`・`outcome …`・`seats …`・`reembed`・`categorize`・`eval`・`mcp`・`migrate` (SQLite) と `migrate --postgres`・`migrate-data` (Node 版の DB を PostgreSQL へ移す)。使い方は `genius --help`。引数の読み方 (`parse_args`) は node:util の `parseArgs` と同じ |
 | `tests/` | `check.hpp` (最小のテストの枠)、TS のテストを同名で移したもの (DB・マイグレーション・設定・catalog・`genius migrate`・domain・cards・categories・embedding)、Portus のテスト、Node 版との互換テスト |
+| `fuzz/` | 外から届く入力を読む関数の fuzz の入口と見本。ctest の `fuzz_corpus_*` が見本を全部流す。libFuzzer での回し方は [`spec/feature/native-fuzz.md`](../spec/feature/native-fuzz.md) |
 
 `gn.db.node_compat` は Node 版で 2 つの DB (全マイグレーション済み / 版 8 まで + 旧版の行) を作り、
 C++ 版が作るスキーマが Node 版と `sqlite_master` の SQL の文面まで同じであること、Node 版の版 8 の DB を

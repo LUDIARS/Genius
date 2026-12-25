@@ -76,11 +76,11 @@ private:
 
 	Value parse_object(std::size_t depth) {
 		++pos_;	// {
-		Value object = Value::object();
+		Value::Object entries;
 		skip_space();
 		if (pos_ < text_.size() && text_[pos_] == '}') {
 			++pos_;
-			return object;
+			return Value::object();
 		}
 		while (true) {
 			skip_space();
@@ -89,7 +89,7 @@ private:
 			skip_space();
 			if (pos_ >= text_.size() || text_[pos_] != ':') fail("expected ':' after property name");
 			++pos_;
-			object.set(std::move(key), parse_value(depth + 1));
+			entries.push_back(Member{ std::move(key), parse_value(depth + 1) });
 			skip_space();
 			if (pos_ >= text_.size()) fail("unexpected end of JSON input");
 			if (text_[pos_] == ',') {
@@ -98,7 +98,7 @@ private:
 			}
 			if (text_[pos_] == '}') {
 				++pos_;
-				return object;
+				return Value::object_from(std::move(entries));
 			}
 			fail("expected ',' or '}' after property value");
 		}

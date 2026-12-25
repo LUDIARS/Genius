@@ -1,0 +1,1 @@
+{"verdict":"mismatch","adoptedDecision":null,"actualResult":"b","evidence":[2],"confidence":1}

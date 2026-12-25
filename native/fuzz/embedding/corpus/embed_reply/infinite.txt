@@ -1,0 +1,2 @@
+{"models":[{"name":"m:latest"},{"model":"m"}]}
+{"embeddings":[[1e400,1]]}

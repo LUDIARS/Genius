@@ -1,0 +1,3 @@
+GET /api/clone/stats/outcome?seat=pm&from=1&to=1e400
+
+application/json

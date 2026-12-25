@@ -42,6 +42,9 @@
     },
     {
       "pathPattern": "^native/tests/tools/(?:judgment-compat)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/outcome/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"judgment-outcome\" domain: per-card outcome records, the 14-day follow-up through the Genius channel, per-seat match rates and human-confirmed seat tags.",

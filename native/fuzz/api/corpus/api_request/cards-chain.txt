@@ -1,0 +1,3 @@
+GET /api/clone/cards/plain/supersede-chain
+
+application/json

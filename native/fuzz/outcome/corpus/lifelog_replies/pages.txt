@@ -1,0 +1,3 @@
+{"items":[{"kind":"a"}],"total":3}
+{"items":[{"kind":"b"}],"total":3}
+{"items":[],"total":3}

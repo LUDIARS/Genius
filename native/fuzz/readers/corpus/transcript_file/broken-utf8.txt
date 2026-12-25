@@ -1,0 +1,2 @@
+{"role":"user","content":"aã"}
+{"role":"agent","content":"ÿ"}

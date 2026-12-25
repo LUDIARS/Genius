@@ -1,0 +1,8 @@
+[user]
+a
+---
+[assistant]
+```ask
+---
+[assistant]
+b

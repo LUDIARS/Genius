@@ -1,0 +1,3 @@
+{"query":"q","expectedSourceRefs":["memory:a#1"]}
+
+{"query":" x ","expectedSourceRefs":["a","b"]}

@@ -1,0 +1,79 @@
+{
+  "port": 4230,
+  "server": {
+    "bindHost": "127.0.0.1",
+    "allowedOrigins": []
+  },
+  "dataDir": "./data",
+  "embedding": {
+    "baseUrl": "http://127.0.0.1:11434",
+    "model": "bge-m3",
+    "dim": 1024,
+    "numGpu": null,
+    "keepAlive": null
+  },
+  "distill": {
+    "backend": "claude-cli",
+    "model": "haiku",
+    "sensitiveCheckModel": "haiku",
+    "ollamaModel": "gemma4:12b"
+  },
+  "classifier": {
+    "backend": "distill-llm",
+    "apiKey": null,
+    "model": null,
+    "baseUrl": null,
+    "timeoutMs": 10000,
+    "contradictionThreshold": 0.6
+  },
+  "notify": {
+    "concordiaBaseUrl": null
+  },
+  "questions": {
+    "enabled": true,
+    "maxPerRun": 5,
+    "maxOpen": 20,
+    "lowConfidenceBelow": 0.5,
+    "retrievalMissBelow": 0.5,
+    "discordEnabled": true,
+    "deciderDiscordUserId": null
+  },
+  "contradiction": {
+    "situationSimilarityMin": 0.85,
+    "judgmentSimilarityMax": 0.5
+  },
+  "queryLog": {
+    "enabled": true,
+    "retentionDays": 30
+  },
+  "feedback": {
+    "minimumPoor": 3,
+    "poorRatio": 0.6
+  },
+  "outcome": {
+    "followupEnabled": true,
+    "followupDelayDays": 14,
+    "followupWindowDays": 7,
+    "maxPerRun": 3
+  },
+  "cardGroupCache": {
+    "hotThreshold": 2,
+    "maxEntries": 64
+  },
+  "elegantia": {
+    "enabled": true,
+    "catalogPath": null,
+    "threshold": 0.7,
+    "timeoutMs": 10000,
+    "maxPerRun": 50
+  },
+  "sources": {
+    "memoryDir": null,
+    "sessionLogsDir": null,
+    "channelArchivesDir": null,
+    "reviewDir": null,
+    "claudeProjectsDir": null,
+    "codexSessionsDir": null,
+    "memoriaBaseUrl": null
+  }
+}

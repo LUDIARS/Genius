@@ -1,0 +1,12 @@
+{"items":[{"id":1,"kind":"git_commit","content":"直した"},{"kind":"discord_message"},{"kind":"other","id":"x","content":"a  b"}],"total":3}
+{"by_kind":[{"kind":"code","total_sec":600}],"work_total_sec":600}
+{"items":[{"process_name":"code","total_sec":90},{"process_name":"","total_sec":1}]}
+{"items":[{"title":"g","duration_min":12.5},{"title":""}]}
+{"visits":[{"domain":"example.com","catalog":{"site_name":"Example","kind":"docs"}}],"top_domains":[{"domain":"example.com","pages":3}]}
+{"items":[{"id":2,"type":"start"}]}
+{"days":[{"day":"2026-01-01"},{"day":"2020-01-01"}]}
+{"points":[{"id":3,"place_name":"駅"},{"place_name":"駅"},{"place_name":null}]}
+{"meals":[{"id":4,"eaten_at":"2026-01-01 03:00:00","description":"そば"},{"eaten_at":"x"}]}
+{"items":[{"id":5,"updated_at":"2026-01-01T03:00:00Z","status":"done","title":"片付け"}],"total":1}
+{"items":[{"date":"2025-12-31","minutes":10},{"date":"2026-01-01","minutes":20}]}
+{"items":[{"date":"2025-12-31","walking_minutes":1e+308},{"date":"2025-12-31","walking_minutes":1e+308},{"date":"2026-01-01","walking_minutes":5}]}

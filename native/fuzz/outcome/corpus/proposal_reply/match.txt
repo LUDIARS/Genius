@@ -1,0 +1,1 @@
+{"verdict":"match","adoptedDecision":"a","actualResult":"b","evidence":[3,1,1],"confidence":0.8}

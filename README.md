@@ -165,6 +165,7 @@ LUDIARS 共通規約に従う (SRP・1 ファイル 1 責務・エラー握り�
 | [`spec/feature/operations.md`](spec/feature/operations.md) | 運用化設計 (カテゴリー・公開ゲート・WebUI) |
 | [`spec/feature/judgment-outcome.md`](spec/feature/judgment-outcome.md) | 判断の outcome 記録・「結果は?」配信・席タグと席別一致率 (MUSA S1) |
 | [`spec/feature/elegantia-route.md`](spec/feature/elegantia-route.md) | 品質基準・アンチパターンのカードを Elegantia へ自動登録 (outbox・再送) |
+| [`spec/feature/native-fuzz.md`](spec/feature/native-fuzz.md) | C++ 版が外から読む入力の fuzz (入口・見本・回し方) |
 | [`spec/data/schema.md`](spec/data/schema.md) | DB スキーマ |
 | [`spec/interface/api.md`](spec/interface/api.md) | API / 設定ファイル |
 | [`spec/test/test.md`](spec/test/test.md) | テスト戦略と recall 評価 |

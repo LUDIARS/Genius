@@ -1,0 +1,4 @@
+POST /api/clone/categories
+
+application/json
+{"name":"new-one","description":"d"}

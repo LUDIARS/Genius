@@ -1,0 +1,4 @@
+POST /api/clone/cards
+
+application/json
+{"domain":"work","visibility":"public","situation":"s","judgment":"j","rationale":"r","tags":["a"],"confidence":0.5}

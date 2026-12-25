@@ -1,8 +1,12 @@
 // Domain: native-foundation
 #include "json/value.hpp"
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <stdexcept>
+#include <unordered_map>
+#include <utility>
 
 namespace gn::json {
 namespace {
@@ -27,6 +31,30 @@ bool is_array_index_key(std::string_view key) {
 Value Value::object() {
 	Value value;
 	value.data_ = Object{};
+	return value;
+}
+
+Value Value::object_from(Object entries) {
+	Value value = object();
+	//少なければ set の総当たりのほうが速い
+	constexpr std::size_t FEW_ENTRIES = 16;
+	if (entries.size() <= FEW_ENTRIES) {
+		for (Member& entry : entries) value.set(std::move(entry.key), std::move(entry.value));
+		return value;
+	}
+	//同じ key は初めの位置に後の値を置く
+	std::unordered_map<std::string, std::size_t> positions;
+	positions.reserve(entries.size());
+	auto& members = std::get<Object>(value.data_);
+	members.reserve(entries.size());
+	for (Member& entry : entries) {
+		const auto [found, inserted] = positions.try_emplace(entry.key, members.size());
+		if (inserted) members.push_back(std::move(entry));
+		else members[found->second].value = std::move(entry.value);
+	}
+	//index の key を先頭へ集めて数の昇順にする。残りは入れた順
+	const auto names = std::ranges::stable_partition(members, [](const Member& member) { return is_array_index_key(member.key); });
+	std::ranges::sort(members.begin(), names.begin(), {}, [](const Member& member) { return index_of(member.key); });
 	return value;
 }
 

@@ -1,0 +1,4 @@
+POST /api/clone/cards/plain/outcome
+
+application/json
+{"adoptedDecision":"a","actualResult":"b","verdict":"match","recordedBy":"someone"}

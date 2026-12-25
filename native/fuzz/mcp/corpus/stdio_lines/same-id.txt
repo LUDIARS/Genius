@@ -1,0 +1,2 @@
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"genius_query","arguments":{"text":"x"}}}
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"genius_query","arguments":{"text":"y"}}}

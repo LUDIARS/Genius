@@ -33,6 +33,9 @@
     },
     {
       "pathPattern": "^native/tests/tools/(?:classify-compat|distillation-compat|json-completion-compat)\\.[^/]+$"
+    },
+    {
+      "pathPattern": "^native/fuzz/distill/(?:.*/)?[^/]+$"
     }
   ],
   "cardTemplate": "Summarise the \"distillation\" domain: LLM distillation of documents into judgment cards (situation/judgment/rationale/quadrant/category/confidence), backend abstraction (claude-cli default / ollama), prompt vocabulary injection, and duplicate/supersede merge decisions.",

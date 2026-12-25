@@ -1,0 +1,4 @@
+POST /api/clone/cards/plain/feedback
+
+application/json
+{"rating":"great","note":"n"}
