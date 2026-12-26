@@ -1,7 +1,6 @@
 // Domain: service-link
 #include "wire/link_host.hpp"
 
-#include <chrono>
 #include <exception>
 #include <span>
 #include <utility>
@@ -10,18 +9,13 @@
 #include "wire/reads.hpp"
 
 namespace gn::wire {
-namespace {
-
-constexpr std::chrono::seconds LAST_SAVE_LIMIT{ 5 };
-
-}
 
 LinkHost::LinkHost(LinkHostOptions options)
 	: log_(options.log), ledger_(options.pool), ingest_(std::move(options.ingest), options.log), chains_(make_service()) {
 	std::vector<celeritas::Operation> operations = chains_->operations({ ingest_.entrance() });
 	for (const portus::ChainRecord& record : ledger_.load()) take_back(record);
 	for (celeritas::Operation& read : read_operations(options.services, options.log)) operations.push_back(std::move(read));
-	ingest_.start(ends_.watching(chains_->advancer()));
+	ingest_.start(chains_->advancer());
 	link_ = std::make_unique<ServiceLink>(ServiceLinkOptions{ .config = std::move(options.config),
 		.operations = std::move(operations),
 		.workers = READ_WORKERS,
@@ -43,7 +37,6 @@ std::unique_ptr<celeritas::ChainService> LinkHost::make_service() {
 	options.save = [this](const portus::ChainRecord& record) {
 		try {
 			ledger_.save(record);
-			ends_.saved(record);
 			return true;
 		} catch (const std::exception& error) {
 			log_("[service-link] a chain cannot be kept: " + std::string(error.what()));
@@ -51,7 +44,6 @@ std::unique_ptr<celeritas::ChainService> LinkHost::make_service() {
 		}
 	};
 	options.forget = [this](const portus::ChainKey& key) {
-		ends_.forgotten(key);
 		try {
 			ledger_.forget(key);
 		} catch (const std::exception& error) {
@@ -65,8 +57,7 @@ std::unique_ptr<celeritas::ChainService> LinkHost::make_service() {
 void LinkHost::stop() {
 	if (link_) link_->stop();
 	ingest_.stop();
-	ends_.wait(LAST_SAVE_LIMIT);
-	chains_->stop();
+	chains_->stop();	//終わりの記録を書き終えてから戻る
 }
 
 }

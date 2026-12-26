@@ -120,13 +120,13 @@ Node 組み込み: `node:child_process` (claude CLI の起動 → 自前の `gn:
 | 依存 | 版・取得 | 用途 |
 |---|---|---|
 | C++20 標準ライブラリ / OS API | — | |
-| Portus `cpp/` | submodule `lib/portus`、`92c4185` | HTTP サーバ / ルータ・HTTP(S) クライアント・ログ・JSON |
+| Portus `cpp/` | submodule `lib/portus`、`a1742e1` | HTTP サーバ / ルータ・HTTP(S) クライアント・ログ・JSON |
 | Lapilli `cpp/sqlite` | submodule `lib/lapilli` (既存) | SQLite の薄いラッパー |
 | Lapilli `native/` (core・one_shot) | submodule `lib/lapilli` (W3a から) | 子プロセスの起動 (`lapilli::process`、シェルなし・時間切れ・出力の上限・プロセス木ごと止める)・`claude -p` のモデルの役割名の解決 (`lapilli::one_shot::resolve_model`)。crypto と net は作らない |
 | nlohmann_json 3.11.3 | Lapilli `native/` がハッシュ固定で取る (許可表の依存) | Lapilli `native/` の内部 |
 | OpenSSL 3 | システム (`find_package`) | TLS (Jev)、乱数、SHA-256 |
 | Lorica | submodule `lib/lorica`、`bf6e494` | 入力の課金・ハードニング・契約の実行時 |
-| Celeritas | submodule `lib/celeritas`、`e59ac62` | サービスどうしの通信。同じ PC は共有メモリ ([service-link.md](../interface/service-link.md)) |
+| Celeritas | submodule `lib/celeritas`、`2405d56` | サービスどうしの通信。同じ PC は共有メモリ ([service-link.md](../interface/service-link.md)) |
 | SQLite 3.53.4 amalgamation | `better-sqlite3-13.0.3.tgz` SHA256 `77e0513d…68cb` (Discutere と同一物) | DB |
 | libpq (PostgreSQL 16 のクライアント) | システム (`find_package(PostgreSQL)`、Debian/Ubuntu は `libpq-dev`) | `gn::pg` (portus::DbPool の実装) |
 | pgvector 0.6 以上 | PostgreSQL のサーバ側の拡張 (`CREATE EXTENSION vector`) | `clone_vec` の `vector(1024)` |

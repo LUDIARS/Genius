@@ -73,7 +73,10 @@ struct ServiceLink::Impl {
 			.call = [cernere](portus::ServiceLinkOperation operation, const std::string& service_auth, const portus::Json& params,
 						std::chrono::milliseconds wait) { return send(cernere, operation, service_auth, params, wait); },
 			.changed = [this] { node->recheck_peers(); },
-			.cut = {},	//利用者に結び付くものを持たない
+			//利用者に結び付くものを持たず、利用者の証明も受けない
+			.cut = {},
+			.subject_revoked = {},
+			.subject_busy = {},
 			.log = log,
 		});
 		session->start();
