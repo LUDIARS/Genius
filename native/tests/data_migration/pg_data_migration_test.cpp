@@ -108,7 +108,7 @@ GN_TEST("copies an almost empty database, prints one JSON line and refuses to ru
 	const auto first = migrate(schema, source);
 	GN_CHECK_EQ(first.err, std::string());
 	GN_CHECK_EQ(first.code, 0);
-	GN_CHECK(first.out.starts_with("{\"database\":\"postgresql\",\"appliedMigrations\":[13,14,15,16,17,18],\"unfinishedRuns\":0,\"tables\":["
+	GN_CHECK(first.out.starts_with("{\"database\":\"postgresql\",\"appliedMigrations\":[13,14,15,16,17,18,19],\"unfinishedRuns\":0,\"tables\":["
 		"{\"table\":\"card_categories\",\"source\":9,\"target\":9},{\"table\":\"clone_cards\",\"source\":1,\"target\":1},"));
 	GN_CHECK(first.out.ends_with("}]}\n"));
 	GN_CHECK(first.out.find("本文") == std::string::npos);

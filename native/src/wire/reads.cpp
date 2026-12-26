@@ -12,6 +12,7 @@
 #include "api/query_input.hpp"
 #include "embedding/types.hpp"
 #include "wire/contract.hpp"
+#include "wire/values.hpp"
 
 namespace gn::wire {
 namespace {
@@ -19,40 +20,6 @@ namespace {
 using portus::Json;
 
 constexpr std::size_t MAX_SINGLE_CALLS = 64;
-
-json::Value from_wire(const Json& value) {
-	if (value.is_null()) return {};
-	if (value.is_bool()) return value.as_bool();
-	if (value.is_number()) return value.as_number();
-	if (value.is_string()) return value.as_string();
-	if (value.is_array()) {
-		json::Value::Array items;
-		items.reserve(value.items().size());
-		for (const Json& item : value.items()) items.push_back(from_wire(item));
-		return items;
-	}
-	json::Value::Object members;
-	members.reserve(value.members().size());
-	for (const auto& [key, member] : value.members()) members.push_back({ key, from_wire(member) });
-	return json::Value::object_from(std::move(members));
-}
-
-Json to_wire(const json::Value& value) {
-	if (value.is_null()) return nullptr;
-	if (value.is_bool()) return value.as_bool();
-	if (value.is_number()) return value.as_number();
-	if (value.is_string()) return value.as_string();
-	if (value.is_array()) {
-		Json::Array items;
-		items.reserve(value.as_array().size());
-		for (const json::Value& item : value.as_array()) items.push_back(to_wire(item));
-		return items;
-	}
-	Json::Object members;
-	members.reserve(value.members().size());
-	for (const json::Member& member : value.members()) members.emplace_back(member.key, to_wire(member.value));
-	return Json::from_members(std::move(members));
-}
 
 //transport は小数を運ばないので、0 〜 1 の値を百万分率の整数にする
 Json ppm(double value) { return std::round(value * 1'000'000); }

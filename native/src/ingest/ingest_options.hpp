@@ -25,6 +25,12 @@ public:
 	using std::runtime_error::runtime_error;
 };
 
+//頼んだ source の設定が無く、allow_missing も無い
+class IngestSourceMissingError : public IngestValidationError {
+public:
+	using IngestValidationError::IngestValidationError;
+};
+
 //頼んだ source を、まだ終わっていない run が使っている。頼み方は正しく、その run が終われば通る (HTTP では 409)
 class IngestSourceBusyError : public std::runtime_error {
 public:

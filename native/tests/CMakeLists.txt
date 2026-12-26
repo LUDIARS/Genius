@@ -331,3 +331,4 @@ gn_add_pg_test(data_migration pg_data_migration gn_commands)
 
 gn_add_test(wire link_config gn_wire)
 gn_add_test(wire service_link gn_wire)
+gn_add_pg_test(wire pg_ingest_chain gn_wire gn_pg_ingest)

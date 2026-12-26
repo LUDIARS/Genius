@@ -161,7 +161,7 @@ private:
 class FunctionHook final : public ingest::IngestCompletionHook {
 public:
 	explicit FunctionHook(std::function<ingest::IngestRunQuestions(std::string_view)> body) : body_(std::move(body)) {}
-	ingest::IngestRunQuestions on_run_completed(std::string_view status) override { return body_(status); }
+	ingest::IngestRunQuestions on_run_completed(std::string_view status, ingest::IngestRunFollower*) override { return body_(status); }
 
 private:
 	std::function<ingest::IngestRunQuestions(std::string_view)> body_;

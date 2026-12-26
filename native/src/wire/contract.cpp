@@ -9,6 +9,8 @@
 
 #include <portus/cbor.hpp>
 
+#include "wire/values.hpp"
+
 namespace gn::wire {
 namespace {
 
@@ -31,9 +33,7 @@ private:
 };
 
 std::string answer_of(const SingleCall& call, std::atomic<std::size_t>& taken, const celeritas::Request& request) {
-	if (std::ranges::find(call.callers, request.caller.service) == call.callers.end()) {
-		throw Refused(ErrorCode::forbidden, false, "the service is not a caller of this operation");
-	}
+	require_caller(request, call.callers);
 	const Seat seat(taken, call.at_once);
 	portus::CborEncoded body = portus::cbor_encode(call.answer(request.params));
 	if (!body.bytes) throw std::runtime_error(std::string("cannot encode the answer: ") + portus::to_string(body.failure));
@@ -42,21 +42,40 @@ std::string answer_of(const SingleCall& call, std::atomic<std::size_t>& taken, c
 
 }
 
+celeritas::ContractErrors contract_errors() {
+	return { .version_unsupported = number(ErrorCode::version_unsupported),
+		.unauthenticated = number(ErrorCode::unauthenticated),
+		.busy = number(ErrorCode::busy),
+		.unavailable = number(ErrorCode::internal) };
+}
+
+celeritas::Refusal to_refusal(const Refused& refused) {
+	return { .code = number(refused.code), .retryable = refused.retryable, .message = refused.what(), .diagnostics = {} };
+}
+
+void require_caller(const celeritas::Request& request, const std::vector<std::string>& callers) {
+	if (std::ranges::find(callers, request.caller.service) == callers.end()) {
+		throw Refused(ErrorCode::forbidden, false, "the service is not a caller of this operation");
+	}
+}
+
+bool is_known_chain(const celeritas::Request& request, const celeritas::ChainService::Advance& advance) {
+	const portus::ChainContext context = chain_context(request);
+	return advance({ request.caller.service, context.chain, context.call }, [](portus::ChainTree&, std::int64_t) {});
+}
+
 celeritas::Operation single_call(SingleCall call, log::WarningSink log) {
 	const std::uint16_t operation = static_cast<std::uint16_t>(call.number);
 	return {
 		.number = operation,
 		.contract_versions = { CONTRACT_VERSION },
-		.errors = { .version_unsupported = number(ErrorCode::version_unsupported),
-			.unauthenticated = number(ErrorCode::unauthenticated),
-			.busy = number(ErrorCode::busy),
-			.unavailable = number(ErrorCode::internal) },
+		.errors = contract_errors(),
 		.handle = [call = std::move(call), log = std::move(log), taken = std::make_shared<std::atomic<std::size_t>>(0)](
 					  celeritas::Request&& request, const celeritas::Reply& reply) {
 			try {
 				reply.finish(answer_of(call, *taken, request));
 			} catch (const Refused& refused) {
-				reply.refuse({ .code = number(refused.code), .retryable = refused.retryable, .message = refused.what() });
+				reply.refuse(to_refusal(refused));
 			} catch (const std::exception& error) {
 				log("[service-link] operation " + std::to_string(request.operation) + " failed: " + error.what());
 				reply.refuse({ .code = number(ErrorCode::internal), .retryable = true, .message = "internal error" });

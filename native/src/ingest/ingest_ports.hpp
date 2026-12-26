@@ -10,6 +10,7 @@
 
 #include "distill/distillation_service.hpp"
 #include "ingest/ingest_types.hpp"
+#include "ingest/ingest_run_follower.hpp"
 #include "readers/source_reader.hpp"
 
 namespace gn::ingest {
@@ -68,8 +69,8 @@ public:
 class IngestCompletionHook {
 public:
 	virtual ~IngestCompletionHook() = default;
-	//status は "completed" | "completed-with-errors"
-	virtual IngestRunQuestions on_run_completed(std::string_view status) = 0;
+	//status は "completed" | "completed-with-errors"。follower は nullptr でもよい。cancelled で止められたら残りの処理を飛ばす
+	virtual IngestRunQuestions on_run_completed(std::string_view status, IngestRunFollower* follower) = 0;
 };
 
 class IngestRunNotifier {

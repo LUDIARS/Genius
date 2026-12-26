@@ -29,4 +29,10 @@ private:
 	ReaderErrorOptions options_;
 };
 
+//リーダの呼び出しが、上限の時間までに戻らなかった
+class SourceReaderTimeout : public SourceReaderError {
+public:
+	using SourceReaderError::SourceReaderError;
+};
+
 }

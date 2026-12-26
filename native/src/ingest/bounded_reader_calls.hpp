@@ -28,7 +28,7 @@ namespace gn::ingest {
 // Thread-safety: thread-safe。task は呼び出しごとの別スレッドで動き、時間切れの後も動き続けうる (task が使うものは値か shared_ptr で渡す)。
 class BoundedReaderCalls {
 public:
-	//時間切れなら SourceReaderError "<operation> timed out after <ms>ms"。前の時間切れの呼び出しがまだ戻っていなければ
+	//時間切れなら SourceReaderTimeout "<operation> timed out after <ms>ms"。前の時間切れの呼び出しがまだ戻っていなければ
 	//SourceReaderError で断る (task は呼ばない)。task の例外はそのまま投げ直す
 	template <class Result>
 	Result call(const std::string& source, std::string_view operation, std::chrono::milliseconds timeout, std::function<Result()> task) {
@@ -49,7 +49,7 @@ public:
 			else promise->set_value(std::move(*result));
 		}).detach();
 		if (future.wait_for(timeout) != std::future_status::ready) {
-			throw readers::SourceReaderError(source, std::string(operation) + " timed out after " + std::to_string(timeout.count()) + "ms");
+			throw readers::SourceReaderTimeout(source, std::string(operation) + " timed out after " + std::to_string(timeout.count()) + "ms");
 		}
 		return future.get();
 	}

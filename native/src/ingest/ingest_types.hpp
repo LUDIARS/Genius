@@ -19,6 +19,8 @@ inline constexpr std::array<std::string_view, 4> RUN_STATUSES = { RUN_RUNNING, R
 
 //プロセスが落ちて終わりを書けなかった run の error (SPEC-GENIUS-INGEST-RUN-INTERRUPTED)
 inline constexpr std::string_view RUN_ERROR_INTERRUPTED = "Ingest failed: interrupted";
+//頼んだサービスが取り消した run の error。作ったカードは残る
+inline constexpr std::string_view RUN_ERROR_CANCELLED = "Ingest failed: cancelled";
 
 //ingest_failures.error_kind の統制語彙 (定数は failure_classification.hpp)
 bool is_ingest_error_kind(std::string_view value);

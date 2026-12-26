@@ -6,6 +6,8 @@
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
+#include <functional>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -20,6 +22,7 @@
 #include <openssl/evp.h>
 #include <openssl/pem.h>
 
+#include <celeritas/chain_client.hpp>
 #include <celeritas/node.hpp>
 #include <portus/cbor.hpp>
 #include <portus/crypto.hpp>
@@ -215,7 +218,77 @@ public:
 		}
 	}
 
+	//チェーンを始め、終わりまで待つ。state・data と、units (道 → 状態、失敗の種類、effect)。断られたら code、終わりが分からなければ lost。
+	//progress は封筒が届くたびに呼ばれ、偽を返すと取り消す
+	Json follow(std::uint16_t operation, Json params, const std::string& chain, const std::function<std::string()>& auth,
+		const std::function<bool(const portus::ChainCall& call)>& progress = {}) const {
+		struct State {
+			std::mutex mutex;
+			std::condition_variable wake;
+			bool cancel = false;
+			std::optional<Json> outcome;
+		};
+		const auto state = std::make_shared<State>();
+		celeritas::ChainClient client(*genius_, { .first_retry_ms = 20 });
+		celeritas::ChainRequest request;
+		request.operation = operation;
+		request.params = std::move(params);
+		request.context.chain = chain;
+		request.timing.timeout_ms = 14'400'000;
+		request.durable = true;
+		request.credentials = [auth](std::uint16_t) { return celeritas::ChainCredentials{ .service_auth = auth() }; };
+		celeritas::ChainEvents events;
+		events.advanced = [state, progress](const portus::ChainCall& call, const portus::ChainEnvelope&) {
+			if (!progress || progress(call)) return;
+			const std::scoped_lock lock(state->mutex);
+			state->cancel = true;
+			state->wake.notify_all();
+		};
+		events.ended = [state](const portus::ChainCall& call, celeritas::ChainEnd end, const std::optional<celeritas::Refused>& refused) {
+			const std::scoped_lock lock(state->mutex);
+			state->outcome = outcome_of(call, end, refused);
+			state->wake.notify_all();
+		};
+		const celeritas::ChainClient::Id id = client.start(std::move(request), std::move(events));
+		std::unique_lock lock(state->mutex);
+		const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(40);
+		state->wake.wait_until(lock, until, [&] { return state->outcome.has_value() || state->cancel; });
+		if (!state->outcome && state->cancel) {
+			lock.unlock();
+			client.cancel(id, "no-longer-needed");
+			lock.lock();
+			state->wake.wait_until(lock, until, [&] { return state->outcome.has_value(); });
+		}
+		Json out = state->outcome.value_or(Json::object({ { "lost", "no end" } }));
+		lock.unlock();
+		client.stop();
+		return out;
+	}
+
 private:
+	static Json outcome_of(const portus::ChainCall& call, celeritas::ChainEnd end, const std::optional<celeritas::Refused>& refused) {
+		if (end == celeritas::ChainEnd::Refused) return Json::object({ { "code", refused ? static_cast<int>(refused->code) : 0 } });
+		if (end != celeritas::ChainEnd::Finished) return Json::object({ { "lost", std::string(celeritas::to_string(end)) } });
+		std::map<std::string, std::string> paths;
+		for (const auto& [id, unit] : call.units()) paths[id] = unit.name + (unit.key.empty() ? "" : ":" + unit.key);
+		Json units = Json::object();
+		Json results = Json::object();
+		for (const auto& [id, unit] : call.units()) {
+			std::string path = paths.at(id);
+			for (std::string at = id; at.rfind('.') != std::string::npos;) {
+				at.resize(at.rfind('.'));
+				//根の名前は省く
+				if (at.find('.') != std::string::npos && paths.contains(at)) path = paths.at(at) + "/" + path;
+			}
+			std::string text = portus::to_string(unit.status);
+			if (unit.error) text += " " + unit.error->kind;
+			if (unit.effect) text += std::string(" ") + portus::to_string(*unit.effect);
+			units.set(path, text);
+			if (unit.result) results.set(path, *unit.result);
+		}
+		return Json::object({ { "state", portus::to_string(call.state()) }, { "data", call.data() ? *call.data() : Json() }, { "units", std::move(units) }, { "results", std::move(results) } });
+	}
+
 	std::unique_ptr<celeritas::Node> node_;
 	std::optional<celeritas::Peer> genius_;
 };

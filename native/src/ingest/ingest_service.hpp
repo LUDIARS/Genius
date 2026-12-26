@@ -4,10 +4,11 @@
 //  start は run を記録してすぐ返し、run はそれぞれ自分のスレッドで走る (Node 版の Promise に当たる)。source が重なる run は
 //  同時に走らせない。文書ごとの失敗は ingest_failures に隔離して先へ進め、source ごとの失敗 (list_documents など) もその source
 //  だけを失敗にして run は続ける。run の後に Elegantia の outbox を流し、質問の生成の hook を回し、必要なら通知する。
-//  どれも失敗しても run の status は覆さない。口の実装は別々のスレッドから同時に呼ばれてもよいものにする (ingest_ports.hpp)。
+//  どれも失敗しても run の status は覆さない。進みを見る相手 (ingest_run_follower.hpp) を付けた run は、source を並べて進められる。口の実装は別々のスレッドから同時に呼ばれてもよいものにする (ingest_ports.hpp)。
 //  デストラクタは走っている run が終わるのを待つ
 #include <chrono>
 #include <cstddef>
+#include <exception>
 #include <future>
 #include <map>
 #include <mutex>
@@ -20,6 +21,7 @@
 #include "ingest/bounded_reader_calls.hpp"
 #include "ingest/ingest_options.hpp"
 #include "ingest/ingest_ports.hpp"
+#include "ingest/ingest_run_follower.hpp"
 #include "log/warning_sink.hpp"
 
 namespace gn::ingest {
@@ -50,7 +52,10 @@ public:
 	IngestService& operator=(const IngestService&) = delete;
 
 	//指定の誤り・設定されていない source は IngestValidationError。走っている run と重なる source は IngestSourceBusyError
-	IngestRunRecord start(const IngestOptions& options);
+	//follow を渡すと、進みを伝え、止める合図に従い、終わりを Concordia へは知らせない
+	IngestRunRecord start(const IngestOptions& options, IngestFollow follow = {});
+	//start が断るものを、始めずに同じ例外で断る
+	void check(const IngestOptions& options);
 	std::optional<IngestRunRecord> status(const std::string& id);
 	std::int64_t unresolved_failures(const std::vector<std::string>& sources = {});
 	//run が終わるのを待って記録を返す。知らない run なら std::runtime_error。run の後始末そのものが投げたらそれを投げ直す
@@ -63,17 +68,24 @@ public:
 private:
 	using ReaderMap = std::map<std::string, readers::SourceReader*>;
 
+	struct Run;
+
 	ReaderMap resolve_readers(const NormalizedIngestOptions& options);
+	void assert_free(const std::vector<std::string>& sources) const;	//mutex_ を持って呼ぶ
 	void report_interrupted(const std::string& run_id);
-	void run_safely(const IngestRunRecord& run, const NormalizedIngestOptions& options, const ReaderMap& readers);
-	void ingest_source(const std::string& run_id, const std::string& source, readers::SourceReader& reader,
-		const NormalizedIngestOptions& options, IngestTotals& totals, std::vector<IngestRunNotificationFailure>& failures);
-	void retry_source(const std::string& run_id, const std::string& source, readers::SourceReader& reader, IngestTotals& totals,
-		std::vector<IngestRunNotificationFailure>& failures);
-	void process_document(const std::string& run_id, const std::string& source, readers::SourceReader& reader,
-		const readers::SourceDocumentDescriptor& descriptor, IngestTotals& totals, std::vector<IngestRunNotificationFailure>& failures);
-	std::optional<IngestRunQuestions> run_completion_hook(const std::string& run_id, std::string_view status);
-	std::optional<IngestElegantiaStats> flush_elegantia(const std::string& run_id, const std::string& source);
+	void run_safely(Run& run);
+	void run_sources(Run& run);
+	void run_source(Run& run, const std::string& source);
+	void ingest_source(Run& run, const std::string& source, readers::SourceReader& reader);
+	void retry_source(Run& run, const std::string& source, readers::SourceReader& reader);
+	//読み終えた数を返す。止める合図が出たら途中でやめる
+	std::size_t process_documents(Run& run, const std::string& source, readers::SourceReader& reader,
+		const std::vector<readers::SourceDocumentDescriptor>& documents);
+	void process_document(Run& run, const std::string& source, readers::SourceReader& reader, const readers::SourceDocumentDescriptor& descriptor);
+	void isolate_document_failure(Run& run, const std::string& source, const readers::SourceDocumentDescriptor& descriptor, std::exception_ptr error);
+	void end_run(Run& run, const std::optional<std::string>& error);
+	std::optional<IngestRunQuestions> run_completion_hook(Run& run, std::string_view status);
+	std::optional<IngestElegantiaStats> flush_elegantia(Run& run, const std::string& source);
 	void notify_outcome(const std::string& run_id, std::string_view status, const std::vector<std::string>& sources,
 		const std::vector<IngestRunNotificationFailure>& failures, const std::optional<std::string>& error,
 		const std::optional<IngestRunQuestions>& questions);

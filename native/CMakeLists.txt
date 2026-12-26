@@ -245,6 +245,7 @@ add_library(gn_pg STATIC
 	src/pg/migrations/v16_question_target_order.cpp
 	src/pg/migrations/v17_ingest_failure_mtime.cpp
 	src/pg/migrations/v18_outcome_proposals.cpp
+	src/pg/migrations/v19_service_chains.cpp
 	src/pg/pool.cpp
 	src/pg/session.cpp
 	src/pg/values.cpp
@@ -421,6 +422,7 @@ add_library(gn_api STATIC
 	src/api/app.cpp
 	src/api/dto.cpp
 	src/api/http_message.cpp
+	src/api/ingest_input.cpp
 	src/api/query_input.cpp
 	src/api/router.cpp
 	src/api/routes/card_routes.cpp
@@ -453,12 +455,16 @@ gn_target(gn_runtime)
 
 #wire: サービスどうしの通信の入口と、そこで受ける操作 (spec/interface/service-link.md)
 add_library(gn_wire STATIC
+	src/wire/chain_ledger.cpp
 	src/wire/contract.cpp
+	src/wire/ingest_chains.cpp
 	src/wire/link_config.cpp
+	src/wire/link_host.cpp
 	src/wire/reads.cpp
 	src/wire/service_link.cpp
+	src/wire/values.cpp
 )
-target_link_libraries(gn_wire PUBLIC gn_api gn_config Celeritas::celeritas)
+target_link_libraries(gn_wire PUBLIC gn_api gn_config gn_ingest gn_pg Celeritas::celeritas)
 gn_target(gn_wire)
 
 #data_migration: Node 版の DB (SQLite) の中身を PostgreSQL へ移す (W6 の切り替えで 1 度だけ使う)
