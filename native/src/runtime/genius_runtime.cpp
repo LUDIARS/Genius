@@ -289,6 +289,8 @@ const config::LoadedGeniusConfig& GeniusRuntime::config() const { return impl_->
 const api::ApiApp& GeniusRuntime::app() const { return *impl_->app; }
 const api::ApiServices& GeniusRuntime::services() const { return impl_->services; }
 embedding::EmbeddingClient& GeniusRuntime::embedder() { return *impl_->embedder; }
+ingest::IngestService& GeniusRuntime::ingest() { return *impl_->ingest; }
+portus::DbPool& GeniusRuntime::pool() { return *impl_->pool; }
 outcome::OutcomeProposer* GeniusRuntime::outcome_proposer() { return impl_->post_ingest->outcome_proposer(); }
 void GeniusRuntime::wait_for_idle() { impl_->ingest->wait_for_idle(); }
 std::size_t GeniusRuntime::close_interrupted_runs() { return impl_->ingest->close_interrupted_runs(); }

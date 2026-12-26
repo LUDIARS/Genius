@@ -79,9 +79,9 @@ PostIngestPipeline::PostIngestPipeline(PostIngestPipelineOptions options) : opti
 
 PostIngestPipeline::~PostIngestPipeline() = default;
 
-ingest::IngestRunQuestions PostIngestPipeline::on_run_completed(std::string_view status) {
+ingest::IngestRunQuestions PostIngestPipeline::on_run_completed(std::string_view status, ingest::IngestRunFollower* follower) {
 	const std::scoped_lock lock(mutex_);
-	return hook_->on_run_completed(status);
+	return hook_->on_run_completed(status, follower);
 }
 
 questions::QuestionGenerationResult PostIngestPipeline::generate_questions() {

@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include <celeritas/chain_service.hpp>
 #include <celeritas/operation.hpp>
 #include <portus/json.hpp>
 
@@ -22,6 +23,7 @@ inline constexpr std::uint16_t CONTRACT_VERSION = 1;
 enum class OperationNumber : std::uint16_t {
 	card_search = 0x0701,
 	service_stats_read = 0x0702,
+	ingest_run = 0x0703,
 };
 
 enum class ErrorCode : std::uint16_t {
@@ -32,6 +34,8 @@ enum class ErrorCode : std::uint16_t {
 	busy = 0x0705,
 	internal = 0x0706,
 	embedding_unavailable = 0x0707,
+	source_not_configured = 0x0708,
+	ingest_busy = 0x0709,
 };
 
 //要求を断る。文面には、カードと文書の本文、絶対 path、模型の出力を入れない
@@ -41,6 +45,13 @@ public:
 	const ErrorCode code;
 	const bool retryable;
 };
+
+celeritas::ContractErrors contract_errors();
+celeritas::Refusal to_refusal(const Refused& refused);
+//service が callers に無ければ FORBIDDEN を投げる
+void require_caller(const celeritas::Request& request, const std::vector<std::string>& callers);
+//同じ要求を前に受け付けたチェーンがある。台帳がそのチェーンで答えるので、今の状態では断らない
+bool is_known_chain(const celeritas::Request& request, const celeritas::ChainService::Advance& advance);
 
 struct SingleCall {
 	OperationNumber number;

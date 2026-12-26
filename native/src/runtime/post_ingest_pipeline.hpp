@@ -62,7 +62,7 @@ public:
 	explicit PostIngestPipeline(PostIngestPipelineOptions options);
 	~PostIngestPipeline() override;
 
-	ingest::IngestRunQuestions on_run_completed(std::string_view status) override;
+	ingest::IngestRunQuestions on_run_completed(std::string_view status, ingest::IngestRunFollower* follower) override;
 	//質問の生成だけを 1 回回す
 	questions::QuestionGenerationResult generate_questions();
 	//行動ログからの案づくり。無効なら nullptr

@@ -16,4 +16,9 @@ SourceDocumentBatch create_tier_one_batch(const std::string& source, std::vector
 SourceDocumentBatch create_tier_two_batch(const std::string& source, std::vector<SourceDocumentDescriptor> descriptors,
 	const std::optional<ReaderCursor>& cursor, std::optional<double> budget_files);
 
+//バッチの途中で読むのをやめたときの cursor。listed は cursor から数えたバッチの documents、processed はその先頭から読み終えた数
+//(1 以上、listed の数より小さい)。残りは次の list_documents にまた出る
+ReaderCursor cursor_after_part(const std::string& source, int tier, const std::vector<SourceDocumentDescriptor>& listed,
+	const std::optional<ReaderCursor>& cursor, std::size_t processed);
+
 }

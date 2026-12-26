@@ -285,6 +285,17 @@ migration runner は `rebuildsReferencedTable` の migration に限り外部キ�
 | card_id | TEXT NULL | 回答から生成されたカード |
 | created_at | INTEGER | epoch ms |
 
+## service_chains — サービス間のチェーンの記録 (C++ 版だけ、v19)
+
+ほかのサービスが[サービス間の接続](../interface/service-link.md)で始めたチェーンの、受付と作業の単位の木。再起動の後も同じ答えを返すために残し、
+保持の期限が過ぎたら消す。本文と path は入らない。
+
+| 列 | 型 | 説明 |
+|---|---|---|
+| service / chain / call | TEXT PK | 頼んだサービスと、チェーンの識別 |
+| record | TEXT | `portus::ChainRecord` の JSON |
+| updated_at | BIGINT | 最後に書いた時刻 |
+
 ## 派生キャッシュ
 
 `embedding_cache` は task-02 の content-addressed cache。テキスト本文は保存せず、

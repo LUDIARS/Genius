@@ -52,14 +52,18 @@ public:
 	//generate が空なら std::invalid_argument
 	explicit IngestQuestionHook(IngestQuestionHookOptions options);
 
-	ingest::IngestRunQuestions on_run_completed(std::string_view status) override;
+	ingest::IngestRunQuestions on_run_completed(std::string_view status, ingest::IngestRunFollower* follower) override;
 
 private:
-	void prune_query_log();
-	void sweep_ended_sessions();
-	void relay_to_discord();
-	void run_outcome_proposals();
-	void run_outcome_followups();
+	//どれも、口が無ければ 0 件、失敗なら警告に出して空
+	std::optional<std::int64_t> prune_query_log();
+	std::optional<std::int64_t> sweep_ended_sessions();
+	std::optional<RelayRunCounts> relay_to_discord();
+	std::optional<OutcomeProposalCounts> run_outcome_proposals();
+	std::optional<OutcomeFollowupCounts> run_outcome_followups();
+	void housekeeping(ingest::IngestRunFollower& follower);
+	QuestionGenerationResult questions(ingest::IngestRunFollower& follower);
+	void outcomes(ingest::IngestRunFollower& follower);
 
 	IngestQuestionHookOptions options_;
 };

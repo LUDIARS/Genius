@@ -1,6 +1,9 @@
 // Domain: source-readers
 //test/readers/registry-cursor.test.ts の移植
+#include <algorithm>
+
 #include "../check.hpp"
+#include "readers/batch.hpp"
 #include "readers/cursor.hpp"
 #include "readers/reader_error.hpp"
 #include "readers/registry.hpp"
@@ -84,6 +87,42 @@ GN_TEST("orders locators by UTF-16 code units like JavaScript") {
 	//U+E000 (BMP の私用領域) は UTF-8 のバイト順では 😀 (U+1F600) より前だが、UTF-16 では後ろ (サロゲート D83D < E000)
 	GN_CHECK(gn::readers::compare_cursor_positions({ 1, "\xF0\x9F\x98\x80" }, { 1, "\xEE\x80\x80" }) < 0);
 	GN_CHECK(gn::readers::compare_cursor_positions({ 1, "b" }, { 2, "a" }) < 0);
+}
+
+GN_TEST("a batch left at any point goes on from there: no document is lost or read twice") {
+	using namespace gn::readers;
+	for (const int tier : { 1, 2 }) {
+		for (std::size_t part = 1; part < 7; ++part) {
+			std::vector<SourceDocumentDescriptor> all;
+			std::vector<std::string> read;
+			std::optional<ReaderCursor> cursor;
+			for (int round = 0; round < 60; ++round) {
+				//読んでいる途中にも新しい文書が増える
+				if (round % 3 == 0 && round < 30) {
+					for (int i = 0; i < 4; ++i) {
+						SourceDocumentDescriptor added;
+						added.source = "claude-jsonl";
+						added.tier = tier;
+						added.locator = std::to_string(round) + "-" + std::to_string(i);
+						added.mtime_ms = round * 10 + i;
+						all.push_back(added);
+					}
+				}
+				const auto batch = tier == 1 ? create_tier_one_batch("claude-jsonl", all, cursor)
+					: create_tier_two_batch("claude-jsonl", all, cursor, round % 2 == 0 ? std::optional<double>(5) : std::nullopt);
+				const std::size_t processed = std::min(part, batch.documents.size());
+				for (std::size_t i = 0; i < processed; ++i) read.push_back(batch.documents[i].locator);
+				if (processed == batch.documents.size()) cursor = batch.next_cursor;
+				else cursor = cursor_after_part("claude-jsonl", tier, batch.documents, cursor, processed);
+			}
+			std::vector<std::string> expected;
+			for (const auto& descriptor : all) expected.push_back(descriptor.locator);
+			std::ranges::sort(expected);
+			std::ranges::sort(read);
+			GN_CHECK(read == expected);
+		}
+	}
+	GN_CHECK_THROWS_WITH(cursor_after_part("memory", 1, {}, std::nullopt, 0), std::invalid_argument, "part of a batch");
 }
 
 GN_TEST_MAIN()

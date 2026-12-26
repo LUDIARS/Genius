@@ -23,5 +23,7 @@ const PgMigration& v16_question_target_order();
 const PgMigration& v17_ingest_failure_mtime();
 //v18 行動ログからの outcome の案 (v18_outcome_proposals.cpp)
 const PgMigration& v18_outcome_proposals();
+//v19 ほかのサービスが始めたチェーンの記録 (v19_service_chains.cpp)
+const PgMigration& v19_service_chains();
 
 }

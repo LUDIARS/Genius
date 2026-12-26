@@ -8,6 +8,7 @@ status: implemented
 related:
   - ./README.md
   - ./card.md
+  - ./ingest.md
   - ./service.md
 updated: 2026-12-26
 ---
@@ -55,6 +56,7 @@ Cernere の [サービス間の接続の API](https://github.com/LUDIARS/Cernere
 |---|---|---|
 | `0x0701` | [`card.search`](./card.md#cardsearch) | `concordia`、`actio` |
 | `0x0702` | [`service.stats.read`](./service.md#servicestatsread) | `memoria` |
+| `0x0703` | [`ingest.run`](./ingest.md#ingestrun) (チェーン) | `concordia` |
 
 | `code` | 名前 | `retryable` |
 |---|---|---|
@@ -65,6 +67,19 @@ Cernere の [サービス間の接続の API](https://github.com/LUDIARS/Cernere
 | `0x0705` | `GENIUS_BUSY` | 1 |
 | `0x0706` | `GENIUS_INTERNAL` | 1。待っても変わらない失敗 (応答が 1 MiB を超えたなど) では 0 |
 | `0x0707` | `GENIUS_EMBEDDING_UNAVAILABLE` | 1 |
+| `0x0708` | `GENIUS_SOURCE_NOT_CONFIGURED` | 0 |
+| `0x0709` | `GENIUS_INGEST_BUSY` | 1 |
+
+使う相手が `browser`、`hook`、`cli`、`mcp` だけの操作は、この接続に載せない。HTTP の口を使う。
+
+## チェーン
+
+AIFormat の [ステートフルプロセスチェーン](https://github.com/LUDIARS/AIFormat/blob/main/protocol/stateful-process-chain.md) に従う。
+続きの読み直しと取消は、その仕様の `ReadChain` と `CancelChain` で受ける。
+
+- 記録は PostgreSQL の `service_chains` に置く。再起動の後も、同じ `chain` の要求には同じ答えを返し、二度は動かさない。
+- 途中で Genius が落ちたチェーンは、次の起動で `interrupted` の `failed` になる。
+- 保持の期限が過ぎた記録は消す。値には、カードと文書の本文、path を入れない。
 
 ## 値の形
 

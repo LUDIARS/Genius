@@ -19,6 +19,9 @@
 #include "log/warning_sink.hpp"
 #include "net/fetch.hpp"
 
+namespace gn::ingest {
+class IngestService;
+}
 namespace gn::outcome {
 class OutcomeProposer;
 }
@@ -26,8 +29,8 @@ class OutcomeProposer;
 namespace gn::runtime {
 
 //接続の数: 長い呼び出し (回答・席の提案づくり) が 2 本 × (持ち続ける 1 本 + カードの保存などで借りる 1 本)、ingest の後の処理が同じく
-//2 本、残りが短い読み書き用
-inline constexpr std::size_t RUNTIME_POOL_CAPACITY = 12;
+//2 本、サービス間の接続のチェーンの記録と、並べて進める source の分が 2 本、残りが短い読み書き用
+inline constexpr std::size_t RUNTIME_POOL_CAPACITY = 14;
 
 struct RuntimeOptions {
 	config::LoadConfigOptions config{};
@@ -53,6 +56,8 @@ public:
 	const api::ApiApp& app() const;
 	const api::ApiServices& services() const;
 	embedding::EmbeddingClient& embedder();
+	ingest::IngestService& ingest();
+	portus::DbPool& pool();
 	//行動ログからの案づくり。設定で無効なら nullptr
 	outcome::OutcomeProposer* outcome_proposer();
 	//走っている ingest の run が終わるのを待つ

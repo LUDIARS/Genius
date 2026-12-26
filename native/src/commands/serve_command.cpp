@@ -8,13 +8,13 @@
 #include <utility>
 
 #include "ingest/create_run_notifier.hpp"
+#include "ingest/ingest_service.hpp"
 #include "json/stringify.hpp"
 #include "runtime/http_transport.hpp"
 #include "runtime/shutdown_resources.hpp"
 #include "runtime/stop_signal.hpp"
 #include "wire/link_config.hpp"
-#include "wire/reads.hpp"
-#include "wire/service_link.hpp"
+#include "wire/link_host.hpp"
 
 namespace gn::commands {
 namespace {
@@ -31,11 +31,18 @@ std::string listen_line(const config::LoadedGeniusConfig& config, int port) {
 	return line;
 }
 
-std::unique_ptr<wire::ServiceLink> open_service_link(const std::optional<wire::LinkConfig>& config, const api::ApiServices& services, const std::string& name, std::ostream& err) {
+std::unique_ptr<wire::LinkHost> open_service_link(const std::optional<wire::LinkConfig>& config, runtime::GeniusRuntime& genius, const std::string& name, std::ostream& err) {
 	if (!config) return nullptr;
-	const log::WarningSink log = log::stderr_warning_sink();
-	auto link = std::make_unique<wire::ServiceLink>(wire::ServiceLinkOptions{ .config = *config,
-		.operations = wire::read_operations(services, log), .workers = wire::READ_WORKERS, .log = log, .local_name = name });
+	ingest::IngestService& ingest = genius.ingest();
+	auto link = std::make_unique<wire::LinkHost>(wire::LinkHostOptions{
+		.config = *config,
+		.pool = genius.pool(),
+		.services = genius.services(),
+		.ingest = { .check = [&ingest](const ingest::IngestOptions& options) { ingest.check(options); },
+			.start = [&ingest](const ingest::IngestOptions& options, ingest::IngestFollow follow) { return ingest.start(options, std::move(follow)); } },
+		.log = log::stderr_warning_sink(),
+		.local_name = name,
+	});
 	err << "[service-link] open on this machine; own key sha256 " << link->key_sha256() << std::endl;
 	return link;
 }
@@ -45,7 +52,7 @@ std::unique_ptr<wire::ServiceLink> open_service_link(const std::optional<wire::L
 int run_serve_command(ServeOptions options, std::ostream& err) {
 	std::unique_ptr<runtime::GeniusRuntime> genius;
 	std::unique_ptr<runtime::HttpTransport> server;
-	std::unique_ptr<wire::ServiceLink> link;
+	std::unique_ptr<wire::LinkHost> link;
 	std::optional<runtime::StopSignal> signal;
 	int port = 0;
 	try {
@@ -59,7 +66,7 @@ int run_serve_command(ServeOptions options, std::ostream& err) {
 		port = server->listen(genius->config().port, genius->config().server.bind_host);
 		//ポートを取れた = 同じ設定の genius は他に動いていない。取れないうちに閉じると、動いている方の run を落としてしまう
 		(void)genius->close_interrupted_runs();
-		link = open_service_link(link_config, genius->services(), options.service_link_name, err);
+		link = open_service_link(link_config, *genius, options.service_link_name, err);
 		//起動の途中の合図は OS の既定のまま (すぐ終わる)。受けるのは待ち受けてから (Node 版と同じ)
 		if (!options.wait_for_stop) signal.emplace();
 	} catch (const std::exception& error) {

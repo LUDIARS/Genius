@@ -7,6 +7,7 @@
 #include <concepts>
 #include <cstddef>
 #include <limits>
+#include <stdexcept>
 
 #include "readers/cursor.hpp"
 #include "readers/reader_error.hpp"
@@ -126,6 +127,14 @@ SourceDocumentBatch create_tier_two_batch(const std::string& source, std::vector
 		if (!taken.empty()) backfill = position_from_descriptor(taken.back());
 	}
 	return { std::move(selected), with(high, backfill) };
+}
+
+ReaderCursor cursor_after_part(const std::string& source, int tier, const std::vector<SourceDocumentDescriptor>& listed,
+	const std::optional<ReaderCursor>& cursor, std::size_t processed) {
+	if (processed == 0 || processed >= listed.size()) throw std::invalid_argument("a part of a batch is at least one document and not all of them");
+	if (tier == 1) return cursor_from_position(position_from_descriptor(listed.at(processed - 1)));
+	//Tier 2 は新しい順なので、初めから processed 本だけを頼んだときと同じ cursor になる
+	return create_tier_two_batch(source, listed, cursor, static_cast<double>(processed)).next_cursor.value();
 }
 
 }

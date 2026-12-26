@@ -176,7 +176,7 @@ GN_TEST("is run by the ingest hook independently of the question relay") {
 		.warning_sink = [&messages](const std::string& message) { messages.push_back(message); },
 	});
 
-	(void)hook.on_run_completed("completed");
+	(void)hook.on_run_completed("completed", nullptr);
 
 	GN_CHECK(std::find(messages.begin(), messages.end(), "[outcome] follow-ups: asked 2, recorded 0") != messages.end());
 	GN_CHECK_EQ(f.channel->posted.size(), std::size_t{ 2 });
