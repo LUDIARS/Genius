@@ -13,6 +13,7 @@
 #include "ingest/pg_ingest_run_store.hpp"
 #include "pg_migrated_session.hpp"
 #include "runtime/genius_runtime_fixture.hpp"
+#include "wire/fake_cernere.hpp"
 
 using namespace gn;
 
@@ -99,6 +100,34 @@ GN_TEST("設定ファイルが無ければ写し方を添えて 1 を返す") {
 	GN_CHECK_EQ(commands::run_serve_command(std::move(options), err), 1);
 	GN_CHECK(err.str().contains("[fatal] Genius startup failed: "));
 	GN_CHECK(err.str().contains("genius.config.example.json"));
+}
+
+GN_TEST("サービス間の接続は、設定したときだけ HTTP の口と並べて開く") {
+	const test::TestSchema schema;
+	const int port = free_port();
+	const test::Installation installation("bge-m3", test::SOURCES_NONE, port);
+	test::Warnings warnings;
+	const test::ThrowawayKey key;
+	const std::map<std::string, std::string> open{ { "GENIUS_SERVICE_LINK", "1" }, { "GENIUS_SERVICE_LINK_KEY", key.pem() },
+		{ "GENIUS_SERVICE_LINK_CERNERE_KEYS", std::string(64, 'a') }, { "GENIUS_CERNERE_CLIENT_ID", "id" }, { "GENIUS_CERNERE_CLIENT_SECRET", "secret" } };
+	const auto serve = [&](std::map<std::string, std::string> environment, std::ostringstream& err) {
+		commands::ServeOptions options;
+		options.runtime = test::options_for(installation, schema, test::ollama(), warnings);
+		options.runtime.config.environment = config::fixed_environment(std::move(environment));
+		options.service_link_name = test::unique_name("genius");
+		options.wait_for_stop = [](int listening) { return "health " + std::to_string(portus::fetch("http://127.0.0.1:" + std::to_string(listening) + "/healthz").status); };
+		return commands::run_serve_command(std::move(options), err);
+	};
+	std::ostringstream opened;
+	GN_CHECK_EQ(serve(open, opened), 0);
+	GN_CHECK(opened.str().contains("[service-link] open on this machine; own key sha256 " + key.fingerprint()));
+	GN_CHECK(opened.str().contains("[shutdown] health 200"));
+
+	std::map<std::string, std::string> incomplete = open;
+	incomplete.erase("GENIUS_CERNERE_CLIENT_ID");
+	std::ostringstream refused;
+	GN_CHECK_EQ(serve(incomplete, refused), 1);
+	GN_CHECK_EQ(refused.str(), std::string("[fatal] Genius startup failed: GENIUS_SERVICE_LINK=1 requires GENIUS_CERNERE_CLIENT_ID\n"));
 }
 
 GN_TEST_MAIN()

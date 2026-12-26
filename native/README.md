@@ -7,7 +7,7 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 
 | 場所 | 内容 |
 |---|---|
-| `cmake/GnDependencies.cmake` | 依存の組み立て (Lorica・Portus・Lapilli `cpp/sqlite` と `native/` は submodule、SQLite と sqlite-vec はハッシュ固定の取得物) |
+| `cmake/GnDependencies.cmake` | 依存の組み立て (Lorica・Portus・Celeritas・Lapilli `cpp/sqlite` と `native/` は submodule、SQLite と sqlite-vec はハッシュ固定の取得物) |
 | `src/db/` | DB を開く (`src/db/database.ts` の移植)・sqlite-vec の静的登録・マイグレーションの実行 (`src/db/migrate.ts`) |
 | `src/db/migrations/` | マイグレーション 13 本 (1 本 = 1 ファイル)。SQL の文面は TS と同じ (`sqlite_master` に残る文面まで揃える) |
 | `src/pg/` `src/pg/migrations/` | PostgreSQL (計画書 8 の 1)。libpq で `portus::DbPool` を実装する接続とプール (Actio の方式)・`Session` (文ごとの期限と transaction)・SQLite 版 v13 と同じ形の基準スキーマ (版 13)・PostgreSQL 版だけの版 14〜17 (書き込み版・改訂と評価と質問の根拠の挿入順・カテゴリの初期の語彙・失敗した文書の小数の mtime)・マイグレーションの実行 (advisory lock)・文字列の値の読み書き (`values`)。接続先は `GENIUS_DATABASE_URL` |
@@ -35,6 +35,7 @@ Node + TypeScript の Genius (`src/`) を C++ へ移している途中のもの�
 | `src/client/` | Genius 自身の HTTP API のクライアント (loopback だけ、W5b)。入力と応答の約束の検証・接続先の決め方。CLI・評価・MCP が使う |
 | `src/mcp/` | 標準入出力の MCP サーバ (`genius mcp`、手書きの JSON-RPC、W5c)。道具は `genius_query` と `genius_card_feedback`。public のカードだけを id・出典なしで返す |
 | `src/runtime/` | 設定から全部を組み立てる (`GeniusRuntime`、W5b)・取り込みの後の処理の配線・Portus の `HttpServer` から `ApiApp` を呼ぶ通信の層 (`HttpTransport`)・終了の順番と合図 |
+| `src/wire/` | サービス間の接続 ([`service-link.md`](../spec/interface/service-link.md))。Celeritas の `Node` と、Cernere の登録での相手の確かめ (`ServiceLink`)・番号と断り方 (`contract`)・受ける操作 (`reads`)・設定 (`link_config`)。設定しなければ開かない |
 | `src/data_migration/` | Node 版の DB (SQLite、版 13) の中身を PostgreSQL へ移して両側を比べる (切り替えの時に 1 度だけ使う。[`cpp-port-cutover.md`](../spec/plan/cpp-port-cutover.md) の 3 章) |
 | `src/commands/` `src/main.cpp` | 実行ファイル `genius`: `serve`・`query`・`ingest`・`stats`・`feedback`・`outcome …`・`seats …`・`reembed`・`categorize`・`eval`・`mcp`・`migrate` (SQLite) と `migrate --postgres`・`migrate-data` (Node 版の DB を PostgreSQL へ移す)。使い方は `genius --help`。引数の読み方 (`parse_args`) は node:util の `parseArgs` と同じ |
 | `tests/` | `check.hpp` (最小のテストの枠)、TS のテストを同名で移したもの (DB・マイグレーション・設定・catalog・`genius migrate`・domain・cards・categories・embedding)、Portus のテスト、Node 版との互換テスト |
@@ -71,8 +72,9 @@ Node 版が書いたカード・ベクトル・埋め込みキャッシュを C+
 
 | 依存 | 取得 | 用途 |
 |---|---|---|
-| [Portus](https://github.com/LUDIARS/Portus) `cpp/` | submodule `lib/portus` (`0c68522`) | HTTP サーバ / ルータ・HTTP(S) クライアント・ログ・JSON |
-| [Lorica](https://github.com/LUDIARS/Lorica) | submodule `lib/lorica` (commit `5e8281b` に固定、configure で照合) | 入力の課金・ハードニング |
+| [Portus](https://github.com/LUDIARS/Portus) `cpp/` | submodule `lib/portus` (`92c4185`) | HTTP サーバ / ルータ・HTTP(S) クライアント・ログ・JSON |
+| [Lorica](https://github.com/LUDIARS/Lorica) | submodule `lib/lorica` (commit `bf6e494` に固定、configure で照合) | 入力の課金・ハードニング・契約の実行時 (Celeritas が使う共有ライブラリ。Windows では `lorica_contracts.dll` を `genius.exe` の隣に置く) |
+| [Celeritas](https://github.com/LUDIARS/Celeritas) | submodule `lib/celeritas` (`e59ac62`) | サービスどうしの通信 (`src/wire/`) |
 | [Lapilli](https://github.com/LUDIARS/Lapilli) `cpp/sqlite` | submodule `lib/lapilli` | SQLite の薄いラッパー |
 | Lapilli `native/` (core・one_shot) | submodule `lib/lapilli` | 子プロセスの起動 (claude CLI)・モデルの役割名の解決。nlohmann_json 3.11.3 をハッシュ固定で取る (crypto と net は作らない) |
 | SQLite 3.53.4 | `better-sqlite3-13.0.3.tgz` 同梱の amalgamation (SHA256 固定) | DB (Node 版と同じ実体・同じコンパイル定義) |

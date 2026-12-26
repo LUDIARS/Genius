@@ -10,6 +10,7 @@
     { "glob": "native/src/api/*", "layer": "presentation" },
     { "glob": "native/src/api/routes/*", "layer": "presentation" },
     { "glob": "native/src/mcp/*", "layer": "presentation" },
+    { "glob": "native/src/wire/*", "layer": "presentation" },
     { "glob": "ui/*", "layer": "presentation" },
 
     { "glob": "hooks/*", "layer": "application" },

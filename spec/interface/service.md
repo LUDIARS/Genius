@@ -9,7 +9,7 @@ related:
   - ./README.md
   - ./api.md
   - ../feature/operations.md
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # サービスの状態の API
@@ -74,7 +74,7 @@ updated: 2026-12-25
 | 項目 | 内容 |
 |---|---|
 | 目的 | カードと取り込みの件数を読む |
-| 口 | サービス間 transport (番号は未割り当て)。今は `GET /api/clone/stats` |
+| 口 | [サービス間の接続](./service-link.md) の `0x0702` (仮の番号)。今の `GET /api/clone/stats` も残る |
 | 版 | 1 |
 | 認証と認可 | 一覧の「共通の決まり」 |
 | 副作用 | なし |
