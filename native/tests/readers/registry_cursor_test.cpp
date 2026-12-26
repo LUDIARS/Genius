@@ -11,19 +11,20 @@
 
 GN_TEST("constructs all seven readers only from explicit factory inputs") {
 	const std::string directory = gn::test::reader_fixture("");
-	gn::readers::ReaderFactoryInputs inputs;
-	inputs.memory_dir = directory;
-	inputs.session_logs_dir = directory;
-	inputs.channel_archives_dir = directory;
-	inputs.review_dir = directory;
-	inputs.memoria_base_url = "http://127.0.0.1:5180";
-	inputs.claude_projects_dir = directory;
-	inputs.codex_sessions_dir = directory;
-	inputs.fetch = [](const std::string&, const portus::FetchRequest&) {
-		portus::FetchResponse response;
-		response.status = 200;
-		response.body = R"({"items":[]})";
-		return response;
+	const gn::readers::ReaderFactoryInputs inputs{
+		.memory_dir = directory,
+		.session_logs_dir = directory,
+		.channel_archives_dir = directory,
+		.review_dir = directory,
+		.memoria_base_url = "http://127.0.0.1:5180",
+		.claude_projects_dir = directory,
+		.codex_sessions_dir = directory,
+		.fetch = [](const std::string&, const portus::FetchRequest&) {
+			portus::FetchResponse response;
+			response.status = 200;
+			response.body = R"({"items":[]})";
+			return response;
+		},
 	};
 	const auto registry = gn::readers::create_reader_registry(inputs);
 
