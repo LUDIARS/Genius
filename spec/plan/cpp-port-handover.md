@@ -46,7 +46,7 @@ Genius の Node + TypeScript 版 (`src/`) を C++ (`native/`) へ移す作業の
 
 ## 4. 技術上の決まりと道具
 
-- C++23、CMake。submodule は `lib/portus`・`lib/lorica`・`lib/lapilli`。警告はエラー (`-Werror`) なので、指示付き初期化子は全部の欄を書く。
+- C++23、CMake。submodule は `lib/portus`・`lib/lorica`・`lib/lapilli`・`lib/celeritas`。警告はエラー (`-Werror`) なので、指示付き初期化子は全部の欄を書く。
 - テストの枠は `native/tests/check.hpp`。
   - マクロ: `GN_TEST`・`GN_CHECK`・`GN_CHECK_EQ`・`GN_CHECK_THROWS`・`GN_CHECK_THROWS_WITH(式, 型, 含む文字列)`。ファイルの最後は `GN_TEST_MAIN()`。
   - 登録 (`native/tests/CMakeLists.txt`): `gn_add_test(モジュール 名前 ライブラリ...)`。PostgreSQL を使うテストは `gn_add_pg_test`。

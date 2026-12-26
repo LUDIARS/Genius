@@ -12,7 +12,8 @@ related:
   - ./judgment.md
   - ./question.md
   - ./service.md
-updated: 2026-12-25
+  - ./service-link.md
+updated: 2026-12-26
 ---
 
 # Genius の API の一覧
@@ -20,14 +21,15 @@ updated: 2026-12-25
 書式は AIFormat の [FORMAT_API.md](https://github.com/LUDIARS/AIFormat/blob/main/FORMAT_API.md) に従う。対象は C++ 版 (`native/`) とし、
 Node 版に新しい口は足さない。
 
-- **定義は次の形、「今は」は動いている形**である。transport とチェーンはまだ実装していない。今の口は、使う相手が全部移ったことを
+- **定義は次の形、「今は」は動いている形**である。[サービス間の接続](./service-link.md)で受けるのは `card.search` と `service.stats.read` だけで、
+  ほかの操作とチェーンはまだ実装していない。今の口は、使う相手が全部移ったことを
   確かめ、K.M. の了承を得た後に消す。
 - 今の HTTP の要求と応答の細かい形、MCP、hook、設定ファイルは [api.md](./api.md) にある。同じ事を二度書かず、定義からそこを指す。
 - 画面は HTTPS のまま使う。チェーンの封筒を画面へ運ぶ形は AIFormat で決まっていないので、画面には「運び方は未確定」と読む。
 
 ## 一覧
 
-口は、`service.health.read` と `service.ready.read` (HTTP のまま) を除き、どれも「サービス間 transport (番号は未割り当て)」へ移す。
+口は、`service.health.read` と `service.ready.read` (HTTP のまま) を除き、どれも[サービス間の接続](./service-link.md)へ移す。
 表には今の口を書く。
 
 ### 判断カード
@@ -108,9 +110,8 @@ Node 版に新しい口は足さない。
 
 ### 認証と認可
 
-今は資格を求めない。loopback だけで待ち、`Origin` を確かめる ([api.md](./api.md) の「ブラウザ経由の防御」)。これからは、
-サービスどうしは transport の相互認証とサービスごとの資格で確かめ、定義の「使う相手」だけを通す。方式は AIFormat の
-[service-transport.md](https://github.com/LUDIARS/AIFormat/blob/main/protocol/service-transport.md) の「未確定」が決まるのを待つ。
+今の HTTP の口は資格を求めない。loopback だけで待ち、`Origin` を確かめる ([api.md](./api.md) の「ブラウザ経由の防御」)。
+[サービス間の接続](./service-link.md)では、相互認証とサービスごとの資格で相手を確かめ、定義の「使う相手」だけを通す。
 sensitive なカードと質問は、`browser` と `cli`、`card.search` で明示した相手のほかには返さない。
 
 ### 大きさと数

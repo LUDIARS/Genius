@@ -1,3 +1,9 @@
+#Windows には rpath が無いので、契約の実行時の DLL を試験の実行ファイルの隣に置く (試験ごとに写すと、並べた組み立てがぶつかる)
+if(WIN32)
+	add_custom_target(gn_test_runtime_dlls
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:Lorica::contracts> ${CMAKE_CURRENT_BINARY_DIR})
+endif()
+
 #1 ファイル = 1 実行ファイル = 1 ctest (名前は gn.<モジュール>.<ファイル名から _test を除いたもの>)
 function(gn_add_test module name)
 	set(target gn_test_${module}_${name})
@@ -9,6 +15,9 @@ function(gn_add_test module name)
 		target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)	#テストは std::getenv を使う (1 スレッドのうちに読む)
 	endif()
 	add_test(NAME gn.${module}.${name} COMMAND ${target})
+	if(TARGET gn_test_runtime_dlls)
+		add_dependencies(${target} gn_test_runtime_dlls)
+	endif()
 endfunction()
 
 gn_add_test(db database gn_db)
@@ -319,3 +328,6 @@ gn_add_pg_test(commands pg_serve_command gn_commands)
 gn_add_pg_test(commands pg_cli gn_commands)
 gn_add_test(data_migration row_encoding gn_data_migration)
 gn_add_pg_test(data_migration pg_data_migration gn_commands)
+
+gn_add_test(wire link_config gn_wire)
+gn_add_test(wire service_link gn_wire)

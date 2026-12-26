@@ -10,7 +10,7 @@ related:
   - ./api.md
   - ../feature/clone-db.md
   - ../feature/operations.md
-updated: 2026-12-25
+updated: 2026-12-26
 ---
 
 # 判断カードの API
@@ -22,17 +22,17 @@ updated: 2026-12-25
 | 項目 | 内容 |
 |---|---|
 | 目的 | 今の状況に近い判断を探す |
-| 口 | サービス間 transport (番号は未割り当て)。今は `POST /api/clone/query` |
+| 口 | [サービス間の接続](./service-link.md) の `0x0701` (仮の番号)。今の `POST /api/clone/query` も残る |
 | 版 | 1 |
 | 認証と認可 | 一覧の「共通の決まり」 |
 | 副作用 | 検索の記録を 1 行足す |
-| 使う相手 | `concordia`、`actio`、`hook`、`cli`、`mcp` |
+| 使う相手 | `concordia`、`actio`、`hook`、`cli`、`mcp`。後の 3 つは Genius 自身の道具で、`POST /api/clone/query` を使う |
 | `waitMs` | 1000 |
 | 同時に進める数 | 16。超えたら `GENIUS_BUSY` |
 
 要求: [api.md](./api.md) の `/api/clone/query` の行と同じ。
 
-応答: `cards` と `tookMs`。
+応答: `cards` と `tookMs`。小数の項目の運び方は [service-link.md](./service-link.md#値の形)。
 
 単発に置くのは、ふだんは DB と短い埋め込みだけで終わるため。今は埋め込みを 30 秒まで待つので、`waitMs` を大きく超えうる。計った遅い側 (p99) が 1 秒を超えるなら `チェーン` へ変える。
 

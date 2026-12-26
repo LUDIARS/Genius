@@ -11,6 +11,9 @@
 #include "runtime/http_transport.hpp"
 #include "runtime/shutdown_resources.hpp"
 #include "runtime/stop_signal.hpp"
+#include "wire/link_config.hpp"
+#include "wire/reads.hpp"
+#include "wire/service_link.hpp"
 
 namespace gn::commands {
 namespace {
@@ -27,19 +30,33 @@ std::string listen_line(const config::LoadedGeniusConfig& config, int port) {
 	return line;
 }
 
+std::unique_ptr<wire::ServiceLink> open_service_link(const std::optional<wire::LinkConfig>& config, const api::ApiServices& services, const std::string& name, std::ostream& err) {
+	if (!config) return nullptr;
+	const log::WarningSink log = log::stderr_warning_sink();
+	auto link = std::make_unique<wire::ServiceLink>(wire::ServiceLinkOptions{ .config = *config,
+		.operations = wire::read_operations(services, log), .workers = wire::READ_WORKERS, .log = log, .local_name = name });
+	err << "[service-link] open on this machine; own key sha256 " << link->key_sha256() << std::endl;
+	return link;
+}
+
 }
 
 int run_serve_command(ServeOptions options, std::ostream& err) {
 	std::unique_ptr<runtime::GeniusRuntime> genius;
 	std::unique_ptr<runtime::HttpTransport> server;
+	std::unique_ptr<wire::ServiceLink> link;
 	std::optional<runtime::StopSignal> signal;
 	int port = 0;
 	try {
+		const config::EnvironmentLookup environment = options.runtime.config.environment ? options.runtime.config.environment : config::process_environment();
+		const std::optional<wire::LinkConfig> link_config = wire::read_link_config(environment);
+		wire::forget_link_secrets();
 		genius = std::make_unique<runtime::GeniusRuntime>(std::move(options.runtime));
 		server = std::make_unique<runtime::HttpTransport>(genius->app());
 		port = server->listen(genius->config().port, genius->config().server.bind_host);
 		//ポートを取れた = 同じ設定の genius は他に動いていない。取れないうちに閉じると、動いている方の run を落としてしまう
 		(void)genius->close_interrupted_runs();
+		link = open_service_link(link_config, genius->services(), options.service_link_name, err);
 		//起動の途中の合図は OS の既定のまま (すぐ終わる)。受けるのは待ち受けてから (Node 版と同じ)
 		if (!options.wait_for_stop) signal.emplace();
 	} catch (const std::exception& error) {
@@ -51,7 +68,10 @@ int run_serve_command(ServeOptions options, std::ostream& err) {
 	err << "[shutdown] " << reason << std::endl;
 	try {
 		//走っている ingest の run が終わるのを待つ
-		runtime::close_server_and_runtime([&] { server->close(); }, [&] {
+		runtime::close_server_and_runtime([&] {
+			server->close();
+			link.reset();
+		}, [&] {
 			genius->wait_for_idle();
 			server.reset();
 			genius.reset();

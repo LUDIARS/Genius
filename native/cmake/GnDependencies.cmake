@@ -1,5 +1,5 @@
 #Genius C++ の依存をそろえる。方針は spec/plan/cpp-port.md の 2 章
-#  - Lorica / Portus / Lapilli はリポの submodule (lib/*、commit は gitlink で固定)
+#  - Lorica / Portus / Lapilli / Celeritas はリポの submodule (lib/*、commit は gitlink で固定)
 #  - SQLite と sqlite-vec はハッシュ固定の取得物 (Windows にはシステムの SQLite が無く、sqlite-vec はどの OS にも無い)
 #    取得済みのものを使うときは -DFETCHCONTENT_SOURCE_DIR_SQLITE=<展開先> / -DFETCHCONTENT_SOURCE_DIR_SQLITE_VEC=<展開先>
 include_guard(GLOBAL)
@@ -17,7 +17,7 @@ endfunction()
 #固定する commit は LUDIARS の C++ 各リポと同じ (job cpp-lorica-20261111)。gitlink もこの値で、違えば止める
 #(古い checkout のまま黙ってビルドしないため)。別の commit を試すときだけ -DGN_LORICA_ALLOW_OTHER_COMMIT=ON
 gn_require_submodule(lorica)
-set(GN_LORICA_COMMIT 5e8281b0e60fa16f814e16eaa620715937e8618d)
+set(GN_LORICA_COMMIT bf6e494bb709b9c567e1f73c40968e35553dffe1)
 option(GN_LORICA_ALLOW_OTHER_COMMIT "Allow a Lorica checkout whose HEAD differs from GN_LORICA_COMMIT" OFF)
 find_package(Git QUIET)
 if(GIT_FOUND AND EXISTS ${GN_LIB_DIR}/lorica/.git)
@@ -34,6 +34,8 @@ if(GIT_FOUND AND EXISTS ${GN_LIB_DIR}/lorica/.git)
 endif()
 set(LORICA_BUILD_PROTECTION OFF CACHE BOOL "" FORCE)
 set(LORICA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+#Celeritas が契約の実行時 (Lorica::contracts、共有ライブラリ) を使う
+set(LORICA_BUILD_CONTRACTS ON CACHE BOOL "" FORCE)
 #Portus は find_package(Lorica CONFIG) で探す。インストールせずに submodule を使うため、
 #find_package を FetchContent (取得なし、SOURCE_DIR) に向ける
 FetchContent_Declare(Lorica SOURCE_DIR ${GN_LIB_DIR}/lorica OVERRIDE_FIND_PACKAGE)
@@ -112,3 +114,13 @@ set(LAPILLI_NATIVE_NET OFF CACHE BOOL "" FORCE)
 set(LAPILLI_NATIVE_ONE_SHOT ON CACHE BOOL "" FORCE)
 set(LAPILLI_NATIVE_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory(${GN_LIB_DIR}/lapilli/native ${CMAKE_BINARY_DIR}/_lapilli_native EXCLUDE_FROM_ALL)
+
+#--- Celeritas (サービスどうしの通信) ------------------------------------------------------------------
+#wire が使う。同じ PC の相手とは共有メモリ、別の PC の相手とは wss。上の Lorica と Portus をそのまま使う
+gn_require_submodule(celeritas)
+set(CELERITAS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(CELERITAS_BUILD_BENCH OFF CACHE BOOL "" FORCE)
+add_subdirectory(${GN_LIB_DIR}/celeritas ${CMAKE_BINARY_DIR}/_celeritas EXCLUDE_FROM_ALL)
+#見出しは Celeritas 自身の警告の決まりで書かれている。こちらの、より厳しい警告 (GCC の -Wshadow) を当てない
+set_property(TARGET celeritas PROPERTY INTERFACE_SYSTEM_INCLUDE_DIRECTORIES
+	"$<TARGET_PROPERTY:celeritas,INTERFACE_INCLUDE_DIRECTORIES>")

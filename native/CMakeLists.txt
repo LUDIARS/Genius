@@ -35,6 +35,10 @@ if(MSVC)
 	endif()
 else()
 	target_compile_options(gn_warnings INTERFACE -Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow)
+	if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+		#lorica/unsafe_api.hpp が、危ない API を止めるのに Clang だけの属性 (diagnose_if) を使う。-Wpedantic はそれも知らせる
+		target_compile_options(gn_warnings INTERFACE -Wno-gcc-compat)
+	endif()
 	if(GN_WARNINGS_AS_ERRORS)
 		target_compile_options(gn_warnings INTERFACE -Werror)
 	endif()
@@ -417,6 +421,7 @@ add_library(gn_api STATIC
 	src/api/app.cpp
 	src/api/dto.cpp
 	src/api/http_message.cpp
+	src/api/query_input.cpp
 	src/api/router.cpp
 	src/api/routes/card_routes.cpp
 	src/api/routes/category_routes.cpp
@@ -446,6 +451,16 @@ add_library(gn_runtime STATIC
 target_link_libraries(gn_runtime PUBLIC gn_api gn_pg_services gn_pg_ingest gn_pg_elegantia gn_outcome_lifelog gn_relays gn_classify gn_distill gn_sessions)
 gn_target(gn_runtime)
 
+#wire: サービスどうしの通信の入口と、そこで受ける操作 (spec/interface/service-link.md)
+add_library(gn_wire STATIC
+	src/wire/contract.cpp
+	src/wire/link_config.cpp
+	src/wire/reads.cpp
+	src/wire/service_link.cpp
+)
+target_link_libraries(gn_wire PUBLIC gn_api gn_config Celeritas::celeritas)
+gn_target(gn_wire)
+
 #data_migration: Node 版の DB (SQLite) の中身を PostgreSQL へ移す (W6 の切り替えで 1 度だけ使う)
 add_library(gn_data_migration STATIC
 	src/data_migration/data_migration.cpp
@@ -472,7 +487,7 @@ add_library(gn_commands STATIC
 	src/commands/seat_commands.cpp
 	src/commands/serve_command.cpp
 )
-target_link_libraries(gn_commands PUBLIC gn_client gn_config gn_data_migration gn_db gn_eval gn_mcp gn_pg gn_runtime)
+target_link_libraries(gn_commands PUBLIC gn_client gn_config gn_data_migration gn_db gn_eval gn_mcp gn_pg gn_runtime gn_wire)
 gn_target(gn_commands)
 
 #genius の実行ファイル
@@ -482,6 +497,11 @@ gn_target(genius)
 if(MSVC)
 	#環境変数と path の日本語を UTF-8 で受ける (activeCodePage)
 	target_sources(genius PRIVATE src/genius.manifest)
+endif()
+if(WIN32)
+	#契約の実行時の DLL を隣に置く。無いと、起動の時点で窓を出して止まる
+	add_custom_command(TARGET genius POST_BUILD COMMAND_EXPAND_LISTS
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_RUNTIME_DLLS:genius> $<TARGET_FILE_DIR:genius>)
 endif()
 
 if(GN_BUILD_TESTS)
