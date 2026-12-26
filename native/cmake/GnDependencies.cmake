@@ -121,3 +121,6 @@ gn_require_submodule(celeritas)
 set(CELERITAS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(CELERITAS_BUILD_BENCH OFF CACHE BOOL "" FORCE)
 add_subdirectory(${GN_LIB_DIR}/celeritas ${CMAKE_BINARY_DIR}/_celeritas EXCLUDE_FROM_ALL)
+#見出しは Celeritas 自身の警告の決まりで書かれている。こちらの、より厳しい警告 (GCC の -Wshadow) を当てない
+set_property(TARGET celeritas PROPERTY INTERFACE_SYSTEM_INCLUDE_DIRECTORIES
+	"$<TARGET_PROPERTY:celeritas,INTERFACE_INCLUDE_DIRECTORIES>")

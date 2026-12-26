@@ -37,7 +37,7 @@ enum class ErrorCode : std::uint16_t {
 //要求を断る。文面には、カードと文書の本文、絶対 path、模型の出力を入れない
 class Refused : public std::runtime_error {
 public:
-	Refused(ErrorCode code, bool retryable, const std::string& message) : std::runtime_error(message), code(code), retryable(retryable) {}
+	Refused(ErrorCode number, bool try_again, const std::string& message) : std::runtime_error(message), code(number), retryable(try_again) {}
 	const ErrorCode code;
 	const bool retryable;
 };
