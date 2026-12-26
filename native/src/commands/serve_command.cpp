@@ -7,6 +7,7 @@
 #include <optional>
 #include <utility>
 
+#include "ingest/create_run_notifier.hpp"
 #include "json/stringify.hpp"
 #include "runtime/http_transport.hpp"
 #include "runtime/shutdown_resources.hpp"
@@ -51,6 +52,8 @@ int run_serve_command(ServeOptions options, std::ostream& err) {
 		const config::EnvironmentLookup environment = options.runtime.config.environment ? options.runtime.config.environment : config::process_environment();
 		const std::optional<wire::LinkConfig> link_config = wire::read_link_config(environment);
 		wire::forget_link_secrets();
+		options.runtime.concordia_client_token = ingest::read_concordia_client_token(environment);
+		config::forget_environment_variable(ingest::CONCORDIA_CLIENT_TOKEN_VARIABLE);
 		genius = std::make_unique<runtime::GeniusRuntime>(std::move(options.runtime));
 		server = std::make_unique<runtime::HttpTransport>(genius->app());
 		port = server->listen(genius->config().port, genius->config().server.bind_host);

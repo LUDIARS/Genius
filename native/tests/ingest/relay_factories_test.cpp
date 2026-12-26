@@ -161,4 +161,16 @@ GN_TEST("refuses a non-loopback Concordia or Elegantia URL instead of disabling 
 	GN_CHECK_THROWS_WITH(gn::ingest::create_run_notifier(remote, {}, warnings.sink()), gn::config::ConfigError, "loopback");
 }
 
+GN_TEST("reads the Concordia client token from the environment only, without echoing a bad one") {
+	const auto read = [](std::map<std::string, std::string> values) {
+		return gn::ingest::read_concordia_client_token(gn::config::fixed_environment(std::move(values)));
+	};
+	GN_CHECK_EQ(read({}), std::string());
+	GN_CHECK_EQ(read({ { "GENIUS_CONCORDIA_CLIENT_TOKEN", " token-1\n" } }), std::string("token-1"));
+	for (const char* bad : { "", "  ", "two words", "a\r\nb" }) {
+		GN_CHECK_THROWS_WITH(read({ { "GENIUS_CONCORDIA_CLIENT_TOKEN", bad } }), gn::config::ConfigError,
+			"GENIUS_CONCORDIA_CLIENT_TOKEN must be printable ASCII without spaces");
+	}
+}
+
 GN_TEST_MAIN()

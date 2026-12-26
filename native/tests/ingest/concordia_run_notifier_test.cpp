@@ -60,6 +60,38 @@ GN_TEST("posts the run outcome to the Concordia chat endpoint") {
 	GN_CHECK(gn::text::utf16_length(text) <= 2000);
 }
 
+GN_TEST("sends the run outcome to the one-way notice endpoint when Concordia gave a client token") {
+	std::vector<portus::FetchRequest> requests;
+	std::vector<std::string> urls;
+	int status = 202;
+	ConcordiaRunNotifier notifier({ .base_url = "http://127.0.0.1:14500", .fetch = [&](const std::string& url, const portus::FetchRequest& request) {
+		urls.push_back(url);
+		requests.push_back(request);
+		portus::FetchResponse response;
+		response.status = status;
+		return response;
+	}, .client_token = "test-token" });
+	auto many = notification();
+	many.failures.assign(5, { .source = "memory", .locator = std::string(500, 'd'), .error_kind = "processing-failed", .error_message = std::string(300, 'x') });
+
+	notifier.notify_run_outcome(many);
+
+	GN_CHECK_EQ(urls.size(), std::size_t{ 1 });
+	GN_CHECK_EQ(urls[0], std::string("http://127.0.0.1:14500/v1/notices"));
+	bool authenticated = false;
+	for (const auto& [name, value] : requests[0].headers) authenticated = authenticated || (name == "x-concordia-client-token" && value == "test-token");
+	GN_CHECK(authenticated);
+	const gn::json::Value body = gn::json::parse(requests[0].body);
+	GN_CHECK(body.find("channel") == nullptr);
+	GN_CHECK_EQ(body.find("notice_id")->as_string(), std::string("ingest-run:run-1"));
+	const std::string text = body.find("text")->as_string();
+	GN_CHECK_EQ(gn::text::utf16_length(text), std::size_t{ 1800 });
+	GN_CHECK(contains(text, "--retry-failed"));
+
+	status = 401;
+	GN_CHECK_THROWS_WITH(notifier.notify_run_outcome(notification()), ConcordiaNotifyError, "HTTP 401");
+}
+
 GN_TEST("keeps the text within the Concordia limit and caps failure detail lines") {
 	std::vector<IngestRunNotificationFailure> failures;
 	for (int index = 0; index < 40; ++index) {

@@ -108,6 +108,11 @@ run が `failed` / `completed-with-errors` で終わると、`genius.config.json
   `src/api/register-chat.ts` (`app.route("/v1/chat", chatRouter(...))`) と
   `src/api/chat.ts` (`PostSchema`: `channel` / `text` max 2000 /
   `author_label` 必須) で確認済み (2026-07-30)。
+- C++ 版の Concordia には `/v1/chat` が無い。Concordia が Genius に渡した鍵 (`notices:write`) を
+  `GENIUS_CONCORDIA_CLIENT_TOKEN` に置くと、C++ 版の Genius は `POST /v1/notices` へ送る
+  (`notice_id` は `ingest-run:<run id>`、`text` は 1800 字まで)。同じ run の知らせは 1 度だけ人に出る。
+  鍵は起動のときに読み、子プロセスへ渡さない。この口は一方通行なので、補完質問と「結果は?」の
+  投稿は止め、起動時にその旨を 1 行出す。質問は待ち行列に残り、HTTP の口から答えられる。
 - payload に載せるのは run id・ソース名・失敗件数・エラー種別/メッセージ要約・
   ソース相対の文書パスのみです。文書本文・カード本文・絶対パスは載せません
   (Concordia の channel-archives は Genius 自身の ingest ソースであり、通知

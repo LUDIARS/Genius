@@ -144,6 +144,11 @@ struct GeniusRuntime::Impl {
 	explicit Impl(RuntimeOptions options)
 		: warning_sink(options.warning_sink ? options.warning_sink : log::stderr_warning_sink()), config(config::load_config(options.config)),
 		  pool(migrated_pool(std::move(options.pool), options.clock)) {
+		if (!options.concordia_client_token.empty() && config.questions.discord_enabled) {
+			//C++ 版の Concordia には質問を出して返信を読む口 (/v1/chat) が無い。質問は待ち行列に残り、HTTP の口から答えられる
+			warning_sink("[questions] Concordia takes one-way notices only; questions stay in the queue (GENIUS_CONCORDIA_CLIENT_TOKEN is set)");
+			config.questions.discord_enabled = false;
+		}
 		build_models(options);
 		build_services(options);
 		build_ingest(options);
@@ -256,7 +261,7 @@ struct GeniusRuntime::Impl {
 		failures = std::make_unique<ingest::PgIngestFailureStore>(*pool, options.clock);
 		const std::filesystem::path log_path = std::filesystem::path(config.config_path).parent_path() / "logs" / "ingest.jsonl";
 		logger = std::make_unique<ingest::JsonlIngestLogger>(log_path.string(), ingest::JsonlIngestLoggerOptions{ .warning_sink = warning_sink });
-		notifier = ingest::create_run_notifier(config, options.fetch, warning_sink);
+		notifier = ingest::create_run_notifier(config, options.fetch, warning_sink, options.concordia_client_token);
 		runs = std::make_unique<ingest::PgIngestRunStore>(*pool, ingest::PgIngestRunStoreOptions{ .clock = options.clock });
 		state = std::make_unique<ingest::PgIngestStateStore>(*pool, options.clock);
 		ingest::DocumentDistiller& document_distiller =

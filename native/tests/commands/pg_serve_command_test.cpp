@@ -130,4 +130,29 @@ GN_TEST("サービス間の接続は、設定したときだけ HTTP の口と�
 	GN_CHECK_EQ(refused.str(), std::string("[fatal] Genius startup failed: GENIUS_SERVICE_LINK=1 requires GENIUS_CERNERE_CLIENT_ID\n"));
 }
 
+GN_TEST("Concordia の鍵を渡すと、質問は Concordia に出さないと知らせて動く") {
+	const test::TestSchema schema;
+	const test::Installation installation("bge-m3", test::SOURCES_NONE, free_port());
+	const auto serve = [&](std::map<std::string, std::string> environment, test::Warnings& warnings) {
+		std::ostringstream err;
+		commands::ServeOptions options;
+		options.runtime = test::options_for(installation, schema, test::ollama(), warnings);
+		options.runtime.config.environment = config::fixed_environment(std::move(environment));
+		options.wait_for_stop = [](int) { return std::string("SIGTERM"); };
+		const int code = commands::run_serve_command(std::move(options), err);
+		GN_CHECK(!err.str().contains("test-token"));
+		return code;
+	};
+	constexpr const char* ONE_WAY = "[questions] Concordia takes one-way notices only";
+	test::Warnings without;
+	GN_CHECK_EQ(serve({}, without), 0);
+	GN_CHECK(!without.joined().contains(ONE_WAY));
+	test::Warnings with;
+	GN_CHECK_EQ(serve({ { "GENIUS_CONCORDIA_CLIENT_TOKEN", "test-token" } }, with), 0);
+	GN_CHECK(with.joined().contains(ONE_WAY));
+	GN_CHECK(!with.joined().contains("test-token"));
+	test::Warnings refused;
+	GN_CHECK_EQ(serve({ { "GENIUS_CONCORDIA_CLIENT_TOKEN", " " } }, refused), 1);
+}
+
 GN_TEST_MAIN()
