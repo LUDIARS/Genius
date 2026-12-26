@@ -11,7 +11,6 @@
 #include "api/services.hpp"
 #include "log/warning_sink.hpp"
 #include "wire/chain_ledger.hpp"
-#include "wire/end_watch.hpp"
 #include "wire/ingest_chains.hpp"
 #include "wire/link_config.hpp"
 #include "wire/service_link.hpp"
@@ -49,7 +48,6 @@ private:
 
 	const log::WarningSink log_;
 	ChainLedger ledger_;
-	EndWatch ends_;
 	IngestChains ingest_;
 	std::unique_ptr<celeritas::ChainService> chains_;
 	std::unique_ptr<ServiceLink> link_;

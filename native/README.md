@@ -72,9 +72,9 @@ Node 版が書いたカード・ベクトル・埋め込みキャッシュを C+
 
 | 依存 | 取得 | 用途 |
 |---|---|---|
-| [Portus](https://github.com/LUDIARS/Portus) `cpp/` | submodule `lib/portus` (`92c4185`) | HTTP サーバ / ルータ・HTTP(S) クライアント・ログ・JSON |
+| [Portus](https://github.com/LUDIARS/Portus) `cpp/` | submodule `lib/portus` (`a1742e1`) | HTTP サーバ / ルータ・HTTP(S) クライアント・ログ・JSON |
 | [Lorica](https://github.com/LUDIARS/Lorica) | submodule `lib/lorica` (commit `bf6e494` に固定、configure で照合) | 入力の課金・ハードニング・契約の実行時 (Celeritas が使う共有ライブラリ。Windows では `lorica_contracts.dll` を `genius.exe` の隣に置く) |
-| [Celeritas](https://github.com/LUDIARS/Celeritas) | submodule `lib/celeritas` (`e59ac62`) | サービスどうしの通信 (`src/wire/`) |
+| [Celeritas](https://github.com/LUDIARS/Celeritas) | submodule `lib/celeritas` (`2405d56`) | サービスどうしの通信 (`src/wire/`) |
 | [Lapilli](https://github.com/LUDIARS/Lapilli) `cpp/sqlite` | submodule `lib/lapilli` | SQLite の薄いラッパー |
 | Lapilli `native/` (core・one_shot) | submodule `lib/lapilli` | 子プロセスの起動 (claude CLI)・モデルの役割名の解決。nlohmann_json 3.11.3 をハッシュ固定で取る (crypto と net は作らない) |
 | SQLite 3.53.4 | `better-sqlite3-13.0.3.tgz` 同梱の amalgamation (SHA256 固定) | DB (Node 版と同じ実体・同じコンパイル定義) |
