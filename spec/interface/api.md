@@ -252,6 +252,8 @@ loader は「example しか無い場合は起動エラー + コピー手順を�
   通知 payload は run id・ソース名・失敗件数・エラー種別/メッセージ要約・
   ソース相対パスのみ。文書本文・カード本文・絶対パスは載せない
   (spec/feature/operations.md §4)。
+- `GENIUS_CONCORDIA_CLIENT_TOKEN` (C++ 版だけ、環境変数だけ) があれば、通知を C++ 版の
+  Concordia の `POST /v1/notices` へ送る。無ければ今までどおり `POST /v1/chat`。
 - `GENIUS_EMBEDDING_KEEP_ALIVE` で `keepAlive` を明示 override できる
   (Ollama `keep_alive`)。GPU 自動検出が壊れたホストでモデルがアンロード
   された後の再ロードが GPU 経路をまず試みて数秒〜十数秒詰まる事例を確認済み

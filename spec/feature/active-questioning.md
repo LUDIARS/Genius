@@ -176,6 +176,8 @@ Traceability ID: `SPEC-GENIUS-ACTIVE-QUESTION-DISCORD` {#SPEC-GENIUS-ACTIVE-QUES
 - Discord 経路が無効 (`notify.concordiaBaseUrl` が null、または
   `questions.discordEnabled` が false) の場合は WebUI のみで動く。
   起動時に「Discord 質問は無効」と 1 行出す (無言で片方だけ動かさない)。
+- C++ 版は、Concordia の知らせの口の鍵 (`GENIUS_CONCORDIA_CLIENT_TOKEN`) があるときも質問を出さない。
+  その口は一方通行で、返信を読めない (`spec/setup/ingest.md`「Concordia 通知」)。
 - **矛盾質問 (②) は Discord へ出さない。** 解決には「どちらのカードが正しいか」の
   選択が要り、それは WebUI にしかない (§3.1)。出すと適用できない返信を誘発する。
 - 返信の取り込み開始位置は「未回答のまま残っている質問の `asked_at` の最小値」から

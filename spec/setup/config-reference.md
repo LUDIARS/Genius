@@ -38,6 +38,7 @@
 | `GENIUS_SOURCE_CODEX_SESSIONS_DIR` | Codex JSONL ディレクトリ (Tier 2) |
 | `GENIUS_SOURCE_MEMORIA_BASE_URL` | Memoria API URL |
 | `GENIUS_NOTIFY_CONCORDIA_BASE_URL` | 失敗 run 通知先の Concordia base URL (loopback のみ) |
+| `GENIUS_CONCORDIA_CLIENT_TOKEN` | C++ 版だけ。機密。C++ 版の Concordia が Genius に渡した鍵 (`notices:write` を許したもの)。あれば失敗 run の通知を `POST /v1/notices` へ送る。設定ファイルには書けない |
 
 ## 判定バックエンド (classifier)
 

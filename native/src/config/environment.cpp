@@ -33,6 +33,14 @@ EnvironmentLookup process_environment() {
 	return [](const std::string& name) { return read_process_variable(name); };
 }
 
+void forget_environment_variable(const char* name) {
+#ifdef _WIN32
+	(void)_putenv_s(name, "");
+#else
+	(void)unsetenv(name);
+#endif
+}
+
 EnvironmentLookup fixed_environment(std::map<std::string, std::string> values) {
 	return [values = std::move(values)](const std::string& name) -> std::optional<std::string> {
 		const auto found = values.find(name);

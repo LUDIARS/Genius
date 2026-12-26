@@ -251,6 +251,7 @@ Node 版と挙動を変えたところ。入力の扱いは「Node 版が受け�
 | W5b | 入口 | `node dist/cli.js`・`dist/server.js`・`src/eval/cli.ts` | 1 つの実行ファイルの `genius <command>`・`genius serve`・`genius eval` | |
 | W5c | MCP の入力の誤りの文面 | zod の問題の JSON の配列 (`tools/call` は isError の結果、`initialize` などは -32603) | 同じ場所・同じ番号で、文面は `text: Too small: …` の形の 1 行 | 読んで直せれば足りる。断る入力は同じ |
 | W5c | MCP の道具の呼び出しの並び | 数の上限なし | 同時に 4 本まで。残りは順番を待つ (その間も `ping` には答える) | スレッドの数に上限を置く |
+| 運用 | Concordia の知らせの口の鍵 (`GENIUS_CONCORDIA_CLIENT_TOKEN`) | 無い。`/v1/chat` へ送る | 鍵があれば失敗 run の通知を `/v1/notices` へ送り、質問は Concordia に出さない。無ければ Node 版と同じ | C++ 版の Concordia には `/v1/chat` が無い (`spec/setup/ingest.md`) |
 
 ---
 

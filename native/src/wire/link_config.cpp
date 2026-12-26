@@ -2,7 +2,6 @@
 #include "wire/link_config.hpp"
 
 #include <algorithm>
-#include <cstdlib>
 #include <stdexcept>
 #include <string_view>
 
@@ -37,14 +36,6 @@ std::string with_line_breaks(std::string text) {
 	return text;
 }
 
-void remove_variable(const char* name) {
-#ifdef _WIN32
-	(void)_putenv_s(name, "");
-#else
-	(void)unsetenv(name);
-#endif
-}
-
 }
 
 std::optional<LinkConfig> read_link_config(const config::EnvironmentLookup& environment) {
@@ -69,8 +60,8 @@ std::optional<LinkConfig> read_link_config(const config::EnvironmentLookup& envi
 }
 
 void forget_link_secrets() {
-	remove_variable(KEY);
-	remove_variable(CLIENT_SECRET);
+	config::forget_environment_variable(KEY);
+	config::forget_environment_variable(CLIENT_SECRET);
 }
 
 }

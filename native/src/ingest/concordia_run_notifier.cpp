@@ -14,13 +14,14 @@
 namespace gn::ingest {
 namespace {
 
-//Concordia の /v1/chat の text の上限 (PostSchema.text max 2000、UTF-16 の符号単位)
-constexpr std::size_t MAX_TEXT_LENGTH = 2000;
+constexpr std::string_view CHAT_PATH = "/v1/chat";
+constexpr std::string_view NOTICES_PATH = "/v1/notices";
+constexpr const char* CLIENT_TOKEN_HEADER = "x-concordia-client-token";
 //本文に載せる失敗の明細の上限。残りは件数だけを知らせる
 constexpr std::size_t MAX_FAILURE_LINES = 5;
 constexpr std::size_t MAX_FAILURE_MESSAGE_LENGTH = 120;
 //Node 版は待ちの上限を持たない (fetch に signal を渡さない)。Portus は上限が要るので、loopback の Concordia に十分な長さを置く
-constexpr int CHAT_TIMEOUT_MS = 10'000;
+constexpr int POST_TIMEOUT_MS = 10'000;
 //再処理のコマンド。C++ 版は 1 つの実行ファイル genius のサブコマンド (spec/plan/cpp-port.md の cli の行)
 constexpr std::string_view RETRY_COMMAND = "retry: genius ingest";
 
@@ -78,31 +79,43 @@ std::vector<std::string> retry_hints(const IngestRunNotification& notification) 
 
 ConcordiaRunNotifier::ConcordiaRunNotifier(ConcordiaRunNotifierOptions options)
 	//new URL("/v1/chat", baseUrl) は baseUrl のパスを捨てて origin に付ける
-	: chat_url_(config::assert_loopback_http_url(options.base_url, "notify.concordiaBaseUrl").origin() + "/v1/chat"),
-	  fetch_(net::or_default(std::move(options.fetch))) {}
+	: origin_(config::assert_loopback_http_url(options.base_url, "notify.concordiaBaseUrl").origin()), fetch_(net::or_default(std::move(options.fetch))),
+	  client_token_(std::move(options.client_token)) {}
 
 void ConcordiaRunNotifier::notify_run_outcome(const IngestRunNotification& notification) {
 	json::Value body = json::Value::object();
+	if (!client_token_.empty()) {
+		//run の終わりは 1 度だけなので、run id がそのまま二重よけになる
+		body.set("notice_id", "ingest-run:" + notification.run_id);
+		body.set("text", format_notification_text(notification, MAX_NOTICE_TEXT_LENGTH));
+		post(NOTICES_PATH, body);
+		return;
+	}
 	body.set("channel", "報告");
 	body.set("author_label", "Genius");
 	body.set("session_id", json::Value());
 	body.set("text", format_notification_text(notification));
+	post(CHAT_PATH, body);
+}
+
+void ConcordiaRunNotifier::post(std::string_view path, const json::Value& body) {
 	portus::FetchRequest request;
 	request.method = "POST";
 	request.headers.push_back({ "content-type", "application/json" });
+	if (!client_token_.empty()) request.headers.push_back({ CLIENT_TOKEN_HEADER, client_token_ });
 	request.body = json::stringify(body);
-	request.timeout_ms = CHAT_TIMEOUT_MS;
+	request.timeout_ms = POST_TIMEOUT_MS;
 	//return_redirects は既定の false: 3xx は FetchError (Node 版の redirect: "error" と同じく届かない扱い)
 	portus::FetchResponse response;
 	try {
-		response = fetch_(chat_url_, request);
+		response = fetch_(origin_ + std::string(path), request);
 	} catch (const std::exception&) {
-		throw ConcordiaNotifyError("Concordia notification failed to reach /v1/chat");
+		throw ConcordiaNotifyError("Concordia notification failed to reach " + std::string(path));
 	}
 	if (!response.ok()) throw ConcordiaNotifyError("Concordia notification was rejected with HTTP " + std::to_string(response.status));
 }
 
-std::string format_notification_text(const IngestRunNotification& notification) {
+std::string format_notification_text(const IngestRunNotification& notification, std::size_t maximum) {
 	std::vector<std::string> lines{
 		"[genius] ingest run " + notification.run_id + " finished: " + notification.status,
 		"sources: " + join(notification.sources, ", "),
@@ -124,7 +137,7 @@ std::string format_notification_text(const IngestRunNotification& notification) 
 	if (notification.failures.size() > MAX_FAILURE_LINES) {
 		lines.push_back("… and " + std::to_string(notification.failures.size() - MAX_FAILURE_LINES) + " more (see ingest_failures / logs/ingest.jsonl)");
 	}
-	return truncate_to(join(lines, "\n"), MAX_TEXT_LENGTH);
+	return truncate_to(join(lines, "\n"), maximum);
 }
 
 }

@@ -36,6 +36,8 @@ struct RuntimeOptions {
 	std::unique_ptr<portus::DbPool> pool{};	//空なら GENIUS_DATABASE_URL から作る
 	std::unique_ptr<distill::DistillLlm> llm{};	//空なら設定から作る
 	net::Fetch fetch{};	//埋め込み・Concordia・Elegantia・Memoria への HTTP。空なら portus::fetch
+	//秘匿値。Concordia (C++ 版) の知らせの口の鍵。あれば、取り込みの知らせをそこへ送り、質問は Concordia に出さない
+	std::string concordia_client_token{};
 	clock::Clock clock{};
 	log::WarningSink warning_sink{};	//空なら stderr
 };
