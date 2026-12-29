@@ -10,13 +10,13 @@ related:
   - ./card.md
   - ./ingest.md
   - ./service.md
-updated: 2026-12-26
+updated: 2026-12-29
 ---
 
 # サービス間の接続
 
 ほかのサービスは、HTTP の口のほかに、AIFormat の [サービス間 transport](https://github.com/LUDIARS/AIFormat/blob/main/protocol/service-transport.md) で
-Genius を呼べる。運ぶ部品は [Celeritas](https://github.com/LUDIARS/Celeritas) で、同じ PC では共有メモリを使う。C++ 版だけにあり、実装は `native/src/wire/`。
+Genius を呼べる。運ぶ部品は [Celeritas](https://github.com/LUDIARS/Celeritas) で、同じ PC では管 (名前付きパイプか AF_UNIX) を使う。版は wire v4 で、前の版の相手とはつながらない。C++ 版だけにあり、実装は `native/src/wire/`。
 
 **設定しなければ開かない。** 開いても、今の HTTP の口の動きは変わらない。
 
@@ -35,6 +35,7 @@ Genius を呼べる。運ぶ部品は [Celeritas](https://github.com/LUDIARS/Cel
 - 秘密鍵と client secret は、読んだら自分の環境から消し、子プロセスへ渡さない。
 - 証明書は、起動のたびに秘密鍵から作る。相手は公開鍵の指紋だけを見る。Genius の指紋は、起動のときに `[service-link] open …` の行に出る。
 - 受けるのは同じ PC からの接続だけ。
+- 止めるときは、受けた要求に答え終えてから接続を閉じる。待つのは 1 秒まで。
 
 ## 相手の確かめ方
 

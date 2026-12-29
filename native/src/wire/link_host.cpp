@@ -55,6 +55,8 @@ std::unique_ptr<celeritas::ChainService> LinkHost::make_service() {
 }
 
 void LinkHost::stop() {
+	//接続は、受けた要求に答え終えるまで少し待ってから閉じる。その間に取り込みが新しい文書を始めないように、先に知らせる
+	ingest_.wind_down();
 	if (link_) link_->stop();
 	ingest_.stop();
 	chains_->stop();	//終わりの記録を書き終えてから戻る

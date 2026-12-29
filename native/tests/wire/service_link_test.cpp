@@ -2,6 +2,7 @@
 //サービス間の接続を、本物の Node と使い捨ての鍵で通す。相手の Cernere だけは偽物
 #include <chrono>
 #include <condition_variable>
+#include <future>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -213,6 +214,41 @@ GN_TEST("検索は 16 本まで同時に進み、超えた要求はすぐ断ら�
 	GN_CHECK(over.refused->retryable);
 	GN_CHECK(stats.body.has_value());
 	GN_CHECK_EQ(answered.load(), static_cast<int>(wire::SEARCHES_AT_ONCE));
+}
+
+GN_TEST("1 フレームに収まらない答えも、欠けずに届く") {
+	Fixture f;
+	const test::Caller concordia = f.caller("concordia");
+	f.cernere.allow("concordia", concordia.key.fingerprint());
+	const std::string judgment(400'000, 'j');
+	const auto small = f.services.query.query_many;
+	f.services.query.query_many = [&](const std::vector<query::QueryInput>& inputs) {
+		std::vector<query::QueryResult> out = small(inputs);
+		out.at(0).cards.at(0).judgment = judgment;
+		return out;
+	};
+	f.open();
+	const celeritas::Answer found = concordia.call_once_known(f.request(concordia, SEARCH, Json::object({ { "text", "a" } })));
+	GN_CHECK(found.body.has_value());
+	GN_CHECK(found.body->at("cards").items().at(0).at("judgment").as_string() == judgment);
+}
+
+GN_TEST("止めるとき、受けていた要求には答え終えてから接続を閉じる") {
+	Fixture f;
+	const test::Caller concordia = f.caller("concordia");
+	f.cernere.allow("concordia", concordia.key.fingerprint());
+	std::promise<void> started;
+	f.services.query.query_many = [&](const std::vector<query::QueryInput>& inputs) {
+		started.set_value();
+		std::this_thread::sleep_for(std::chrono::milliseconds(300));
+		return std::vector<query::QueryResult>(inputs.size());
+	};
+	f.open();
+	std::future<celeritas::Answer> answer =
+		std::async(std::launch::async, [&] { return concordia.call_once_known(f.request(concordia, SEARCH, Json::object({ { "text", "a" } }))); });
+	started.get_future().wait();
+	f.link->stop();
+	GN_CHECK(answer.get().body.has_value());
 }
 
 GN_TEST("鍵として読めない値では始まらず、値を文面に出さない") {
