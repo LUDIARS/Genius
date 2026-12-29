@@ -116,7 +116,7 @@ set(LAPILLI_NATIVE_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory(${GN_LIB_DIR}/lapilli/native ${CMAKE_BINARY_DIR}/_lapilli_native EXCLUDE_FROM_ALL)
 
 #--- Celeritas (サービスどうしの通信) ------------------------------------------------------------------
-#wire が使う。同じ PC の相手とは共有メモリ、別の PC の相手とは wss。上の Lorica と Portus をそのまま使う
+#wire が使う。同じ PC の相手とは管 (名前付きパイプか AF_UNIX)、別の PC の相手とは wss。上の Lorica と Portus をそのまま使う
 gn_require_submodule(celeritas)
 set(CELERITAS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(CELERITAS_BUILD_BENCH OFF CACHE BOOL "" FORCE)

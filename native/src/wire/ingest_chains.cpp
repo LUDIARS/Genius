@@ -401,7 +401,7 @@ void IngestChains::release(const portus::ChainKey& key) {
 }
 
 void IngestChains::stop() {
-	stopping_ = true;
+	wind_down();
 	std::unique_lock lock(mutex_);
 	idle_.wait(lock, [this] { return jobs_.empty(); });
 }

@@ -236,15 +236,19 @@ GN_TEST("止めると、読み終えた所までカーソルを進めて残り�
 	Fixture f;
 	f.readers["memory"] = reader_of("memory", 30);
 	test::Gate gate;
+	std::atomic<bool> seventh{ false };
 	f.on_document = [&](const readers::SourceDocument& document) {
-		if (document.descriptor.locator == "7.md") gate.wait();
+		if (document.descriptor.locator != "7.md") return;
+		seventh = true;
+		gate.wait();
 	};
 	f.open();
 	const test::OpenOnExit open(gate);
 	std::future<Json> running = std::async(std::launch::async, [&] { return f.run("c-1", { "memory" }); });
-	test::wait_until([&] { return f.distilled == 6; });
+	test::wait_until([&] { return seventh.load(); });
 	std::future<void> stopping = std::async(std::launch::async, [&] { f.link->stop(); });
-	std::this_thread::sleep_for(std::chrono::milliseconds(200));
+	//接続が閉じるのを待つ時間 (1 秒) を過ぎさせて、終わりを再起動の後に読み直させる
+	std::this_thread::sleep_for(std::chrono::milliseconds(1'300));
 	gate.open();
 	stopping.get();
 	f.open();

@@ -41,7 +41,9 @@ public:
 	void start(celeritas::ChainService::Advance advance) { advance_ = std::move(advance); }
 	//このチェーンを取り消す。知らない key なら何もしない
 	void cancel(const portus::ChainKey& key);
-	//新しい文書を始めるのをやめさせ、動いている取り込みが終わるのを待つ。重ねて呼んでよい
+	//新しい文書を始めるのをやめさせ、新しい頼みを断る。待たない
+	void wind_down() { stopping_ = true; }
+	//wind_down をして、動いている取り込みが終わるのを待つ。重ねて呼んでよい
 	void stop();
 
 private:
